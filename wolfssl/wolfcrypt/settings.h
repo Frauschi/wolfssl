@@ -6698,8 +6698,8 @@ blinding by defining WC_BLINDING_NO_RNG_ACKNOWLEDGE_WEAKNESS."
  * PPC and RISC-V assembly GHASH is built on the 4-bit table.
  * GCM_INT_MUL is only as constant time as the CPU multiply, so it is not the
  * default where WC_GCM_MUL_VAR_TIME is set: the masked GCM_SMALL, which uses
- * no multiplies or tables, is. Choosing GCM_INT_MUL explicitly asserts the
- * CPU's multiply is constant time.
+ * no multiplies or tables, is. An explicit GCM_INT_MUL still builds there but
+ * does not set WC_AES_GHASH_CT.
  * configure and CMake record the choice in options.h, as the Gcm layout
  * depends on it and the CPU macros depend on compiler flags like -march. */
 #if defined(HAVE_AESGCM) && !defined(GCM_SMALL) && !defined(GCM_TABLE) && \
