@@ -671,6 +671,9 @@ int  wc_PKCS7_EncodeEnvelopedData(wc_PKCS7* pkcs7,
     verification
     \return NOT_COMPILED_IN may be returned if the EnvelopedData is encrypted
     using an ECC key and wolfssl was built without HAVE_X963_KDF support
+    \return WC_KEY_SIZE_E Returned if a recipient other than a
+    KeyTransRecipientInfo gives a content-encryption key whose size is not the
+    content cipher's key size
 
     \param pkcs7 pointer to the PKCS7 structure containing the private key with
     which to decode the enveloped data package
@@ -1987,7 +1990,8 @@ int wc_PKCS7_SetOriDecryptCtx(wc_PKCS7* pkcs7, void* ctx);
 
     The callback returns 0 once it has written the content-encryption key and
     its length. On entry *decryptedKeySz holds the size of decryptedKey; a
-    larger length on return ends the decode with BUFFER_E. Any non-zero return
+    larger length on return ends the decode with BUFFER_E, and the key size is
+    checked as wc_PKCS7_DecodeEnvelopedData() describes. Any non-zero return
     other than MEMORY_E means this OtherRecipientInfo yielded no key; the
     decoder treats that as "not this recipient" and carries on with the next
     RecipientInfo in the set, so a message naming several recipients stays
@@ -2187,6 +2191,7 @@ int wc_PKCS7_EncodeAuthEnvelopedData(wc_PKCS7* pkcs7, byte* output,
     \brief Decodes authenticated enveloped data.
 
     \return Size of decoded data on success
+    \return WC_KEY_SIZE_E as for wc_PKCS7_DecodeEnvelopedData()
     \return negative on error
 
     \param pkcs7 PKCS7 structure
