@@ -690,12 +690,15 @@ static WC_INLINE sp_digit div_2048_word_16(sp_digit d1, sp_digit d0,
         sp_digit div)
 {
     register sp_digit r __asm__("rax");
+    sp_digit rem;
+    /* divq writes the remainder to rdx, so rdx is an output too. */
     __asm__ __volatile__ (
-        "divq %3"
-        : "=a" (r)
-        : "d" (d1), "a" (d0), "r" (div)
-        :
+        "divq %2"
+        : "=a" (r), "=d" (rem)
+        : "r" (div), "0" (d0), "1" (d1)
+        : "cc"
     );
+    (void)rem;
     return r;
 }
 #endif /* _WIN64 && !__clang__ */
@@ -1373,12 +1376,15 @@ static WC_INLINE sp_digit div_2048_word_32(sp_digit d1, sp_digit d0,
         sp_digit div)
 {
     register sp_digit r __asm__("rax");
+    sp_digit rem;
+    /* divq writes the remainder to rdx, so rdx is an output too. */
     __asm__ __volatile__ (
-        "divq %3"
-        : "=a" (r)
-        : "d" (d1), "a" (d0), "r" (div)
-        :
+        "divq %2"
+        : "=a" (r), "=d" (rem)
+        : "r" (div), "0" (d0), "1" (d1)
+        : "cc"
     );
+    (void)rem;
     return r;
 }
 #endif /* _WIN64 && !__clang__ */
@@ -3629,12 +3635,15 @@ static WC_INLINE sp_digit div_3072_word_24(sp_digit d1, sp_digit d0,
         sp_digit div)
 {
     register sp_digit r __asm__("rax");
+    sp_digit rem;
+    /* divq writes the remainder to rdx, so rdx is an output too. */
     __asm__ __volatile__ (
-        "divq %3"
-        : "=a" (r)
-        : "d" (d1), "a" (d0), "r" (div)
-        :
+        "divq %2"
+        : "=a" (r), "=d" (rem)
+        : "r" (div), "0" (d0), "1" (d1)
+        : "cc"
     );
+    (void)rem;
     return r;
 }
 #endif /* _WIN64 && !__clang__ */
@@ -4312,12 +4321,15 @@ static WC_INLINE sp_digit div_3072_word_48(sp_digit d1, sp_digit d0,
         sp_digit div)
 {
     register sp_digit r __asm__("rax");
+    sp_digit rem;
+    /* divq writes the remainder to rdx, so rdx is an output too. */
     __asm__ __volatile__ (
-        "divq %3"
-        : "=a" (r)
-        : "d" (d1), "a" (d0), "r" (div)
-        :
+        "divq %2"
+        : "=a" (r), "=d" (rem)
+        : "r" (div), "0" (d0), "1" (d1)
+        : "cc"
     );
+    (void)rem;
     return r;
 }
 #endif /* _WIN64 && !__clang__ */
@@ -6374,12 +6386,15 @@ static WC_INLINE sp_digit div_4096_word_64(sp_digit d1, sp_digit d0,
         sp_digit div)
 {
     register sp_digit r __asm__("rax");
+    sp_digit rem;
+    /* divq writes the remainder to rdx, so rdx is an output too. */
     __asm__ __volatile__ (
-        "divq %3"
-        : "=a" (r)
-        : "d" (d1), "a" (d0), "r" (div)
-        :
+        "divq %2"
+        : "=a" (r), "=d" (rem)
+        : "r" (div), "0" (d0), "1" (d1)
+        : "cc"
     );
+    (void)rem;
     return r;
 }
 #endif /* _WIN64 && !__clang__ */
@@ -24614,12 +24629,15 @@ static WC_INLINE sp_digit div_256_word_4(sp_digit d1, sp_digit d0,
         sp_digit div)
 {
     register sp_digit r __asm__("rax");
+    sp_digit rem;
+    /* divq writes the remainder to rdx, so rdx is an output too. */
     __asm__ __volatile__ (
-        "divq %3"
-        : "=a" (r)
-        : "d" (d1), "a" (d0), "r" (div)
-        :
+        "divq %2"
+        : "=a" (r), "=d" (rem)
+        : "r" (div), "0" (d0), "1" (d1)
+        : "cc"
     );
+    (void)rem;
     return r;
 }
 #endif /* _WIN64 && !__clang__ */
@@ -49335,12 +49353,15 @@ static WC_INLINE sp_digit div_384_word_6(sp_digit d1, sp_digit d0,
         sp_digit div)
 {
     register sp_digit r __asm__("rax");
+    sp_digit rem;
+    /* divq writes the remainder to rdx, so rdx is an output too. */
     __asm__ __volatile__ (
-        "divq %3"
-        : "=a" (r)
-        : "d" (d1), "a" (d0), "r" (div)
-        :
+        "divq %2"
+        : "=a" (r), "=d" (rem)
+        : "r" (div), "0" (d0), "1" (d1)
+        : "cc"
     );
+    (void)rem;
     return r;
 }
 #endif /* _WIN64 && !__clang__ */
@@ -90061,12 +90082,15 @@ static WC_INLINE sp_digit div_521_word_9(sp_digit d1, sp_digit d0,
         sp_digit div)
 {
     register sp_digit r __asm__("rax");
+    sp_digit rem;
+    /* divq writes the remainder to rdx, so rdx is an output too. */
     __asm__ __volatile__ (
-        "divq %3"
-        : "=a" (r)
-        : "d" (d1), "a" (d0), "r" (div)
-        :
+        "divq %2"
+        : "=a" (r), "=d" (rem)
+        : "r" (div), "0" (d0), "1" (d1)
+        : "cc"
     );
+    (void)rem;
     return r;
 }
 #endif /* _WIN64 && !__clang__ */
@@ -92285,12 +92309,15 @@ static WC_INLINE sp_digit div_1024_word_16(sp_digit d1, sp_digit d0,
         sp_digit div)
 {
     register sp_digit r __asm__("rax");
+    sp_digit rem;
+    /* divq writes the remainder to rdx, so rdx is an output too. */
     __asm__ __volatile__ (
-        "divq %3"
-        : "=a" (r)
-        : "d" (d1), "a" (d0), "r" (div)
-        :
+        "divq %2"
+        : "=a" (r), "=d" (rem)
+        : "r" (div), "0" (d0), "1" (d1)
+        : "cc"
     );
+    (void)rem;
     return r;
 }
 #endif /* _WIN64 && !__clang__ */
