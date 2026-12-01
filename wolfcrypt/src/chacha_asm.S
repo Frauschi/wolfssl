@@ -54,7 +54,7 @@
 WC_ASM_ATT_HIDDEN(chacha_encrypt_x64)
 .type	chacha_encrypt_x64,@function
 .align	16
-chacha_encrypt_x64:
+chacha_encrypt_x64: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_chacha_encrypt_x64
@@ -74,13 +74,13 @@ _chacha_encrypt_x64:
         jb	L_chacha_x64_small
 L_chacha_x64_start:
         subq	$48, %rsp
-        movq	%rdx, 24(%rsp)
-        movq	%rsi, 32(%rsp)
-        movq	%rcx, 40(%rsp)
+        movq	%rdx, 24(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rcx, 40(%rsp) WC_ASM_FILC(store ptr)
         movq	32(%rdi), %rax
         movq	40(%rdi), %rbx
-        movq	%rax, 8(%rsp)
-        movq	%rbx, 16(%rsp)
+        movq	%rax, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rbx, 16(%rsp) WC_ASM_FILC(store ptr)
         movl	(%rdi), %eax
         movl	4(%rdi), %ebx
         movl	8(%rdi), %ecx
@@ -193,8 +193,8 @@ L_chacha_x64_block_crypt_start:
         roll	$7, %r8d
         decb	(%rsp)
         jnz	L_chacha_x64_block_crypt_start
-        movq	32(%rsp), %rsi
-        movq	24(%rsp), %rbp
+        movq	32(%rsp), %rsi WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %rbp WC_ASM_FILC(load ptr)
         addl	(%rdi), %eax
         addl	4(%rdi), %ebx
         addl	8(%rdi), %ecx
@@ -247,8 +247,8 @@ L_chacha_x64_block_crypt_start:
         movl	%ebx, 36(%rbp)
         movl	%ecx, 40(%rbp)
         movl	%edx, 44(%rbp)
-        movq	24(%rsp), %rdx
-        movq	40(%rsp), %rcx
+        movq	24(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	40(%rsp), %rcx WC_ASM_FILC(load ptr)
         addl	$0x01, 48(%rdi)
         addq	$48, %rsp
         subl	$0x40, %ecx
@@ -260,13 +260,13 @@ L_chacha_x64_small:
         cmpl	$0x00, %ecx
         je	L_chacha_x64_done
         subq	$48, %rsp
-        movq	%rdx, 24(%rsp)
-        movq	%rsi, 32(%rsp)
-        movq	%rcx, 40(%rsp)
+        movq	%rdx, 24(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rcx, 40(%rsp) WC_ASM_FILC(store ptr)
         movq	32(%rdi), %rax
         movq	40(%rdi), %rbx
-        movq	%rax, 8(%rsp)
-        movq	%rbx, 16(%rsp)
+        movq	%rax, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rbx, 16(%rsp) WC_ASM_FILC(store ptr)
         movl	(%rdi), %eax
         movl	4(%rdi), %ebx
         movl	8(%rdi), %ecx
@@ -379,7 +379,7 @@ L_chacha_x64_partial_crypt_start:
         roll	$7, %r8d
         decb	(%rsp)
         jnz	L_chacha_x64_partial_crypt_start
-        movq	32(%rsp), %rsi
+        movq	32(%rsp), %rsi WC_ASM_FILC(load ptr)
         addl	(%rdi), %eax
         addl	4(%rdi), %ebx
         addl	8(%rdi), %ecx
@@ -417,8 +417,8 @@ L_chacha_x64_partial_crypt_start:
         movl	%ebx, 36(%rbp)
         movl	%ecx, 40(%rbp)
         movl	%edx, 44(%rbp)
-        movq	24(%rsp), %rdx
-        movq	40(%rsp), %rcx
+        movq	24(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	40(%rsp), %rcx WC_ASM_FILC(load ptr)
         addl	$0x01, 48(%rdi)
         addq	$48, %rsp
         movl	%ecx, %r8d
@@ -502,7 +502,7 @@ L_chacha20_sse3_one:
 WC_ASM_ATT_HIDDEN(chacha_encrypt_sse3)
 .type	chacha_encrypt_sse3,@function
 .align	16
-chacha_encrypt_sse3:
+chacha_encrypt_sse3: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_chacha_encrypt_sse3
@@ -887,7 +887,7 @@ L_chacha20_avx1_four:
 WC_ASM_ATT_HIDDEN(chacha_encrypt_avx1)
 .type	chacha_encrypt_avx1,@function
 .align	16
-chacha_encrypt_avx1:
+chacha_encrypt_avx1: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_chacha_encrypt_avx1
@@ -901,8 +901,16 @@ _chacha_encrypt_avx1:
         pushq	%r15
         movl	%ecx, %ecx
         subq	$0x198, %rsp
+#ifdef __FILC__
+        .alloca	256, 16, %r9
+#else
         movq	%rsp, %r9
+#endif /* __FILC__ */
+#ifdef __FILC__
+        .alloca	144, 16, %r10
+#else
         leaq	256(%rsp), %r10
+#endif /* __FILC__ */
         leaq	L_chacha20_avx1_rotl8(%rip), %r12
         leaq	L_chacha20_avx1_rotl16(%rip), %r13
         leaq	L_chacha20_avx1_add(%rip), %r14
@@ -1462,7 +1470,7 @@ L_chacha20_avx2_eight:
 WC_ASM_ATT_HIDDEN(chacha_encrypt_avx2)
 .type	chacha_encrypt_avx2,@function
 .align	16
-chacha_encrypt_avx2:
+chacha_encrypt_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_chacha_encrypt_avx2
@@ -1475,12 +1483,20 @@ _chacha_encrypt_avx2:
         pushq	%r14
         movl	%ecx, %ecx
         subq	$0x320, %rsp
+#ifdef __FILC__
+        .alloca	512, 32, %r9
+#else
         movq	%rsp, %r9
+#endif /* __FILC__ */
         leaq	L_chacha20_avx2_rotl8(%rip), %r11
         leaq	L_chacha20_avx2_rotl16(%rip), %r12
         leaq	L_chacha20_avx2_add(%rip), %r13
         leaq	L_chacha20_avx2_eight(%rip), %r14
+#ifdef __FILC__
+        .alloca	288, 32, %r10
+#else
         leaq	512(%rsp), %r10
+#endif /* __FILC__ */
         addq	$31, %r9
         addq	$31, %r10
         andq	$-32, %r9
@@ -1822,7 +1838,7 @@ L_chacha20_avx2_done256:
         addl	%eax, 48(%rdi)
 L_chacha20_avx2_end256:
 #ifndef __APPLE__
-        callq	chacha_encrypt_avx1@plt
+        callq	chacha_encrypt_avx1@plt WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
         callq	_chacha_encrypt_avx1
 #endif /* __APPLE__ */
@@ -1867,7 +1883,7 @@ L_chacha20_avx512vl_four:
 WC_ASM_ATT_HIDDEN(chacha_encrypt_avx512vl)
 .type	chacha_encrypt_avx512vl,@function
 .align	16
-chacha_encrypt_avx512vl:
+chacha_encrypt_avx512vl: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_chacha_encrypt_avx512vl
@@ -1879,8 +1895,16 @@ _chacha_encrypt_avx512vl:
         pushq	%r13
         movl	%ecx, %ecx
         subq	$0x198, %rsp
+#ifdef __FILC__
+        .alloca	256, 16, %r9
+#else
         movq	%rsp, %r9
+#endif /* __FILC__ */
+#ifdef __FILC__
+        .alloca	144, 16, %r10
+#else
         leaq	256(%rsp), %r10
+#endif /* __FILC__ */
         leaq	L_chacha20_avx512vl_add(%rip), %r12
         leaq	L_chacha20_avx512vl_four(%rip), %r13
         addq	$15, %r9
@@ -2469,7 +2493,7 @@ L_chacha20_avx512_add:
 WC_ASM_ATT_HIDDEN(chacha_encrypt_avx512)
 .type	chacha_encrypt_avx512,@function
 .align	16
-chacha_encrypt_avx512:
+chacha_encrypt_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_chacha_encrypt_avx512
@@ -2722,7 +2746,7 @@ L_chacha20_avx512_loop512:
         jae	L_chacha20_avx512_start512
 L_chacha20_avx512_end512:
 #ifndef __APPLE__
-        callq	chacha_encrypt_avx2@plt
+        callq	chacha_encrypt_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
         callq	_chacha_encrypt_avx2
 #endif /* __APPLE__ */
@@ -2790,7 +2814,7 @@ L_chacha20_poly1305_hibit:
 WC_ASM_ATT_HIDDEN(chacha20_poly1305_avx512)
 .type	chacha20_poly1305_avx512,@function
 .align	16
-chacha20_poly1305_avx512:
+chacha20_poly1305_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_chacha20_poly1305_avx512
@@ -2810,14 +2834,30 @@ _chacha20_poly1305_avx512:
         leaq	L_chacha20_poly1305_four(%rip), %r11
         leaq	L_chacha20_poly1305_mask(%rip), %r12
         leaq	L_chacha20_poly1305_hibit(%rip), %r13
+#ifdef __FILC__
+        .alloca	272, 16, %r14
+#else
         movq	%rsp, %r14
+#endif /* __FILC__ */
         addq	$15, %r14
         andq	$-16, %r14
+#ifdef __FILC__
+        .alloca	144, 16, %r15
+#else
         leaq	272(%rsp), %r15
+#endif /* __FILC__ */
         addq	$15, %r15
         andq	$-16, %r15
+#ifdef __FILC__
+        .alloca	160, 16, %rbx
+#else
         leaq	416(%rsp), %rbx
+#endif /* __FILC__ */
+#ifdef __FILC__
+        .alloca	144, 16, %rbp
+#else
         leaq	576(%rsp), %rbp
+#endif /* __FILC__ */
         vpxor	%xmm15, %xmm15, %xmm15
         leaq	64(%rsi), %r9
         vmovdqu	(%r9), %ymm0
@@ -5010,7 +5050,7 @@ L_cp512_rx:
 WC_ASM_ATT_HIDDEN(chacha20_poly1305_ifma)
 .type	chacha20_poly1305_ifma,@function
 .align	16
-chacha20_poly1305_ifma:
+chacha20_poly1305_ifma: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_chacha20_poly1305_ifma
@@ -5026,7 +5066,11 @@ _chacha20_poly1305_ifma:
         leaq	L_cp512_pc(%rip), %rax
         leaq	L_cp512_rx(%rip), %r10
         leaq	L_cp512_add(%rip), %r9
+#ifdef __FILC__
+        .alloca	1168, 64, %r11
+#else
         leaq	32(%rsp), %r11
+#endif /* __FILC__ */
         addq	$63, %r11
         andq	$-64, %r11
         vpxorq	%zmm16, %zmm16, %zmm16
@@ -8312,7 +8356,7 @@ L_cp512_epi:
 WC_ASM_ATT_HIDDEN(chacha20_poly1305_ifma_decrypt)
 .type	chacha20_poly1305_ifma_decrypt,@function
 .align	16
-chacha20_poly1305_ifma_decrypt:
+chacha20_poly1305_ifma_decrypt: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_chacha20_poly1305_ifma_decrypt
@@ -8328,7 +8372,11 @@ _chacha20_poly1305_ifma_decrypt:
         leaq	L_cp512_pc(%rip), %rax
         leaq	L_cp512_rx(%rip), %r10
         leaq	L_cp512_add(%rip), %r9
+#ifdef __FILC__
+        .alloca	1168, 64, %r11
+#else
         leaq	32(%rsp), %r11
+#endif /* __FILC__ */
         addq	$63, %r11
         andq	$-64, %r11
         vpxorq	%zmm16, %zmm16, %zmm16
@@ -10101,7 +10149,7 @@ L_chacha20_poly1305_small_enc_ymm_inc:
 WC_ASM_ATT_HIDDEN(chacha20_poly1305_small_enc)
 .type	chacha20_poly1305_small_enc,@function
 .align	16
-chacha20_poly1305_small_enc:
+chacha20_poly1305_small_enc: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_chacha20_poly1305_small_enc
@@ -10118,12 +10166,12 @@ _chacha20_poly1305_small_enc:
         movl	%r8d, %r8d
         subq	$0xc8, %rsp
         movl	256(%rsp), %eax
-        movq	%rax, 128(%rsp)
+        movq	%rax, 128(%rsp) WC_ASM_FILC(store ptr)
         movq	264(%rsp), %rax
-        movq	%rax, 152(%rsp)
-        movq	%rcx, 136(%rsp)
+        movq	%rax, 152(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rcx, 136(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %rax
-        movq	%rax, 144(%rsp)
+        movq	%rax, 144(%rsp) WC_ASM_FILC(store ptr)
         leaq	L_chacha20_poly1305_small_enc_rotl8(%rip), %r11
         leaq	L_chacha20_poly1305_small_enc_rotl16(%rip), %r12
         leaq	L_chacha20_poly1305_small_enc_ymm_inc(%rip), %r13
@@ -10192,8 +10240,8 @@ L_c20p1305_small_enc_crypt2_start:
         vmovdqu	%xmm5, 48(%rsp)
         vmovdqu	%xmm6, 64(%rsp)
         vmovdqu	%xmm7, 80(%rsp)
-        movq	136(%rsp), %rcx
-        movq	144(%rsp), %rbp
+        movq	136(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %rbp WC_ASM_FILC(load ptr)
         leaq	32(%rsp), %rbx
 L_chacha20_poly1305_small_enc_x16:
         cmpq	$16, %rbp
@@ -10223,13 +10271,13 @@ L_chacha20_poly1305_small_enc_xdone:
         movq	%rsi, %r10
         movabsq	$0xffffffc0fffffff, %rax
         movabsq	$0xffffffc0ffffffc, %rdx
-        movq	(%rsp), %r11
+        movq	(%rsp), %r11 WC_ASM_FILC(load ptr)
         andq	%rax, %r11
-        movq	8(%rsp), %r12
+        movq	8(%rsp), %r12 WC_ASM_FILC(load ptr)
         andq	%rdx, %r12
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         movq	%rax, 48(%r10)
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         movq	%rax, 56(%r10)
         xorq	%rax, %rax
         movq	%rax, 352(%r10)
@@ -10262,7 +10310,7 @@ L_chacha20_poly1305_small_enc_xdone:
         xorq	%r14, %r14
         xorq	%r15, %r15
         movq	%r9, %rbx
-        movq	128(%rsp), %rbp
+        movq	128(%rsp), %rbp WC_ASM_FILC(load ptr)
 L_c20p1305_small_aad_full:
         cmpq	$16, %rbp
         jl	L_c20p1305_small_aad_part
@@ -10310,8 +10358,8 @@ L_c20p1305_small_aad_part:
         testq	%rbp, %rbp
         jz	L_c20p1305_small_aad_done
         xorq	%rax, %rax
-        movq	%rax, 96(%rsp)
-        movq	%rax, 104(%rsp)
+        movq	%rax, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rax, 104(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsp), %r9
         cmpq	$8, %rbp
         jl	L_c20p1305_small_aad_c4
@@ -10378,8 +10426,8 @@ L_c20p1305_small_aad_cpyd:
         movq	%rsi, %r14
         adcq	$0x00, %r15
 L_c20p1305_small_aad_done:
-        movq	136(%rsp), %rbx
-        movq	144(%rsp), %rbp
+        movq	136(%rsp), %rbx WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %rbp WC_ASM_FILC(load ptr)
 L_c20p1305_small_ct_full:
         cmpq	$16, %rbp
         jl	L_c20p1305_small_ct_part
@@ -10427,8 +10475,8 @@ L_c20p1305_small_ct_part:
         testq	%rbp, %rbp
         jz	L_c20p1305_small_ct_done
         xorq	%rax, %rax
-        movq	%rax, 96(%rsp)
-        movq	%rax, 104(%rsp)
+        movq	%rax, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rax, 104(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsp), %r9
         cmpq	$8, %rbp
         jl	L_c20p1305_small_ct_c4
@@ -10495,10 +10543,10 @@ L_c20p1305_small_ct_cpyd:
         movq	%rsi, %r14
         adcq	$0x00, %r15
 L_c20p1305_small_ct_done:
-        movq	128(%rsp), %rax
-        movq	%rax, 112(%rsp)
-        movq	144(%rsp), %rax
-        movq	%rax, 120(%rsp)
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	%rax, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	%rax, 120(%rsp) WC_ASM_FILC(store ptr)
         leaq	112(%rsp), %rbx
         movq	(%rbx), %rcx
         movq	8(%rbx), %rsi
@@ -10537,7 +10585,7 @@ L_c20p1305_small_ct_done:
         adcq	%r8, %rsi
         movq	%rsi, %r14
         adcq	$0x00, %r15
-        movq	152(%rsp), %rbx
+        movq	152(%rsp), %rbx WC_ASM_FILC(load ptr)
         movq	%r15, %rcx
         andq	$3, %r15
         shrq	$2, %rcx
@@ -10582,7 +10630,7 @@ L_c20p1305_small_ct_done:
 WC_ASM_ATT_HIDDEN(chacha20_poly1305_small_dec)
 .type	chacha20_poly1305_small_dec,@function
 .align	16
-chacha20_poly1305_small_dec:
+chacha20_poly1305_small_dec: WC_ASM_FILC(int(ptr, ptr, ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_chacha20_poly1305_small_dec
@@ -10599,15 +10647,15 @@ _chacha20_poly1305_small_dec:
         movl	%r8d, %r8d
         subq	$0xa8, %rsp
         movl	224(%rsp), %eax
-        movq	%rax, 128(%rsp)
+        movq	%rax, 128(%rsp) WC_ASM_FILC(store ptr)
         movq	232(%rsp), %rax
-        movq	%rax, 144(%rsp)
+        movq	%rax, 144(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %rax
-        movq	%rax, 136(%rsp)
+        movq	%rax, 136(%rsp) WC_ASM_FILC(store ptr)
         movq	%rdx, %rax
-        movq	%rax, 152(%rsp)
+        movq	%rax, 152(%rsp) WC_ASM_FILC(store ptr)
         movq	%rcx, %rax
-        movq	%rax, 160(%rsp)
+        movq	%rax, 160(%rsp) WC_ASM_FILC(store ptr)
         leaq	L_chacha20_poly1305_small_enc_rotl8(%rip), %r11
         leaq	L_chacha20_poly1305_small_enc_rotl16(%rip), %r12
         leaq	L_chacha20_poly1305_small_enc_ymm_inc(%rip), %r13
@@ -10679,13 +10727,13 @@ L_c20p1305_small_dec_crypt2_start:
         vmovdqu	%xmm7, 80(%rsp)
         movabsq	$0xffffffc0fffffff, %rax
         movabsq	$0xffffffc0ffffffc, %rdx
-        movq	(%rsp), %r11
+        movq	(%rsp), %r11 WC_ASM_FILC(load ptr)
         andq	%rax, %r11
-        movq	8(%rsp), %r12
+        movq	8(%rsp), %r12 WC_ASM_FILC(load ptr)
         andq	%rdx, %r12
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         movq	%rax, 48(%r10)
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         movq	%rax, 56(%r10)
         xorq	%rax, %rax
         movq	%rax, 352(%r10)
@@ -10718,7 +10766,7 @@ L_c20p1305_small_dec_crypt2_start:
         xorq	%r14, %r14
         xorq	%r15, %r15
         movq	%r9, %rbx
-        movq	128(%rsp), %rbp
+        movq	128(%rsp), %rbp WC_ASM_FILC(load ptr)
 L_c20p1305_small_dec_aad_full:
         cmpq	$16, %rbp
         jl	L_c20p1305_small_dec_aad_part
@@ -10766,8 +10814,8 @@ L_c20p1305_small_dec_aad_part:
         testq	%rbp, %rbp
         jz	L_c20p1305_small_dec_aad_done
         xorq	%rax, %rax
-        movq	%rax, 96(%rsp)
-        movq	%rax, 104(%rsp)
+        movq	%rax, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rax, 104(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsp), %r9
         cmpq	$8, %rbp
         jl	L_c20p1305_small_dec_aad_c4
@@ -10834,8 +10882,8 @@ L_c20p1305_small_dec_aad_cpyd:
         movq	%rsi, %r14
         adcq	$0x00, %r15
 L_c20p1305_small_dec_aad_done:
-        movq	152(%rsp), %rbx
-        movq	136(%rsp), %rbp
+        movq	152(%rsp), %rbx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %rbp WC_ASM_FILC(load ptr)
 L_c20p1305_small_dec_ct_full:
         cmpq	$16, %rbp
         jl	L_c20p1305_small_dec_ct_part
@@ -10883,8 +10931,8 @@ L_c20p1305_small_dec_ct_part:
         testq	%rbp, %rbp
         jz	L_c20p1305_small_dec_ct_done
         xorq	%rax, %rax
-        movq	%rax, 96(%rsp)
-        movq	%rax, 104(%rsp)
+        movq	%rax, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rax, 104(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsp), %r9
         cmpq	$8, %rbp
         jl	L_c20p1305_small_dec_ct_c4
@@ -10951,10 +10999,10 @@ L_c20p1305_small_dec_ct_cpyd:
         movq	%rsi, %r14
         adcq	$0x00, %r15
 L_c20p1305_small_dec_ct_done:
-        movq	128(%rsp), %rax
-        movq	%rax, 112(%rsp)
-        movq	136(%rsp), %rax
-        movq	%rax, 120(%rsp)
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	%rax, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	%rax, 120(%rsp) WC_ASM_FILC(store ptr)
         leaq	112(%rsp), %rbx
         movq	(%rbx), %rcx
         movq	8(%rbx), %rsi
@@ -10993,9 +11041,9 @@ L_c20p1305_small_dec_ct_done:
         adcq	%r8, %rsi
         movq	%rsi, %r14
         adcq	$0x00, %r15
-        movq	152(%rsp), %rdx
-        movq	160(%rsp), %rcx
-        movq	136(%rsp), %rbp
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	160(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %rbp WC_ASM_FILC(load ptr)
         leaq	32(%rsp), %rbx
 L_chacha20_poly1305_small_dec_x16:
         cmpq	$16, %rbp
@@ -11029,7 +11077,7 @@ L_chacha20_poly1305_small_dec_xdone:
         vmovdqu	%xmm0, 64(%rsp)
         vmovdqu	%xmm0, 80(%rsp)
         vzeroupper
-        movq	144(%rsp), %rbx
+        movq	144(%rsp), %rbx WC_ASM_FILC(load ptr)
         movq	%r15, %rcx
         andq	$3, %r15
         shrq	$2, %rcx

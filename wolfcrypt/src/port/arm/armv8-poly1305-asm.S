@@ -38,7 +38,7 @@
 WC_ASM_ATT_HIDDEN(poly1305_arm64_block_16)
 .type	poly1305_arm64_block_16,@function
 .align	2
-poly1305_arm64_block_16:
+poly1305_arm64_block_16: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_arm64_block_16
@@ -125,7 +125,7 @@ _poly1305_arm64_block_16:
 WC_ASM_ATT_HIDDEN(poly1305_arm64_blocks)
 .type	poly1305_arm64_blocks,@function
 .align	2
-poly1305_arm64_blocks:
+poly1305_arm64_blocks: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_arm64_blocks
@@ -465,7 +465,7 @@ L_poly1305_set_key_arm64_clamp:
 WC_ASM_ATT_HIDDEN(poly1305_set_key)
 .type	poly1305_set_key,@function
 .align	2
-poly1305_set_key:
+poly1305_set_key: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_set_key
@@ -665,7 +665,7 @@ _poly1305_set_key:
 WC_ASM_ATT_HIDDEN(poly1305_final)
 .type	poly1305_final,@function
 .align	2
-poly1305_final:
+poly1305_final: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_final

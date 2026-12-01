@@ -71,7 +71,7 @@ L_chacha20_arm64_rol8:
 WC_ASM_ATT_HIDDEN(wc_chacha_crypt_bytes)
 .type	wc_chacha_crypt_bytes,@function
 .align	2
-wc_chacha_crypt_bytes:
+wc_chacha_crypt_bytes: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_wc_chacha_crypt_bytes
@@ -992,7 +992,7 @@ L_chacha_crypt_bytes_arm64_done_all:
 WC_ASM_ATT_HIDDEN(wc_chacha_setiv)
 .type	wc_chacha_setiv,@function
 .align	2
-wc_chacha_setiv:
+wc_chacha_setiv: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_wc_chacha_setiv
@@ -1032,7 +1032,7 @@ L_chacha_setkey_arm64_constant:
 WC_ASM_ATT_HIDDEN(wc_chacha_setkey)
 .type	wc_chacha_setkey,@function
 .align	2
-wc_chacha_setkey:
+wc_chacha_setkey: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_wc_chacha_setkey
@@ -1074,7 +1074,7 @@ L_chacha_setkey_arm64_done:
 WC_ASM_ATT_HIDDEN(wc_chacha_use_over)
 .type	wc_chacha_use_over,@function
 .align	2
-wc_chacha_use_over:
+wc_chacha_use_over: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_wc_chacha_use_over

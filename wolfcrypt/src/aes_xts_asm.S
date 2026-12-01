@@ -56,7 +56,7 @@
 WC_ASM_ATT_HIDDEN(AES_XTS_init_aesni)
 .type	AES_XTS_init_aesni,@function
 .align	16
-AES_XTS_init_aesni:
+AES_XTS_init_aesni: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_init_aesni
@@ -124,7 +124,7 @@ L_aes_xts_gc_xts:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_aesni)
 .type	AES_XTS_encrypt_aesni,@function
 .align	16
-AES_XTS_encrypt_aesni:
+AES_XTS_encrypt_aesni: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_aesni
@@ -384,10 +384,10 @@ L_AES_XTS_encrypt_aesni_last_15:
         movdqu	%xmm8, (%rsp)
         xorq	%rdx, %rdx
 L_AES_XTS_encrypt_aesni_last_15_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_encrypt_aesni_buf1, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r13,1), %cl
         movb	%r11b, (%rsi,%r13,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_encrypt_aesni_buf1, %rsp + 0, %rsp + 16))
         incl	%r13d
         incl	%edx
         cmpl	%eax, %r13d
@@ -448,7 +448,7 @@ L_AES_XTS_encrypt_aesni_done_enc:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_update_aesni)
 .type	AES_XTS_encrypt_update_aesni,@function
 .align	16
-AES_XTS_encrypt_update_aesni:
+AES_XTS_encrypt_update_aesni: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_update_aesni
@@ -672,10 +672,10 @@ L_AES_XTS_encrypt_update_aesni_last_15:
         movdqu	%xmm8, (%rsp)
         xorq	%rdx, %rdx
 L_AES_XTS_encrypt_update_aesni_last_15_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_encrypt_update_aesni_buf2, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r12,1), %cl
         movb	%r11b, (%rsi,%r12,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_encrypt_update_aesni_buf2, %rsp + 0, %rsp + 16))
         incl	%r12d
         incl	%edx
         cmpl	%eax, %r12d
@@ -736,7 +736,7 @@ L_AES_XTS_encrypt_update_aesni_done_enc:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_aesni)
 .type	AES_XTS_decrypt_aesni,@function
 .align	16
-AES_XTS_decrypt_aesni:
+AES_XTS_decrypt_aesni: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_aesni
@@ -1050,10 +1050,10 @@ L_AES_XTS_decrypt_aesni_last_31_aes_dec_block_last:
         addq	$16, %r13
         xorq	%rdx, %rdx
 L_AES_XTS_decrypt_aesni_last_31_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_decrypt_aesni_buf3, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r13,1), %cl
         movb	%r11b, (%rsi,%r13,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_decrypt_aesni_buf3, %rsp + 0, %rsp + 16))
         incl	%r13d
         incl	%edx
         cmpl	%eax, %r13d
@@ -1114,7 +1114,7 @@ L_AES_XTS_decrypt_aesni_done_dec:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_update_aesni)
 .type	AES_XTS_decrypt_update_aesni,@function
 .align	16
-AES_XTS_decrypt_update_aesni:
+AES_XTS_decrypt_update_aesni: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_update_aesni
@@ -1392,10 +1392,10 @@ L_AES_XTS_decrypt_update_aesni_last_31_aes_dec_block_last:
         addq	$16, %r12
         xorq	%rdx, %rdx
 L_AES_XTS_decrypt_update_aesni_last_31_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_decrypt_update_aesni_buf4, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r12,1), %cl
         movb	%r11b, (%rsi,%r12,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_decrypt_update_aesni_buf4, %rsp + 0, %rsp + 16))
         incl	%r12d
         incl	%edx
         cmpl	%eax, %r12d
@@ -1457,7 +1457,7 @@ L_AES_XTS_decrypt_update_aesni_done_dec:
 WC_ASM_ATT_HIDDEN(AES_XTS_init_avx1)
 .type	AES_XTS_init_avx1,@function
 .align	16
-AES_XTS_init_avx1:
+AES_XTS_init_avx1: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_init_avx1
@@ -1525,7 +1525,7 @@ L_avx1_aes_xts_gc_xts:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_avx1)
 .type	AES_XTS_encrypt_avx1,@function
 .align	16
-AES_XTS_encrypt_avx1:
+AES_XTS_encrypt_avx1: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_avx1
@@ -1776,10 +1776,10 @@ L_AES_XTS_encrypt_avx1_last_15:
         vmovdqu	%xmm8, (%rsp)
         xorq	%rdx, %rdx
 L_AES_XTS_encrypt_avx1_last_15_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_encrypt_avx1_buf5, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r13,1), %cl
         movb	%r11b, (%rsi,%r13,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_encrypt_avx1_buf5, %rsp + 0, %rsp + 16))
         incl	%r13d
         incl	%edx
         cmpl	%eax, %r13d
@@ -1840,7 +1840,7 @@ L_AES_XTS_encrypt_avx1_done_enc:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_update_avx1)
 .type	AES_XTS_encrypt_update_avx1,@function
 .align	16
-AES_XTS_encrypt_update_avx1:
+AES_XTS_encrypt_update_avx1: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_update_avx1
@@ -2055,10 +2055,10 @@ L_AES_XTS_encrypt_update_avx1_last_15:
         vmovdqu	%xmm8, (%rsp)
         xorq	%rdx, %rdx
 L_AES_XTS_encrypt_update_avx1_last_15_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_encrypt_update_avx1_buf6, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r12,1), %cl
         movb	%r11b, (%rsi,%r12,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_encrypt_update_avx1_buf6, %rsp + 0, %rsp + 16))
         incl	%r12d
         incl	%edx
         cmpl	%eax, %r12d
@@ -2119,7 +2119,7 @@ L_AES_XTS_encrypt_update_avx1_done_enc:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_avx1)
 .type	AES_XTS_decrypt_avx1,@function
 .align	16
-AES_XTS_decrypt_avx1:
+AES_XTS_decrypt_avx1: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_avx1
@@ -2422,10 +2422,10 @@ L_AES_XTS_decrypt_avx1_last_31_aes_dec_block_last:
         addq	$16, %r13
         xorq	%rdx, %rdx
 L_AES_XTS_decrypt_avx1_last_31_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_decrypt_avx1_buf7, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r13,1), %cl
         movb	%r11b, (%rsi,%r13,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_decrypt_avx1_buf7, %rsp + 0, %rsp + 16))
         incl	%r13d
         incl	%edx
         cmpl	%eax, %r13d
@@ -2486,7 +2486,7 @@ L_AES_XTS_decrypt_avx1_done_dec:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_update_avx1)
 .type	AES_XTS_decrypt_update_avx1,@function
 .align	16
-AES_XTS_decrypt_update_avx1:
+AES_XTS_decrypt_update_avx1: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_update_avx1
@@ -2753,10 +2753,10 @@ L_AES_XTS_decrypt_update_avx1_last_31_aes_dec_block_last:
         addq	$16, %r12
         xorq	%rdx, %rdx
 L_AES_XTS_decrypt_update_avx1_last_31_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_decrypt_update_avx1_buf8, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r12,1), %cl
         movb	%r11b, (%rsi,%r12,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_decrypt_update_avx1_buf8, %rsp + 0, %rsp + 16))
         incl	%r12d
         incl	%edx
         cmpl	%eax, %r12d
@@ -2819,7 +2819,7 @@ L_AES_XTS_decrypt_update_avx1_done_dec:
 WC_ASM_ATT_HIDDEN(AES_XTS_init_vaes)
 .type	AES_XTS_init_vaes,@function
 .align	16
-AES_XTS_init_vaes:
+AES_XTS_init_vaes: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_init_vaes
@@ -2925,7 +2925,7 @@ L_vaes_aes_xts_shr:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_vaes)
 .type	AES_XTS_encrypt_vaes,@function
 .align	16
-AES_XTS_encrypt_vaes:
+AES_XTS_encrypt_vaes: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_vaes
@@ -3362,10 +3362,10 @@ L_AES_XTS_encrypt_vaes_last_15:
         vmovdqu	%xmm0, (%rsp)
         xorq	%rdx, %rdx
 L_AES_XTS_encrypt_vaes_last_15_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_encrypt_vaes_buf9, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r13,1), %cl
         movb	%r11b, (%rsi,%r13,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_encrypt_vaes_buf9, %rsp + 0, %rsp + 16))
         incl	%r13d
         incl	%edx
         cmpl	%eax, %r13d
@@ -3427,7 +3427,7 @@ L_AES_XTS_encrypt_vaes_done_enc:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_update_vaes)
 .type	AES_XTS_encrypt_update_vaes,@function
 .align	16
-AES_XTS_encrypt_update_vaes:
+AES_XTS_encrypt_update_vaes: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_update_vaes
@@ -3828,10 +3828,10 @@ L_AES_XTS_encrypt_update_vaes_last_15:
         vmovdqu	%xmm0, (%rsp)
         xorq	%rdx, %rdx
 L_AES_XTS_encrypt_update_vaes_last_15_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_encrypt_update_vaes_buf10, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r12,1), %cl
         movb	%r11b, (%rsi,%r12,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_encrypt_update_vaes_buf10, %rsp + 0, %rsp + 16))
         incl	%r12d
         incl	%edx
         cmpl	%eax, %r12d
@@ -3893,7 +3893,7 @@ L_AES_XTS_encrypt_update_vaes_done_enc:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_vaes)
 .type	AES_XTS_decrypt_vaes,@function
 .align	16
-AES_XTS_decrypt_vaes:
+AES_XTS_decrypt_vaes: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_vaes
@@ -4404,10 +4404,10 @@ L_AES_XTS_decrypt_vaes_last_31_aes_dec_block_last:
         addq	$16, %r13
         xorq	%rdx, %rdx
 L_AES_XTS_decrypt_vaes_last_31_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_decrypt_vaes_buf11, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r13,1), %cl
         movb	%r11b, (%rsi,%r13,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_decrypt_vaes_buf11, %rsp + 0, %rsp + 16))
         incl	%r13d
         incl	%edx
         cmpl	%eax, %r13d
@@ -4469,7 +4469,7 @@ L_AES_XTS_decrypt_vaes_done_dec:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_update_vaes)
 .type	AES_XTS_decrypt_update_vaes,@function
 .align	16
-AES_XTS_decrypt_update_vaes:
+AES_XTS_decrypt_update_vaes: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_update_vaes
@@ -4944,10 +4944,10 @@ L_AES_XTS_decrypt_update_vaes_last_31_aes_dec_block_last:
         addq	$16, %r12
         xorq	%rdx, %rdx
 L_AES_XTS_decrypt_update_vaes_last_31_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_decrypt_update_vaes_buf12, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r12,1), %cl
         movb	%r11b, (%rsi,%r12,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_decrypt_update_vaes_buf12, %rsp + 0, %rsp + 16))
         incl	%r12d
         incl	%edx
         cmpl	%eax, %r12d
@@ -5010,7 +5010,7 @@ L_AES_XTS_decrypt_update_vaes_done_dec:
 WC_ASM_ATT_HIDDEN(AES_XTS_init_avx512)
 .type	AES_XTS_init_avx512,@function
 .align	16
-AES_XTS_init_avx512:
+AES_XTS_init_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_init_avx512
@@ -5120,7 +5120,7 @@ L_avx512_aes_xts_shr:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_avx512)
 .type	AES_XTS_encrypt_avx512,@function
 .align	16
-AES_XTS_encrypt_avx512:
+AES_XTS_encrypt_avx512: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_avx512
@@ -5564,10 +5564,10 @@ L_AES_XTS_encrypt_avx512_last_15:
         vmovdqu	%xmm0, (%rsp)
         xorq	%rdx, %rdx
 L_AES_XTS_encrypt_avx512_last_15_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_encrypt_avx512_buf13, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r13,1), %cl
         movb	%r11b, (%rsi,%r13,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_encrypt_avx512_buf13, %rsp + 0, %rsp + 16))
         incl	%r13d
         incl	%edx
         cmpl	%eax, %r13d
@@ -5629,7 +5629,7 @@ L_AES_XTS_encrypt_avx512_done_enc:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_update_avx512)
 .type	AES_XTS_encrypt_update_avx512,@function
 .align	16
-AES_XTS_encrypt_update_avx512:
+AES_XTS_encrypt_update_avx512: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_update_avx512
@@ -6037,10 +6037,10 @@ L_AES_XTS_encrypt_update_avx512_last_15:
         vmovdqu	%xmm0, (%rsp)
         xorq	%rdx, %rdx
 L_AES_XTS_encrypt_update_avx512_last_15_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_encrypt_update_avx512_buf14, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r12,1), %cl
         movb	%r11b, (%rsi,%r12,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_encrypt_update_avx512_buf14, %rsp + 0, %rsp + 16))
         incl	%r12d
         incl	%edx
         cmpl	%eax, %r12d
@@ -6102,7 +6102,7 @@ L_AES_XTS_encrypt_update_avx512_done_enc:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_avx512)
 .type	AES_XTS_decrypt_avx512,@function
 .align	16
-AES_XTS_decrypt_avx512:
+AES_XTS_decrypt_avx512: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_avx512
@@ -6630,10 +6630,10 @@ L_AES_XTS_decrypt_avx512_last_31_aes_dec_block_last:
         addq	$16, %r13
         xorq	%rdx, %rdx
 L_AES_XTS_decrypt_avx512_last_31_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_decrypt_avx512_buf15, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r13,1), %cl
         movb	%r11b, (%rsi,%r13,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_decrypt_avx512_buf15, %rsp + 0, %rsp + 16))
         incl	%r13d
         incl	%edx
         cmpl	%eax, %r13d
@@ -6695,7 +6695,7 @@ L_AES_XTS_decrypt_avx512_done_dec:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_update_avx512)
 .type	AES_XTS_decrypt_update_avx512,@function
 .align	16
-AES_XTS_decrypt_update_avx512:
+AES_XTS_decrypt_update_avx512: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_update_avx512
@@ -7187,10 +7187,10 @@ L_AES_XTS_decrypt_update_avx512_last_31_aes_dec_block_last:
         addq	$16, %r12
         xorq	%rdx, %rdx
 L_AES_XTS_decrypt_update_avx512_last_31_byte_loop:
-        movb	(%rsp,%rdx,1), %r11b
+        movb	(%rsp,%rdx,1), %r11b WC_ASM_FILC(stack buffer (AES_XTS_decrypt_update_avx512_buf16, %rsp + 0, %rsp + 16))
         movb	(%rdi,%r12,1), %cl
         movb	%r11b, (%rsi,%r12,1)
-        movb	%cl, (%rsp,%rdx,1)
+        movb	%cl, (%rsp,%rdx,1) WC_ASM_FILC(stack buffer (AES_XTS_decrypt_update_avx512_buf16, %rsp + 0, %rsp + 16))
         incl	%r12d
         incl	%edx
         cmpl	%eax, %r12d

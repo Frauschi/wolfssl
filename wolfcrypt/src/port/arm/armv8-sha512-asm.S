@@ -111,7 +111,7 @@ L_SHA512_transform_neon_len_r8:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_Len_neon)
 .type	Transform_Sha512_Len_neon,@function
 .align	2
-Transform_Sha512_Len_neon:
+Transform_Sha512_Len_neon: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_Len_neon
@@ -1114,7 +1114,7 @@ L_SHA512_trans_crypto_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_Len_crypto)
 .type	Transform_Sha512_Len_crypto,@function
 .align	2
-Transform_Sha512_Len_crypto:
+Transform_Sha512_Len_crypto: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_Len_crypto

@@ -1,7 +1,10 @@
 name: Fil-C Tests
 
 env:
-  FIL_C_VERSION: v0.684
+  FIL_C_VERSION: v0.687
+  # Fil-C master commit whose SaRCAsm (the .S assembler) replaces the
+  # release's, for fixes not yet released.
+  FIL_C_SARCASM_REF: b0f78f574699967c2cdc6c1cb700f6491a29ab1a
 
 # START OF COMMON SECTION
 on:
@@ -24,24 +27,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Add new configs here. Fil-C cannot link a .S file, so every config
-        # is built with --disable-asm (added to the configure line below, not
-        # here) unless it sets asm: 'yes'. cflags: is appended to EXTRA_CFLAGS
-        # for a leg that needs a define with no configure option of its own.
-        #
-        # --enable-intelasm and --enable-aesni cannot be added, and neither
-        # can the assembly builds of ML-KEM and ML-DSA. Fil-C gives every
-        # function a capability carrying entry point, which a .S file does not
-        # have, so the link fails on 227 symbols, 64% of them ML-KEM and
-        # ML-DSA. The aarch64 inline assembly build of ML-KEM does not help
-        # either: its constraints are register only, but it takes pointers and
-        # loads through them inside the assembly, which Fil-C also rejects.
-        # Those routines are outside what this job can cover, so a green run
-        # says nothing about them. The C implementations of the same
-        # algorithms are covered by the other legs.
-        #
-        # No aarch64 'default, asm' leg, since Fil-C panics on the inline
-        # assembly of sp_div_word in sp_int.c.
+        # Add new configs here. Every config is built with --disable-asm
+        # (added to the configure line below, not here) unless it sets
+        # asm: 'yes'; sarcasm: 'yes' also sets up the .S assembler. cflags: is
+        # appended to EXTRA_CFLAGS for a define with no configure option.
         include:
           - name: 'default'
             config: ''
@@ -52,6 +41,10 @@ jobs:
           - name: 'default, asm'
             config: ''
             asm: 'yes'
+          - name: 'intel asm'
+            config: '--enable-all --enable-intelasm --enable-experimental --enable-mldsa --enable-falcon=asm --enable-frodokem'
+            asm: 'yes'
+            sarcasm: 'yes'
           - name: 'all'
             config: '--enable-all'
           # Builds sp_c64.c, the fixed size SP code, which 'all' does not.
@@ -119,6 +112,18 @@ jobs:
           - name: 'all, arm64'
             config: '--enable-all'
             runner: 'ubuntu-24.04-arm'
+          - name: 'default, asm, arm64'
+            config: ''
+            asm: 'yes'
+            runner: 'ubuntu-24.04-arm'
+          # Build only: SaRCAsm on arm64 traps on any vector access that is
+          # not 8-byte aligned, and rejects the ML-DSA loads past 4 KiB.
+          - name: 'arm asm, arm64'
+            config: '--enable-all --enable-armasm --enable-experimental --enable-frodokem'
+            asm: 'yes'
+            sarcasm: 'yes'
+            check: 'no'
+            runner: 'ubuntu-24.04-arm'
     # This should be a safe limit for the tests to run.
     timeout-minutes: 45
     if: ${{ (github.repository_owner == 'wolfssl') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
@@ -139,6 +144,21 @@ jobs:
 
     - name: Extract fil-c tarball
       run: mkdir -p filc && tar -xf filc-*.tar.xz --strip-components=1 -C filc
+
+    # SaRCAsm runs from a script that only setup.sh makes runnable.
+    - name: Set up SaRCAsm
+      if: ${{ matrix.sarcasm == 'yes' }}
+      working-directory: filc
+      run: |
+        sudo apt-get install -y patchelf
+        ./setup.sh
+        src=repos/pizlonator/fil-c/contents/projects/sarcasm/sarcasm
+        for f in $(gh api "$src?ref=$FIL_C_SARCASM_REF" --jq '.[].name'); do
+          gh api -H 'Accept: application/vnd.github.raw' \
+              "$src/$f?ref=$FIL_C_SARCASM_REF" > pizfix/lib/sarcasm/$f
+        done
+      env:
+        GH_TOKEN: ${{ github.token }}
 
     # EXTRA_CFLAGS=-g makes Fil-C report file and line for the frames of a
     # panic instead of just symbol names.
@@ -164,4 +184,4 @@ jobs:
       with:
         path: wolfssl
         configure: ${{ matrix.config }} CC=$GITHUB_WORKSPACE/filc/build/bin/filcc ${{ matrix.asm == 'yes' && ' ' || '--disable-asm' }} EXTRA_CFLAGS='-g ${{ matrix.cflags }}'
-        check: true
+        check: ${{ matrix.check != 'no' }}

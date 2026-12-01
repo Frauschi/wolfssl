@@ -56,7 +56,7 @@ L_SHA1_trans_base_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha_Len_base)
 .type	Transform_Sha_Len_base,@function
 .align	2
-Transform_Sha_Len_base:
+Transform_Sha_Len_base: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha_Len_base
@@ -1220,7 +1220,7 @@ L_SHA1_trans_neon_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha_Len_neon)
 .type	Transform_Sha_Len_neon,@function
 .align	2
-Transform_Sha_Len_neon:
+Transform_Sha_Len_neon: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha_Len_neon
@@ -2244,7 +2244,7 @@ L_SHA1_trans_crypto_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha_Len_crypto)
 .type	Transform_Sha_Len_crypto,@function
 .align	2
-Transform_Sha_Len_crypto:
+Transform_Sha_Len_crypto: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha_Len_crypto

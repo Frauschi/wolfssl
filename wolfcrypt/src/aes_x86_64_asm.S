@@ -55,7 +55,7 @@
 WC_ASM_ATT_HIDDEN(AES_128_Key_Expansion_AESNI)
 .type	AES_128_Key_Expansion_AESNI,@function
 .align	16
-AES_128_Key_Expansion_AESNI:
+AES_128_Key_Expansion_AESNI: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_128_Key_Expansion_AESNI
@@ -185,7 +185,7 @@ _AES_128_Key_Expansion_AESNI:
 WC_ASM_ATT_HIDDEN(AES_192_Key_Expansion_AESNI)
 .type	AES_192_Key_Expansion_AESNI,@function
 .align	16
-AES_192_Key_Expansion_AESNI:
+AES_192_Key_Expansion_AESNI: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_192_Key_Expansion_AESNI
@@ -356,7 +356,7 @@ _AES_192_Key_Expansion_AESNI:
 WC_ASM_ATT_HIDDEN(AES_256_Key_Expansion_AESNI)
 .type	AES_256_Key_Expansion_AESNI,@function
 .align	16
-AES_256_Key_Expansion_AESNI:
+AES_256_Key_Expansion_AESNI: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_256_Key_Expansion_AESNI
@@ -521,7 +521,7 @@ _AES_256_Key_Expansion_AESNI:
 WC_ASM_ATT_HIDDEN(AES_ECB_encrypt_AESNI)
 .type	AES_ECB_encrypt_AESNI,@function
 .align	16
-AES_ECB_encrypt_AESNI:
+AES_ECB_encrypt_AESNI: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_encrypt_AESNI
@@ -692,7 +692,7 @@ L_AES_ECB_encrypt_AESNI_done_enc:
 WC_ASM_ATT_HIDDEN(AES_ECB_decrypt_AESNI)
 .type	AES_ECB_decrypt_AESNI,@function
 .align	16
-AES_ECB_decrypt_AESNI:
+AES_ECB_decrypt_AESNI: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_decrypt_AESNI
@@ -863,7 +863,7 @@ L_AES_ECB_decrypt_AESNI_done_dec:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt_AESNI)
 .type	AES_CBC_encrypt_AESNI,@function
 .align	16
-AES_CBC_encrypt_AESNI:
+AES_CBC_encrypt_AESNI: WC_ASM_FILC(void(ptr, ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt_AESNI
@@ -934,7 +934,7 @@ L_AES_CBC_encrypt_AESNI_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt_AESNI)
 .type	AES_CBC_decrypt_AESNI,@function
 .align	16
-AES_CBC_decrypt_AESNI:
+AES_CBC_decrypt_AESNI: WC_ASM_FILC(void(ptr, ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt_AESNI
@@ -1144,7 +1144,7 @@ L_aes_ctr_aesni_one:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt_AESNI)
 .type	AES_CTR_encrypt_AESNI,@function
 .align	16
-AES_CTR_encrypt_AESNI:
+AES_CTR_encrypt_AESNI: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt_AESNI
@@ -1370,7 +1370,7 @@ L_AES_CTR_encrypt_AESNI_done_enc:
 WC_ASM_ATT_HIDDEN(AES_ECB_encrypt_avx1)
 .type	AES_ECB_encrypt_avx1,@function
 .align	16
-AES_ECB_encrypt_avx1:
+AES_ECB_encrypt_avx1: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_encrypt_avx1
@@ -1541,7 +1541,7 @@ L_AES_ECB_encrypt_avx1_done_enc:
 WC_ASM_ATT_HIDDEN(AES_ECB_decrypt_avx1)
 .type	AES_ECB_decrypt_avx1,@function
 .align	16
-AES_ECB_decrypt_avx1:
+AES_ECB_decrypt_avx1: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_decrypt_avx1
@@ -1712,7 +1712,7 @@ L_AES_ECB_decrypt_avx1_done_dec:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt_avx1)
 .type	AES_CBC_encrypt_avx1,@function
 .align	16
-AES_CBC_encrypt_avx1:
+AES_CBC_encrypt_avx1: WC_ASM_FILC(void(ptr, ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt_avx1
@@ -1783,7 +1783,7 @@ L_AES_CBC_encrypt_avx1_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt_avx1)
 .type	AES_CBC_decrypt_avx1,@function
 .align	16
-AES_CBC_decrypt_avx1:
+AES_CBC_decrypt_avx1: WC_ASM_FILC(void(ptr, ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt_avx1
@@ -1990,7 +1990,7 @@ L_aes_ctr_avx1_one:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt_avx1)
 .type	AES_CTR_encrypt_avx1,@function
 .align	16
-AES_CTR_encrypt_avx1:
+AES_CTR_encrypt_avx1: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt_avx1
@@ -2202,7 +2202,7 @@ L_AES_CTR_encrypt_avx1_done_enc:
 WC_ASM_ATT_HIDDEN(AES_ECB_encrypt_vaes)
 .type	AES_ECB_encrypt_vaes,@function
 .align	16
-AES_ECB_encrypt_vaes:
+AES_ECB_encrypt_vaes: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_encrypt_vaes
@@ -2490,7 +2490,7 @@ L_AES_ECB_encrypt_vaes_done_enc:
 WC_ASM_ATT_HIDDEN(AES_ECB_decrypt_vaes)
 .type	AES_ECB_decrypt_vaes,@function
 .align	16
-AES_ECB_decrypt_vaes:
+AES_ECB_decrypt_vaes: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_decrypt_vaes
@@ -2778,7 +2778,7 @@ L_AES_ECB_decrypt_vaes_done_dec:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt_vaes)
 .type	AES_CBC_encrypt_vaes,@function
 .align	16
-AES_CBC_encrypt_vaes:
+AES_CBC_encrypt_vaes: WC_ASM_FILC(void(ptr, ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt_vaes
@@ -2849,7 +2849,7 @@ L_AES_CBC_encrypt_vaes_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt_vaes)
 .type	AES_CBC_decrypt_vaes,@function
 .align	16
-AES_CBC_decrypt_vaes:
+AES_CBC_decrypt_vaes: WC_ASM_FILC(void(ptr, ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt_vaes
@@ -3201,7 +3201,7 @@ L_aes_ctr_inc_vaes:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt_vaes)
 .type	AES_CTR_encrypt_vaes,@function
 .align	16
-AES_CTR_encrypt_vaes:
+AES_CTR_encrypt_vaes: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt_vaes
@@ -3635,7 +3635,7 @@ L_AES_CTR_encrypt_vaes_done_enc:
 WC_ASM_ATT_HIDDEN(AES_ECB_encrypt_avx512)
 .type	AES_ECB_encrypt_avx512,@function
 .align	16
-AES_ECB_encrypt_avx512:
+AES_ECB_encrypt_avx512: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_encrypt_avx512
@@ -3944,7 +3944,7 @@ L_AES_ECB_encrypt_avx512_done_enc:
 WC_ASM_ATT_HIDDEN(AES_ECB_decrypt_avx512)
 .type	AES_ECB_decrypt_avx512,@function
 .align	16
-AES_ECB_decrypt_avx512:
+AES_ECB_decrypt_avx512: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_decrypt_avx512
@@ -4253,7 +4253,7 @@ L_AES_ECB_decrypt_avx512_done_dec:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt_avx512)
 .type	AES_CBC_encrypt_avx512,@function
 .align	16
-AES_CBC_encrypt_avx512:
+AES_CBC_encrypt_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt_avx512
@@ -4323,7 +4323,7 @@ L_AES_CBC_encrypt_avx512_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt_avx512)
 .type	AES_CBC_decrypt_avx512,@function
 .align	16
-AES_CBC_decrypt_avx512:
+AES_CBC_decrypt_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt_avx512
@@ -4702,7 +4702,7 @@ L_aes_ctr_inc_avx512:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt_avx512)
 .type	AES_CTR_encrypt_avx512,@function
 .align	16
-AES_CTR_encrypt_avx512:
+AES_CTR_encrypt_avx512: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt_avx512

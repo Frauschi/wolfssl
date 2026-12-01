@@ -61,7 +61,7 @@
 WC_ASM_ATT_HIDDEN(fe_init)
 .type	fe_init,@function
 .align	16
-fe_init:
+fe_init: WC_ASM_FILC(void())
 #else
 .section	__TEXT,__text
 .globl	_fe_init
@@ -70,7 +70,9 @@ WC_ASM_ATT_HIDDEN(_fe_init)
 _fe_init:
 #endif /* __APPLE__ */
 #ifdef HAVE_INTEL_AVX2
-#ifndef __APPLE__
+#if defined(__FILC__)
+        movl	cpuFlagsSet(%rip), %eax
+#elif !defined(__APPLE__)
         movq	cpuFlagsSet@GOTPCREL(%rip), %rax
         movl	(%rax), %eax
 #else
@@ -82,12 +84,14 @@ _fe_init:
 L_fe_init_get_flags:
         subq	$8, %rsp
 #ifndef __APPLE__
-        callq	cpuid_get_flags@plt
+        callq	cpuid_get_flags@plt WC_ASM_FILC(int())
 #else
         callq	_cpuid_get_flags
 #endif /* __APPLE__ */
         addq	$8, %rsp
-#ifndef __APPLE__
+#if defined(__FILC__)
+        movl	%eax, intelFlags(%rip)
+#elif !defined(__APPLE__)
         movq	intelFlags@GOTPCREL(%rip), %rdx
         movl	%eax, (%rdx)
 #else
@@ -96,6 +100,16 @@ L_fe_init_get_flags:
         andl	$0x50, %eax
         cmpl	$0x50, %eax
         jne	L_fe_init_flags_done
+#ifdef __FILC__
+#if defined(__FILC__)
+        movl	$0x1, fe_impl(%rip)
+#elif !defined(__APPLE__)
+        movq	fe_impl@GOTPCREL(%rip), %rdx
+        movl	$0x1, (%rdx)
+#else
+        movl	$0x1, _fe_impl(%rip)
+#endif /* __APPLE__ */
+#else
 #ifndef __APPLE__
         movq	fe_cmov_table_avx2@GOTPCREL(%rip), %rax
 #else
@@ -309,8 +323,11 @@ L_fe_init_get_flags:
         movq	%rax, _sc_muladd_p(%rip)
 #endif /* __APPLE__ */
 #endif /* HAVE_ED25519 */
+#endif /* __FILC__ */
 #ifdef HAVE_INTEL_AVX512_IFMA
-#ifndef __APPLE__
+#if defined(__FILC__)
+        movl	intelFlags(%rip), %eax
+#elif !defined(__APPLE__)
         movq	intelFlags@GOTPCREL(%rip), %rax
         movl	(%rax), %eax
 #else
@@ -319,6 +336,16 @@ L_fe_init_get_flags:
         andl	$0x30800, %eax
         cmpl	$0x30800, %eax
         jne	L_fe_init_flags_done
+#ifdef __FILC__
+#if defined(__FILC__)
+        movl	$0x2, fe_impl(%rip)
+#elif !defined(__APPLE__)
+        movq	fe_impl@GOTPCREL(%rip), %rdx
+        movl	$0x2, (%rdx)
+#else
+        movl	$0x2, _fe_impl(%rip)
+#endif /* __APPLE__ */
+#else
 #ifndef __APPLE__
         movq	curve25519_avx512_ifma@GOTPCREL(%rip), %rax
 #else
@@ -343,7 +370,10 @@ L_fe_init_get_flags:
         movq	%rax, _curve25519_base_p(%rip)
 #endif /* __APPLE__ */
 #endif /* WOLFSSL_CURVE25519_NOT_USE_ED25519 */
-#ifndef __APPLE__
+#endif /* __FILC__ */
+#if defined(__FILC__)
+        movl	intelFlags(%rip), %eax
+#elif !defined(__APPLE__)
         movq	intelFlags@GOTPCREL(%rip), %rax
         movl	(%rax), %eax
 #else
@@ -352,6 +382,16 @@ L_fe_init_get_flags:
         andl	$0x72800, %eax
         cmpl	$0x72800, %eax
         jne	L_fe_init_flags_done
+#ifdef __FILC__
+#if defined(__FILC__)
+        movl	$0x3, fe_impl(%rip)
+#elif !defined(__APPLE__)
+        movq	fe_impl@GOTPCREL(%rip), %rdx
+        movl	$0x3, (%rdx)
+#else
+        movl	$0x3, _fe_impl(%rip)
+#endif /* __APPLE__ */
+#else
 #ifndef __APPLE__
         movq	curve25519_avx512_ifma_dq@GOTPCREL(%rip), %rax
 #else
@@ -376,9 +416,12 @@ L_fe_init_get_flags:
         movq	%rax, _curve25519_base_p(%rip)
 #endif /* __APPLE__ */
 #endif /* WOLFSSL_CURVE25519_NOT_USE_ED25519 */
+#endif /* __FILC__ */
 #endif /* HAVE_INTEL_AVX512_IFMA */
 L_fe_init_flags_done:
-#ifndef __APPLE__
+#if defined(__FILC__)
+        movl	$0x1, cpuFlagsSet(%rip)
+#elif !defined(__APPLE__)
         movq	cpuFlagsSet@GOTPCREL(%rip), %rdx
         movl	$0x1, (%rdx)
 #else
@@ -395,7 +438,7 @@ L_fe_init_flags_done:
 WC_ASM_ATT_HIDDEN(fe_frombytes)
 .type	fe_frombytes,@function
 .align	16
-fe_frombytes:
+fe_frombytes: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_frombytes
@@ -423,7 +466,7 @@ _fe_frombytes:
 WC_ASM_ATT_HIDDEN(fe_tobytes)
 .type	fe_tobytes,@function
 .align	16
-fe_tobytes:
+fe_tobytes: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_tobytes
@@ -465,7 +508,7 @@ _fe_tobytes:
 WC_ASM_ATT_HIDDEN(fe_1)
 .type	fe_1,@function
 .align	16
-fe_1:
+fe_1: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_1
@@ -488,7 +531,7 @@ _fe_1:
 WC_ASM_ATT_HIDDEN(fe_0)
 .type	fe_0,@function
 .align	16
-fe_0:
+fe_0: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_0
@@ -511,7 +554,7 @@ _fe_0:
 WC_ASM_ATT_HIDDEN(fe_copy)
 .type	fe_copy,@function
 .align	16
-fe_copy:
+fe_copy: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_copy
@@ -538,7 +581,7 @@ _fe_copy:
 WC_ASM_ATT_HIDDEN(fe_sub)
 .type	fe_sub,@function
 .align	16
-fe_sub:
+fe_sub: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sub
@@ -585,7 +628,7 @@ _fe_sub:
 WC_ASM_ATT_HIDDEN(fe_add)
 .type	fe_add,@function
 .align	16
-fe_add:
+fe_add: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_add
@@ -626,7 +669,7 @@ _fe_add:
 WC_ASM_ATT_HIDDEN(fe_neg)
 .type	fe_neg,@function
 .align	16
-fe_neg:
+fe_neg: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_neg
@@ -665,7 +708,7 @@ _fe_neg:
 WC_ASM_ATT_HIDDEN(fe_cmov)
 .type	fe_cmov,@function
 .align	16
-fe_cmov:
+fe_cmov: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_fe_cmov
@@ -697,7 +740,7 @@ _fe_cmov:
 WC_ASM_ATT_HIDDEN(fe_isnonzero)
 .type	fe_isnonzero,@function
 .align	16
-fe_isnonzero:
+fe_isnonzero: WC_ASM_FILC(int(ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_isnonzero
@@ -738,7 +781,7 @@ _fe_isnonzero:
 WC_ASM_ATT_HIDDEN(fe_isnegative)
 .type	fe_isnegative,@function
 .align	16
-fe_isnegative:
+fe_isnegative: WC_ASM_FILC(int(ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_isnegative
@@ -770,7 +813,7 @@ _fe_isnegative:
 WC_ASM_ATT_HIDDEN(fe_cmov_table)
 .type	fe_cmov_table,@function
 .align	16
-fe_cmov_table:
+fe_cmov_table: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_fe_cmov_table
@@ -778,11 +821,19 @@ WC_ASM_ATT_HIDDEN(_fe_cmov_table)
 .p2align	4
 _fe_cmov_table:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	fe_cmov_table_avx2
+#endif
+        jmp	fe_cmov_table_x64
+#else
 #ifndef __APPLE__
         jmpq	*fe_cmov_table_p(%rip)
 #else
         jmpq	*_fe_cmov_table_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	fe_cmov_table,.-fe_cmov_table
 #endif /* __APPLE__ */
@@ -792,7 +843,7 @@ _fe_cmov_table:
 WC_ASM_ATT_HIDDEN(fe_mul)
 .type	fe_mul,@function
 .align	16
-fe_mul:
+fe_mul: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_mul
@@ -800,11 +851,19 @@ WC_ASM_ATT_HIDDEN(_fe_mul)
 .p2align	4
 _fe_mul:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	fe_mul_avx2
+#endif
+        jmp	fe_mul_x64
+#else
 #ifndef __APPLE__
         jmpq	*fe_mul_p(%rip)
 #else
         jmpq	*_fe_mul_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	fe_mul,.-fe_mul
 #endif /* __APPLE__ */
@@ -814,7 +873,7 @@ _fe_mul:
 WC_ASM_ATT_HIDDEN(fe_sq)
 .type	fe_sq,@function
 .align	16
-fe_sq:
+fe_sq: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sq
@@ -822,11 +881,19 @@ WC_ASM_ATT_HIDDEN(_fe_sq)
 .p2align	4
 _fe_sq:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	fe_sq_avx2
+#endif
+        jmp	fe_sq_x64
+#else
 #ifndef __APPLE__
         jmpq	*fe_sq_p(%rip)
 #else
         jmpq	*_fe_sq_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	fe_sq,.-fe_sq
 #endif /* __APPLE__ */
@@ -836,7 +903,7 @@ _fe_sq:
 WC_ASM_ATT_HIDDEN(fe_mul121666)
 .type	fe_mul121666,@function
 .align	16
-fe_mul121666:
+fe_mul121666: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_mul121666
@@ -844,11 +911,19 @@ WC_ASM_ATT_HIDDEN(_fe_mul121666)
 .p2align	4
 _fe_mul121666:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	fe_mul121666_avx2
+#endif
+        jmp	fe_mul121666_x64
+#else
 #ifndef __APPLE__
         jmpq	*fe_mul121666_p(%rip)
 #else
         jmpq	*_fe_mul121666_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	fe_mul121666,.-fe_mul121666
 #endif /* __APPLE__ */
@@ -858,7 +933,7 @@ _fe_mul121666:
 WC_ASM_ATT_HIDDEN(fe_invert)
 .type	fe_invert,@function
 .align	16
-fe_invert:
+fe_invert: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_invert
@@ -866,11 +941,19 @@ WC_ASM_ATT_HIDDEN(_fe_invert)
 .p2align	4
 _fe_invert:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	fe_invert_avx2
+#endif
+        jmp	fe_invert_x64
+#else
 #ifndef __APPLE__
         jmpq	*fe_invert_p(%rip)
 #else
         jmpq	*_fe_invert_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	fe_invert,.-fe_invert
 #endif /* __APPLE__ */
@@ -880,7 +963,7 @@ _fe_invert:
 WC_ASM_ATT_HIDDEN(curve25519)
 .type	curve25519,@function
 .align	16
-curve25519:
+curve25519: WC_ASM_FILC(int(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519
@@ -888,11 +971,27 @@ WC_ASM_ATT_HIDDEN(_curve25519)
 .p2align	4
 _curve25519:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX512_IFMA)
+        cmpl	$3, fe_impl(%rip)
+        je	curve25519_avx512_ifma_dq
+#endif
+#if defined(HAVE_INTEL_AVX512_IFMA)
+        cmpl	$2, fe_impl(%rip)
+        je	curve25519_avx512_ifma
+#endif
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	curve25519_avx2
+#endif
+        jmp	curve25519_x64
+#else
 #ifndef __APPLE__
         jmpq	*curve25519_p(%rip)
 #else
         jmpq	*_curve25519_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	curve25519,.-curve25519
 #endif /* __APPLE__ */
@@ -902,7 +1001,7 @@ _curve25519:
 WC_ASM_ATT_HIDDEN(fe_pow22523)
 .type	fe_pow22523,@function
 .align	16
-fe_pow22523:
+fe_pow22523: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_pow22523
@@ -910,11 +1009,19 @@ WC_ASM_ATT_HIDDEN(_fe_pow22523)
 .p2align	4
 _fe_pow22523:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	fe_pow22523_avx2
+#endif
+        jmp	fe_pow22523_x64
+#else
 #ifndef __APPLE__
         jmpq	*fe_pow22523_p(%rip)
 #else
         jmpq	*_fe_pow22523_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	fe_pow22523,.-fe_pow22523
 #endif /* __APPLE__ */
@@ -924,7 +1031,7 @@ _fe_pow22523:
 WC_ASM_ATT_HIDDEN(ge_p1p1_to_p2)
 .type	ge_p1p1_to_p2,@function
 .align	16
-ge_p1p1_to_p2:
+ge_p1p1_to_p2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p1p1_to_p2
@@ -932,11 +1039,19 @@ WC_ASM_ATT_HIDDEN(_ge_p1p1_to_p2)
 .p2align	4
 _ge_p1p1_to_p2:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	ge_p1p1_to_p2_avx2
+#endif
+        jmp	ge_p1p1_to_p2_x64
+#else
 #ifndef __APPLE__
         jmpq	*ge_p1p1_to_p2_p(%rip)
 #else
         jmpq	*_ge_p1p1_to_p2_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	ge_p1p1_to_p2,.-ge_p1p1_to_p2
 #endif /* __APPLE__ */
@@ -946,7 +1061,7 @@ _ge_p1p1_to_p2:
 WC_ASM_ATT_HIDDEN(ge_p1p1_to_p3)
 .type	ge_p1p1_to_p3,@function
 .align	16
-ge_p1p1_to_p3:
+ge_p1p1_to_p3: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p1p1_to_p3
@@ -954,11 +1069,19 @@ WC_ASM_ATT_HIDDEN(_ge_p1p1_to_p3)
 .p2align	4
 _ge_p1p1_to_p3:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	ge_p1p1_to_p3_avx2
+#endif
+        jmp	ge_p1p1_to_p3_x64
+#else
 #ifndef __APPLE__
         jmpq	*ge_p1p1_to_p3_p(%rip)
 #else
         jmpq	*_ge_p1p1_to_p3_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	ge_p1p1_to_p3,.-ge_p1p1_to_p3
 #endif /* __APPLE__ */
@@ -968,7 +1091,7 @@ _ge_p1p1_to_p3:
 WC_ASM_ATT_HIDDEN(ge_p2_dbl)
 .type	ge_p2_dbl,@function
 .align	16
-ge_p2_dbl:
+ge_p2_dbl: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p2_dbl
@@ -976,11 +1099,19 @@ WC_ASM_ATT_HIDDEN(_ge_p2_dbl)
 .p2align	4
 _ge_p2_dbl:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	ge_p2_dbl_avx2
+#endif
+        jmp	ge_p2_dbl_x64
+#else
 #ifndef __APPLE__
         jmpq	*ge_p2_dbl_p(%rip)
 #else
         jmpq	*_ge_p2_dbl_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	ge_p2_dbl,.-ge_p2_dbl
 #endif /* __APPLE__ */
@@ -990,7 +1121,7 @@ _ge_p2_dbl:
 WC_ASM_ATT_HIDDEN(ge_madd)
 .type	ge_madd,@function
 .align	16
-ge_madd:
+ge_madd: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_madd
@@ -998,11 +1129,19 @@ WC_ASM_ATT_HIDDEN(_ge_madd)
 .p2align	4
 _ge_madd:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	ge_madd_avx2
+#endif
+        jmp	ge_madd_x64
+#else
 #ifndef __APPLE__
         jmpq	*ge_madd_p(%rip)
 #else
         jmpq	*_ge_madd_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	ge_madd,.-ge_madd
 #endif /* __APPLE__ */
@@ -1012,7 +1151,7 @@ _ge_madd:
 WC_ASM_ATT_HIDDEN(ge_msub)
 .type	ge_msub,@function
 .align	16
-ge_msub:
+ge_msub: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_msub
@@ -1020,11 +1159,19 @@ WC_ASM_ATT_HIDDEN(_ge_msub)
 .p2align	4
 _ge_msub:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	ge_msub_avx2
+#endif
+        jmp	ge_msub_x64
+#else
 #ifndef __APPLE__
         jmpq	*ge_msub_p(%rip)
 #else
         jmpq	*_ge_msub_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	ge_msub,.-ge_msub
 #endif /* __APPLE__ */
@@ -1034,7 +1181,7 @@ _ge_msub:
 WC_ASM_ATT_HIDDEN(ge_add)
 .type	ge_add,@function
 .align	16
-ge_add:
+ge_add: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_add
@@ -1042,11 +1189,19 @@ WC_ASM_ATT_HIDDEN(_ge_add)
 .p2align	4
 _ge_add:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	ge_add_avx2
+#endif
+        jmp	ge_add_x64
+#else
 #ifndef __APPLE__
         jmpq	*ge_add_p(%rip)
 #else
         jmpq	*_ge_add_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	ge_add,.-ge_add
 #endif /* __APPLE__ */
@@ -1056,7 +1211,7 @@ _ge_add:
 WC_ASM_ATT_HIDDEN(ge_sub)
 .type	ge_sub,@function
 .align	16
-ge_sub:
+ge_sub: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_sub
@@ -1064,11 +1219,19 @@ WC_ASM_ATT_HIDDEN(_ge_sub)
 .p2align	4
 _ge_sub:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	ge_sub_avx2
+#endif
+        jmp	ge_sub_x64
+#else
 #ifndef __APPLE__
         jmpq	*ge_sub_p(%rip)
 #else
         jmpq	*_ge_sub_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	ge_sub,.-ge_sub
 #endif /* __APPLE__ */
@@ -1080,7 +1243,7 @@ _ge_sub:
 WC_ASM_ATT_HIDDEN(curve25519_base)
 .type	curve25519_base,@function
 .align	16
-curve25519_base:
+curve25519_base: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_base
@@ -1088,11 +1251,27 @@ WC_ASM_ATT_HIDDEN(_curve25519_base)
 .p2align	4
 _curve25519_base:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX512_IFMA)
+        cmpl	$3, fe_impl(%rip)
+        je	curve25519_base_avx512_ifma_dq
+#endif
+#if defined(HAVE_INTEL_AVX512_IFMA)
+        cmpl	$2, fe_impl(%rip)
+        je	curve25519_base_avx512_ifma
+#endif
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	curve25519_base_avx2
+#endif
+        jmp	curve25519_base_x64
+#else
 #ifndef __APPLE__
         jmpq	*curve25519_base_p(%rip)
 #else
         jmpq	*_curve25519_base_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	curve25519_base,.-curve25519_base
 #endif /* __APPLE__ */
@@ -1106,7 +1285,7 @@ _curve25519_base:
 WC_ASM_ATT_HIDDEN(fe_sq2)
 .type	fe_sq2,@function
 .align	16
-fe_sq2:
+fe_sq2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sq2
@@ -1114,11 +1293,19 @@ WC_ASM_ATT_HIDDEN(_fe_sq2)
 .p2align	4
 _fe_sq2:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	fe_sq2_avx2
+#endif
+        jmp	fe_sq2_x64
+#else
 #ifndef __APPLE__
         jmpq	*fe_sq2_p(%rip)
 #else
         jmpq	*_fe_sq2_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	fe_sq2,.-fe_sq2
 #endif /* __APPLE__ */
@@ -1130,7 +1317,7 @@ _fe_sq2:
 WC_ASM_ATT_HIDDEN(fe_invert_nct)
 .type	fe_invert_nct,@function
 .align	16
-fe_invert_nct:
+fe_invert_nct: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_invert_nct
@@ -1138,11 +1325,19 @@ WC_ASM_ATT_HIDDEN(_fe_invert_nct)
 .p2align	4
 _fe_invert_nct:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	fe_invert_nct_avx2
+#endif
+        jmp	fe_invert_nct_x64
+#else
 #ifndef __APPLE__
         jmpq	*fe_invert_nct_p(%rip)
 #else
         jmpq	*_fe_invert_nct_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	fe_invert_nct,.-fe_invert_nct
 #endif /* __APPLE__ */
@@ -1154,7 +1349,7 @@ _fe_invert_nct:
 WC_ASM_ATT_HIDDEN(sc_reduce)
 .type	sc_reduce,@function
 .align	16
-sc_reduce:
+sc_reduce: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sc_reduce
@@ -1162,11 +1357,19 @@ WC_ASM_ATT_HIDDEN(_sc_reduce)
 .p2align	4
 _sc_reduce:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	sc_reduce_avx2
+#endif
+        jmp	sc_reduce_x64
+#else
 #ifndef __APPLE__
         jmpq	*sc_reduce_p(%rip)
 #else
         jmpq	*_sc_reduce_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	sc_reduce,.-sc_reduce
 #endif /* __APPLE__ */
@@ -1178,7 +1381,7 @@ _sc_reduce:
 WC_ASM_ATT_HIDDEN(sc_muladd)
 .type	sc_muladd,@function
 .align	16
-sc_muladd:
+sc_muladd: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sc_muladd
@@ -1186,11 +1389,19 @@ WC_ASM_ATT_HIDDEN(_sc_muladd)
 .p2align	4
 _sc_muladd:
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#if defined(HAVE_INTEL_AVX2)
+        cmpl	$0, fe_impl(%rip)
+        jne	sc_muladd_avx2
+#endif
+        jmp	sc_muladd_x64
+#else
 #ifndef __APPLE__
         jmpq	*sc_muladd_p(%rip)
 #else
         jmpq	*_sc_muladd_p(%rip)
 #endif /* __APPLE__ */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .size	sc_muladd,.-sc_muladd
 #endif /* __APPLE__ */
@@ -1220,6 +1431,20 @@ intelFlags:
 _intelFlags:
 	.long	0
 #endif /* __APPLE__ */
+#ifdef __FILC__
+#ifndef __APPLE__
+.data
+.type	fe_impl, @object
+.size	fe_impl,4
+fe_impl:
+	.long	0
+#else
+.section	__DATA,__data
+.p2align	3
+_fe_impl:
+	.long	0
+#endif /* __APPLE__ */
+#else
 #ifndef __APPLE__
 .data
 .type	fe_cmov_table_p, @object
@@ -1452,13 +1677,14 @@ _sc_muladd_p:
 	.quad	_sc_muladd_x64
 #endif /* __APPLE__ */
 #endif /* HAVE_ED25519 */
+#endif /* __FILC__ */
 #ifndef __APPLE__
 .text
 .globl	fe_cmov_table_x64
 WC_ASM_ATT_HIDDEN(fe_cmov_table_x64)
 .type	fe_cmov_table_x64,@function
 .align	16
-fe_cmov_table_x64:
+fe_cmov_table_x64: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_fe_cmov_table_x64
@@ -1748,7 +1974,7 @@ _fe_cmov_table_x64:
 WC_ASM_ATT_HIDDEN(fe_mul_x64)
 .type	fe_mul_x64,@function
 .align	16
-fe_mul_x64:
+fe_mul_x64: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_mul_x64
@@ -1918,7 +2144,7 @@ _fe_mul_x64:
 WC_ASM_ATT_HIDDEN(fe_sq_x64)
 .type	fe_sq_x64,@function
 .align	16
-fe_sq_x64:
+fe_sq_x64: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sq_x64
@@ -2058,7 +2284,7 @@ _fe_sq_x64:
 WC_ASM_ATT_HIDDEN(fe_sq_n_x64)
 .type	fe_sq_n_x64,@function
 .align	16
-fe_sq_n_x64:
+fe_sq_n_x64: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sq_n_x64
@@ -2195,7 +2421,7 @@ L_fe_sq_n_x64:
 WC_ASM_ATT_HIDDEN(fe_mul121666_x64)
 .type	fe_mul121666_x64,@function
 .align	16
-fe_mul121666_x64:
+fe_mul121666_x64: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_mul121666_x64
@@ -2248,7 +2474,7 @@ _fe_mul121666_x64:
 WC_ASM_ATT_HIDDEN(fe_invert_x64)
 .type	fe_invert_x64,@function
 .align	16
-fe_invert_x64:
+fe_invert_x64: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_invert_x64
@@ -2258,34 +2484,34 @@ _fe_invert_x64:
 #endif /* __APPLE__ */
         subq	$0x98, %rsp
         # Invert
-        movq	%rdi, 128(%rsp)
-        movq	%rsi, 136(%rsp)
+        movq	%rdi, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 136(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsp, %rdi
-        movq	136(%rsp), %rsi
+        movq	136(%rsp), %rsi WC_ASM_FILC(load ptr)
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
-        movq	136(%rsp), %rsi
+        movq	136(%rsp), %rsi WC_ASM_FILC(load ptr)
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
@@ -2293,14 +2519,14 @@ _fe_invert_x64:
         movq	%rsp, %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -2308,14 +2534,14 @@ _fe_invert_x64:
         leaq	32(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -2323,7 +2549,7 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -2331,14 +2557,14 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -2346,7 +2572,7 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -2354,14 +2580,14 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -2369,7 +2595,7 @@ _fe_invert_x64:
         leaq	96(%rsp), %rsi
         movq	$19, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -2377,14 +2603,14 @@ _fe_invert_x64:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -2392,7 +2618,7 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -2400,14 +2626,14 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -2415,7 +2641,7 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -2423,14 +2649,14 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -2438,7 +2664,7 @@ _fe_invert_x64:
         leaq	96(%rsp), %rsi
         movq	$0x63, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -2446,14 +2672,14 @@ _fe_invert_x64:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -2461,7 +2687,7 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -2469,14 +2695,14 @@ _fe_invert_x64:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -2484,20 +2710,20 @@ _fe_invert_x64:
         leaq	32(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
-        movq	128(%rsp), %rdi
+        movq	128(%rsp), %rdi WC_ASM_FILC(load ptr)
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
-        movq	136(%rsp), %rsi
-        movq	128(%rsp), %rdi
+        movq	136(%rsp), %rsi WC_ASM_FILC(load ptr)
+        movq	128(%rsp), %rdi WC_ASM_FILC(load ptr)
         addq	$0x98, %rsp
         repz retq
 #ifndef __APPLE__
@@ -2523,7 +2749,7 @@ L_curve25519_base_x64_x2:
 WC_ASM_ATT_HIDDEN(curve25519_base_x64)
 .type	curve25519_base_x64,@function
 .align	16
-curve25519_base_x64:
+curve25519_base_x64: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_base_x64
@@ -2539,7 +2765,7 @@ _curve25519_base_x64:
         pushq	%rbp
         subq	$0xa8, %rsp
         xorq	%r15, %r15
-        movq	%rdi, 160(%rsp)
+        movq	%rdi, 160(%rsp) WC_ASM_FILC(store ptr)
         # Set base point x
         movq	$9, (%rdi)
         movq	$0x00, 8(%rdi)
@@ -2559,10 +2785,10 @@ _curve25519_base_x64:
         movq	$0x00, 40(%rsp)
         movq	$0x00, 48(%rsp)
         movq	$0x00, 56(%rsp)
-        movq	%rcx, 64(%rsp)
-        movq	%r8, 72(%rsp)
-        movq	%r9, 80(%rsp)
-        movq	%r10, 88(%rsp)
+        movq	%rcx, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0xfd, %rbp
 L_curve25519_base_x64_bits:
         movq	%rbp, %r8
@@ -2579,10 +2805,10 @@ L_curve25519_base_x64_bits:
         movq	8(%rdi), %r8
         movq	16(%rdi), %r9
         movq	24(%rdi), %r10
-        movq	(%rsp), %r11
-        movq	8(%rsp), %r12
-        movq	16(%rsp), %r13
-        movq	24(%rsp), %r14
+        movq	(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r12 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r13 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r14 WC_ASM_FILC(load ptr)
         xorq	64(%rsp), %rcx
         xorq	72(%rsp), %r8
         xorq	80(%rsp), %r9
@@ -2658,16 +2884,16 @@ L_curve25519_base_x64_bits:
         movq	%r8, 8(%rdi)
         movq	%r9, 16(%rdi)
         movq	%r10, 24(%rdi)
-        movq	%r11, 128(%rsp)
-        movq	%r12, 136(%rsp)
-        movq	%r13, 144(%rsp)
-        movq	%r14, 152(%rsp)
+        movq	%r11, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 152(%rsp) WC_ASM_FILC(store ptr)
         # Add-Sub
         # Add
-        movq	64(%rsp), %rcx
-        movq	72(%rsp), %r8
-        movq	80(%rsp), %r9
-        movq	88(%rsp), %r10
+        movq	64(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	72(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	80(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	88(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rcx, %r11
         addq	32(%rsp), %rcx
         movq	%r8, %r12
@@ -2700,110 +2926,110 @@ L_curve25519_base_x64_bits:
         sbbq	$0x00, %r12
         sbbq	$0x00, %r13
         sbbq	$0x00, %r14
-        movq	%rcx, 32(%rsp)
-        movq	%r8, 40(%rsp)
-        movq	%r9, 48(%rsp)
-        movq	%r10, 56(%rsp)
-        movq	%r11, 96(%rsp)
-        movq	%r12, 104(%rsp)
-        movq	%r13, 112(%rsp)
-        movq	%r14, 120(%rsp)
+        movq	%rcx, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 120(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	32(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r8
         #  A[0] * B[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	32(%rsp)
         xorq	%r9, %r9
         addq	%rax, %r8
         adcq	%rdx, %r9
         #  A[1] * B[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r8
         adcq	%rdx, %r9
         adcq	$0x00, %r10
         #  A[0] * B[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	32(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[2] * B[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	32(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[3] * B[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -2836,10 +3062,10 @@ L_curve25519_base_x64_bits:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, 32(%rsp)
-        movq	%r8, 40(%rsp)
-        movq	%r9, 48(%rsp)
-        movq	%r10, 56(%rsp)
+        movq	%rcx, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 56(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
         movq	(%rdi), %rax
@@ -2968,42 +3194,42 @@ L_curve25519_base_x64_bits:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, (%rsp)
-        movq	%r8, 8(%rsp)
-        movq	%r9, 16(%rsp)
-        movq	%r10, 24(%rsp)
+        movq	%rcx, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 24(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         movq	%rax, %r8
         movq	%rdx, %r9
         #  A[0] * A[2]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[0] * A[3]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * A[2]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * A[3]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         #  A[2] * A[3]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r12
@@ -3018,26 +3244,26 @@ L_curve25519_base_x64_bits:
         adcq	%r13, %r13
         adcq	$0x00, %r14
         #  A[0] * A[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         movq	%rax, %rcx
         movq	%rdx, %rbx
         #  A[1] * A[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbx, %r8
         adcq	%rax, %r9
         adcq	$0x00, %rdx
         movq	%rdx, %rbx
         #  A[2] * A[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbx, %r10
         adcq	%rax, %r11
         adcq	$0x00, %rdx
         movq	%rdx, %rbx
         #  A[3] * A[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -3073,10 +3299,10 @@ L_curve25519_base_x64_bits:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, 96(%rsp)
-        movq	%r8, 104(%rsp)
-        movq	%r9, 112(%rsp)
-        movq	%r10, 120(%rsp)
+        movq	%rcx, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 120(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
         movq	(%rdi), %rax
@@ -3178,16 +3404,16 @@ L_curve25519_base_x64_bits:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, 128(%rsp)
-        movq	%r8, 136(%rsp)
-        movq	%r9, 144(%rsp)
-        movq	%r10, 152(%rsp)
+        movq	%rcx, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 152(%rsp) WC_ASM_FILC(store ptr)
         # Add-Sub
         # Add
-        movq	(%rsp), %rcx
-        movq	8(%rsp), %r8
-        movq	16(%rsp), %r9
-        movq	24(%rsp), %r10
+        movq	(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rcx, %r11
         addq	32(%rsp), %rcx
         movq	%r8, %r12
@@ -3220,110 +3446,110 @@ L_curve25519_base_x64_bits:
         sbbq	$0x00, %r12
         sbbq	$0x00, %r13
         sbbq	$0x00, %r14
-        movq	%rcx, 64(%rsp)
-        movq	%r8, 72(%rsp)
-        movq	%r9, 80(%rsp)
-        movq	%r10, 88(%rsp)
-        movq	%r11, 32(%rsp)
-        movq	%r12, 40(%rsp)
-        movq	%r13, 48(%rsp)
-        movq	%r14, 56(%rsp)
+        movq	%rcx, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 88(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 56(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r8
         #  A[0] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r9, %r9
         addq	%rax, %r8
         adcq	%rdx, %r9
         #  A[1] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r8
         adcq	%rdx, %r9
         adcq	$0x00, %r10
         #  A[0] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[2] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[3] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -3361,10 +3587,10 @@ L_curve25519_base_x64_bits:
         movq	%r9, 16(%rdi)
         movq	%r10, 24(%rdi)
         # Sub
-        movq	128(%rsp), %rcx
-        movq	136(%rsp), %r8
-        movq	144(%rsp), %r9
-        movq	152(%rsp), %r10
+        movq	128(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	152(%rsp), %r10 WC_ASM_FILC(load ptr)
         subq	96(%rsp), %rcx
         sbbq	104(%rsp), %r8
         sbbq	112(%rsp), %r9
@@ -3385,42 +3611,42 @@ L_curve25519_base_x64_bits:
         adcq	$0x00, %r8
         adcq	$0x00, %r9
         adcq	$0x00, %r10
-        movq	%rcx, 128(%rsp)
-        movq	%r8, 136(%rsp)
-        movq	%r9, 144(%rsp)
-        movq	%r10, 152(%rsp)
+        movq	%rcx, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 152(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         movq	%rax, %r8
         movq	%rdx, %r9
         #  A[0] * A[2]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[0] * A[3]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * A[2]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * A[3]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         #  A[2] * A[3]
-        movq	48(%rsp), %rax
+        movq	48(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r12
@@ -3435,26 +3661,26 @@ L_curve25519_base_x64_bits:
         adcq	%r13, %r13
         adcq	$0x00, %r14
         #  A[0] * A[0]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         movq	%rax, %rcx
         movq	%rdx, %rbx
         #  A[1] * A[1]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbx, %r8
         adcq	%rax, %r9
         adcq	$0x00, %rdx
         movq	%rdx, %rbx
         #  A[2] * A[2]
-        movq	48(%rsp), %rax
+        movq	48(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbx, %r10
         adcq	%rax, %r11
         adcq	$0x00, %rdx
         movq	%rdx, %rbx
         #  A[3] * A[3]
-        movq	56(%rsp), %rax
+        movq	56(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -3490,42 +3716,42 @@ L_curve25519_base_x64_bits:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, 32(%rsp)
-        movq	%r8, 40(%rsp)
-        movq	%r9, 48(%rsp)
-        movq	%r10, 56(%rsp)
+        movq	%rcx, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 56(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
-        movq	64(%rsp), %rax
+        movq	64(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	72(%rsp)
         movq	%rax, %r8
         movq	%rdx, %r9
         #  A[0] * A[2]
-        movq	64(%rsp), %rax
+        movq	64(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	80(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[0] * A[3]
-        movq	64(%rsp), %rax
+        movq	64(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	88(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * A[2]
-        movq	72(%rsp), %rax
+        movq	72(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	80(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * A[3]
-        movq	72(%rsp), %rax
+        movq	72(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	88(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         #  A[2] * A[3]
-        movq	80(%rsp), %rax
+        movq	80(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	88(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r12
@@ -3540,26 +3766,26 @@ L_curve25519_base_x64_bits:
         adcq	%r13, %r13
         adcq	$0x00, %r14
         #  A[0] * A[0]
-        movq	64(%rsp), %rax
+        movq	64(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         movq	%rax, %rcx
         movq	%rdx, %rbx
         #  A[1] * A[1]
-        movq	72(%rsp), %rax
+        movq	72(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbx, %r8
         adcq	%rax, %r9
         adcq	$0x00, %rdx
         movq	%rdx, %rbx
         #  A[2] * A[2]
-        movq	80(%rsp), %rax
+        movq	80(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbx, %r10
         adcq	%rax, %r11
         adcq	$0x00, %rdx
         movq	%rdx, %rbx
         #  A[3] * A[3]
-        movq	88(%rsp), %rax
+        movq	88(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -3595,10 +3821,10 @@ L_curve25519_base_x64_bits:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, 64(%rsp)
-        movq	%r8, 72(%rsp)
-        movq	%r9, 80(%rsp)
-        movq	%r10, 88(%rsp)
+        movq	%rcx, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 88(%rsp) WC_ASM_FILC(store ptr)
         # Multiply by 121666
         movq	$0x1db42, %rax
         mulq	128(%rsp)
@@ -3633,10 +3859,10 @@ L_curve25519_base_x64_bits:
         adcq	$0x00, %r8
         adcq	$0x00, %r9
         adcq	$0x00, %r10
-        movq	%rcx, 96(%rsp)
-        movq	%r8, 104(%rsp)
-        movq	%r9, 112(%rsp)
-        movq	%r10, 120(%rsp)
+        movq	%rcx, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 120(%rsp) WC_ASM_FILC(store ptr)
         # Multiply by 9
         movq	$9, %rax
         mulq	32(%rsp)
@@ -3666,106 +3892,106 @@ L_curve25519_base_x64_bits:
         adcq	$0x00, %r8
         adcq	$0x00, %r9
         adcq	$0x00, %r10
-        movq	%rcx, 32(%rsp)
-        movq	%r8, 40(%rsp)
-        movq	%r9, 48(%rsp)
-        movq	%r10, 56(%rsp)
+        movq	%rcx, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 56(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r8
         #  A[0] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r9, %r9
         addq	%rax, %r8
         adcq	%rdx, %r9
         #  A[1] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r8
         adcq	%rdx, %r9
         adcq	$0x00, %r10
         #  A[0] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[2] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[3] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -3798,10 +4024,10 @@ L_curve25519_base_x64_bits:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, (%rsp)
-        movq	%r8, 8(%rsp)
-        movq	%r9, 16(%rsp)
-        movq	%r10, 24(%rsp)
+        movq	%rcx, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 24(%rsp) WC_ASM_FILC(store ptr)
         decq	%rbp
         cmpq	$3, %rbp
         jge	L_curve25519_base_x64_bits
@@ -3811,10 +4037,10 @@ L_curve25519_base_x64_bits:
         movq	8(%rdi), %r8
         movq	16(%rdi), %r9
         movq	24(%rdi), %r10
-        movq	(%rsp), %r11
-        movq	8(%rsp), %r12
-        movq	16(%rsp), %r13
-        movq	24(%rsp), %r14
+        movq	(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r12 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r13 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r14 WC_ASM_FILC(load ptr)
         xorq	64(%rsp), %rcx
         xorq	72(%rsp), %r8
         xorq	80(%rsp), %r9
@@ -3890,42 +4116,42 @@ L_curve25519_base_x64_3:
         movq	%r8, 8(%rdi)
         movq	%r9, 16(%rdi)
         movq	%r10, 24(%rdi)
-        movq	%r11, 128(%rsp)
-        movq	%r12, 136(%rsp)
-        movq	%r13, 144(%rsp)
-        movq	%r14, 152(%rsp)
+        movq	%r11, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 152(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         movq	%rax, %r8
         movq	%rdx, %r9
         #  A[0] * A[2]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[0] * A[3]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * A[2]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * A[3]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         #  A[2] * A[3]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r12
@@ -3940,26 +4166,26 @@ L_curve25519_base_x64_3:
         adcq	%r13, %r13
         adcq	$0x00, %r14
         #  A[0] * A[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         movq	%rax, %rcx
         movq	%rdx, %rbx
         #  A[1] * A[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbx, %r8
         adcq	%rax, %r9
         adcq	$0x00, %rdx
         movq	%rdx, %rbx
         #  A[2] * A[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbx, %r10
         adcq	%rax, %r11
         adcq	$0x00, %rdx
         movq	%rdx, %rbx
         #  A[3] * A[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -3995,10 +4221,10 @@ L_curve25519_base_x64_3:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, 96(%rsp)
-        movq	%r8, 104(%rsp)
-        movq	%r9, 112(%rsp)
-        movq	%r10, 120(%rsp)
+        movq	%rcx, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 120(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
         movq	(%rdi), %rax
@@ -4100,106 +4326,106 @@ L_curve25519_base_x64_3:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, 128(%rsp)
-        movq	%r8, 136(%rsp)
-        movq	%r9, 144(%rsp)
-        movq	%r10, 152(%rsp)
+        movq	%rcx, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 152(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r8
         #  A[0] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r9, %r9
         addq	%rax, %r8
         adcq	%rdx, %r9
         #  A[1] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r8
         adcq	%rdx, %r9
         adcq	$0x00, %r10
         #  A[0] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[2] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[3] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -4237,10 +4463,10 @@ L_curve25519_base_x64_3:
         movq	%r9, 16(%rdi)
         movq	%r10, 24(%rdi)
         # Sub
-        movq	128(%rsp), %rcx
-        movq	136(%rsp), %r8
-        movq	144(%rsp), %r9
-        movq	152(%rsp), %r10
+        movq	128(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	152(%rsp), %r10 WC_ASM_FILC(load ptr)
         subq	96(%rsp), %rcx
         sbbq	104(%rsp), %r8
         sbbq	112(%rsp), %r9
@@ -4261,10 +4487,10 @@ L_curve25519_base_x64_3:
         adcq	$0x00, %r8
         adcq	$0x00, %r9
         adcq	$0x00, %r10
-        movq	%rcx, 128(%rsp)
-        movq	%r8, 136(%rsp)
-        movq	%r9, 144(%rsp)
-        movq	%r10, 152(%rsp)
+        movq	%rcx, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 152(%rsp) WC_ASM_FILC(store ptr)
         # Multiply by 121666
         movq	$0x1db42, %rax
         mulq	128(%rsp)
@@ -4299,106 +4525,106 @@ L_curve25519_base_x64_3:
         adcq	$0x00, %r8
         adcq	$0x00, %r9
         adcq	$0x00, %r10
-        movq	%rcx, 96(%rsp)
-        movq	%r8, 104(%rsp)
-        movq	%r9, 112(%rsp)
-        movq	%r10, 120(%rsp)
+        movq	%rcx, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 120(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r8
         #  A[0] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r9, %r9
         addq	%rax, %r8
         adcq	%rdx, %r9
         #  A[1] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r8
         adcq	%rdx, %r9
         adcq	$0x00, %r10
         #  A[0] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[2] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[3] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -4431,31 +4657,31 @@ L_curve25519_base_x64_3:
         adcq	%r12, %r9
         adcq	%r13, %r10
         # Store
-        movq	%rcx, (%rsp)
-        movq	%r8, 8(%rsp)
-        movq	%r9, 16(%rsp)
-        movq	%r10, 24(%rsp)
+        movq	%rcx, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 24(%rsp) WC_ASM_FILC(store ptr)
         decq	%rbp
         jge	L_curve25519_base_x64_3
         # Invert
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4463,7 +4689,7 @@ L_curve25519_base_x64_3:
         movq	%rsp, %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
@@ -4471,14 +4697,14 @@ L_curve25519_base_x64_3:
         leaq	32(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4486,14 +4712,14 @@ L_curve25519_base_x64_3:
         leaq	64(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4501,7 +4727,7 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -4509,14 +4735,14 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4524,7 +4750,7 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -4532,14 +4758,14 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	128(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4547,7 +4773,7 @@ L_curve25519_base_x64_3:
         leaq	128(%rsp), %rsi
         movq	$19, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -4555,14 +4781,14 @@ L_curve25519_base_x64_3:
         leaq	128(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4570,7 +4796,7 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -4578,14 +4804,14 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4593,7 +4819,7 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -4601,14 +4827,14 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	128(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4616,7 +4842,7 @@ L_curve25519_base_x64_3:
         leaq	128(%rsp), %rsi
         movq	$0x63, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -4624,14 +4850,14 @@ L_curve25519_base_x64_3:
         leaq	128(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4639,7 +4865,7 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -4647,14 +4873,14 @@ L_curve25519_base_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -4662,7 +4888,7 @@ L_curve25519_base_x64_3:
         leaq	64(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -4670,107 +4896,107 @@ L_curve25519_base_x64_3:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
-        movq	160(%rsp), %rdi
+        movq	160(%rsp), %rdi WC_ASM_FILC(load ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	(%rsp), %rax
+        movq	(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%rdi)
         movq	%rax, %rcx
         movq	%rdx, %r8
         #  A[0] * B[1]
-        movq	8(%rsp), %rax
+        movq	8(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%rdi)
         xorq	%r9, %r9
         addq	%rax, %r8
         adcq	%rdx, %r9
         #  A[1] * B[0]
-        movq	(%rsp), %rax
+        movq	(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%rdi)
         xorq	%r10, %r10
         addq	%rax, %r8
         adcq	%rdx, %r9
         adcq	$0x00, %r10
         #  A[0] * B[2]
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%rdi)
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[1]
-        movq	8(%rsp), %rax
+        movq	8(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%rdi)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[2] * B[0]
-        movq	(%rsp), %rax
+        movq	(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%rdi)
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[3]
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%rdi)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[2]
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%rdi)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[1]
-        movq	8(%rsp), %rax
+        movq	8(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%rdi)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[3] * B[0]
-        movq	(%rsp), %rax
+        movq	(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%rdi)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[1] * B[3]
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%rdi)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[2]
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%rdi)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[1]
-        movq	8(%rsp), %rax
+        movq	8(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%rdi)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[3]
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%rdi)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[2]
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%rdi)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[3]
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%rdi)
         addq	%rax, %r13
         adcq	%rdx, %r14
@@ -4852,7 +5078,7 @@ L_curve25519_base_x64_3:
 WC_ASM_ATT_HIDDEN(curve25519_x64)
 .type	curve25519_x64,@function
 .align	16
-curve25519_x64:
+curve25519_x64: WC_ASM_FILC(int(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_x64
@@ -4869,7 +5095,7 @@ _curve25519_x64:
         movq	%rdx, %r8
         subq	$0xb8, %rsp
         xorq	%rbx, %rbx
-        movq	%rdi, 168(%rsp)
+        movq	%rdi, 168(%rsp) WC_ASM_FILC(store ptr)
         # Set one
         movq	$0x01, (%rdi)
         movq	$0x00, 8(%rdi)
@@ -4890,13 +5116,13 @@ _curve25519_x64:
         movq	8(%r8), %r9
         movq	16(%r8), %r10
         movq	24(%r8), %r11
-        movq	%rcx, 64(%rsp)
-        movq	%r9, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r11, 88(%rsp)
+        movq	%rcx, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0xfe, %r9
 L_curve25519_x64_bits:
-        movq	%r9, 160(%rsp)
+        movq	%r9, 160(%rsp) WC_ASM_FILC(store ptr)
         movq	%r9, %rcx
         andq	$63, %rcx
         shrq	$6, %r9
@@ -4910,10 +5136,10 @@ L_curve25519_x64_bits:
         movq	8(%rdi), %r9
         movq	16(%rdi), %r10
         movq	24(%rdi), %r11
-        movq	(%rsp), %r12
-        movq	8(%rsp), %r13
-        movq	16(%rsp), %r14
-        movq	24(%rsp), %r15
+        movq	(%rsp), %r12 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r13 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r14 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r15 WC_ASM_FILC(load ptr)
         xorq	64(%rsp), %rcx
         xorq	72(%rsp), %r9
         xorq	80(%rsp), %r10
@@ -4989,16 +5215,16 @@ L_curve25519_x64_bits:
         movq	%r9, 8(%rdi)
         movq	%r10, 16(%rdi)
         movq	%r11, 24(%rdi)
-        movq	%r12, 128(%rsp)
-        movq	%r13, 136(%rsp)
-        movq	%r14, 144(%rsp)
-        movq	%r15, 152(%rsp)
+        movq	%r12, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 152(%rsp) WC_ASM_FILC(store ptr)
         # Add-Sub
         # Add
-        movq	64(%rsp), %rcx
-        movq	72(%rsp), %r9
-        movq	80(%rsp), %r10
-        movq	88(%rsp), %r11
+        movq	64(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	72(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	80(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	88(%rsp), %r11 WC_ASM_FILC(load ptr)
         movq	%rcx, %r12
         addq	32(%rsp), %rcx
         movq	%r9, %r13
@@ -5031,110 +5257,110 @@ L_curve25519_x64_bits:
         sbbq	$0x00, %r13
         sbbq	$0x00, %r14
         sbbq	$0x00, %r15
-        movq	%rcx, 32(%rsp)
-        movq	%r9, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r11, 56(%rsp)
-        movq	%r12, 96(%rsp)
-        movq	%r13, 104(%rsp)
-        movq	%r14, 112(%rsp)
-        movq	%r15, 120(%rsp)
+        movq	%rcx, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 120(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	32(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r9
         #  A[0] * B[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	32(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	32(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * B[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[0] * B[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	32(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         xorq	%r15, %r15
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -5167,10 +5393,10 @@ L_curve25519_x64_bits:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, 32(%rsp)
-        movq	%r9, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r11, 56(%rsp)
+        movq	%rcx, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 56(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
         movq	(%rdi), %rax
@@ -5299,42 +5525,42 @@ L_curve25519_x64_bits:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, (%rsp)
-        movq	%r9, 8(%rsp)
-        movq	%r10, 16(%rsp)
-        movq	%r11, 24(%rsp)
+        movq	%rcx, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 24(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         movq	%rax, %r9
         movq	%rdx, %r10
         #  A[0] * A[2]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[0] * A[3]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r11
         adcq	%rdx, %r12
         #  A[1] * A[2]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * A[3]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         #  A[2] * A[3]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r13
@@ -5349,26 +5575,26 @@ L_curve25519_x64_bits:
         adcq	%r14, %r14
         adcq	$0x00, %r15
         #  A[0] * A[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         movq	%rax, %rcx
         movq	%rdx, %rbp
         #  A[1] * A[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbp, %r9
         adcq	%rax, %r10
         adcq	$0x00, %rdx
         movq	%rdx, %rbp
         #  A[2] * A[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbp, %r11
         adcq	%rax, %r12
         adcq	$0x00, %rdx
         movq	%rdx, %rbp
         #  A[3] * A[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -5404,10 +5630,10 @@ L_curve25519_x64_bits:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, 96(%rsp)
-        movq	%r9, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r11, 120(%rsp)
+        movq	%rcx, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 120(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
         movq	(%rdi), %rax
@@ -5509,16 +5735,16 @@ L_curve25519_x64_bits:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r11, 152(%rsp)
+        movq	%rcx, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 152(%rsp) WC_ASM_FILC(store ptr)
         # Add-Sub
         # Add
-        movq	(%rsp), %rcx
-        movq	8(%rsp), %r9
-        movq	16(%rsp), %r10
-        movq	24(%rsp), %r11
+        movq	(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r11 WC_ASM_FILC(load ptr)
         movq	%rcx, %r12
         addq	32(%rsp), %rcx
         movq	%r9, %r13
@@ -5551,110 +5777,110 @@ L_curve25519_x64_bits:
         sbbq	$0x00, %r13
         sbbq	$0x00, %r14
         sbbq	$0x00, %r15
-        movq	%rcx, 64(%rsp)
-        movq	%r9, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r11, 88(%rsp)
-        movq	%r12, 32(%rsp)
-        movq	%r13, 40(%rsp)
-        movq	%r14, 48(%rsp)
-        movq	%r15, 56(%rsp)
+        movq	%rcx, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 88(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 56(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r9
         #  A[0] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[0] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r15, %r15
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -5692,10 +5918,10 @@ L_curve25519_x64_bits:
         movq	%r10, 16(%rdi)
         movq	%r11, 24(%rdi)
         # Sub
-        movq	128(%rsp), %rcx
-        movq	136(%rsp), %r9
-        movq	144(%rsp), %r10
-        movq	152(%rsp), %r11
+        movq	128(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	152(%rsp), %r11 WC_ASM_FILC(load ptr)
         subq	96(%rsp), %rcx
         sbbq	104(%rsp), %r9
         sbbq	112(%rsp), %r10
@@ -5716,42 +5942,42 @@ L_curve25519_x64_bits:
         adcq	$0x00, %r9
         adcq	$0x00, %r10
         adcq	$0x00, %r11
-        movq	%rcx, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r11, 152(%rsp)
+        movq	%rcx, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 152(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	40(%rsp)
         movq	%rax, %r9
         movq	%rdx, %r10
         #  A[0] * A[2]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[0] * A[3]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r11
         adcq	%rdx, %r12
         #  A[1] * A[2]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	48(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * A[3]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         #  A[2] * A[3]
-        movq	48(%rsp), %rax
+        movq	48(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	56(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r13
@@ -5766,26 +5992,26 @@ L_curve25519_x64_bits:
         adcq	%r14, %r14
         adcq	$0x00, %r15
         #  A[0] * A[0]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         movq	%rax, %rcx
         movq	%rdx, %rbp
         #  A[1] * A[1]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbp, %r9
         adcq	%rax, %r10
         adcq	$0x00, %rdx
         movq	%rdx, %rbp
         #  A[2] * A[2]
-        movq	48(%rsp), %rax
+        movq	48(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbp, %r11
         adcq	%rax, %r12
         adcq	$0x00, %rdx
         movq	%rdx, %rbp
         #  A[3] * A[3]
-        movq	56(%rsp), %rax
+        movq	56(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -5821,42 +6047,42 @@ L_curve25519_x64_bits:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, 32(%rsp)
-        movq	%r9, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r11, 56(%rsp)
+        movq	%rcx, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 56(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
-        movq	64(%rsp), %rax
+        movq	64(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	72(%rsp)
         movq	%rax, %r9
         movq	%rdx, %r10
         #  A[0] * A[2]
-        movq	64(%rsp), %rax
+        movq	64(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	80(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[0] * A[3]
-        movq	64(%rsp), %rax
+        movq	64(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	88(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r11
         adcq	%rdx, %r12
         #  A[1] * A[2]
-        movq	72(%rsp), %rax
+        movq	72(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	80(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * A[3]
-        movq	72(%rsp), %rax
+        movq	72(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	88(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         #  A[2] * A[3]
-        movq	80(%rsp), %rax
+        movq	80(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	88(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r13
@@ -5871,26 +6097,26 @@ L_curve25519_x64_bits:
         adcq	%r14, %r14
         adcq	$0x00, %r15
         #  A[0] * A[0]
-        movq	64(%rsp), %rax
+        movq	64(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         movq	%rax, %rcx
         movq	%rdx, %rbp
         #  A[1] * A[1]
-        movq	72(%rsp), %rax
+        movq	72(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbp, %r9
         adcq	%rax, %r10
         adcq	$0x00, %rdx
         movq	%rdx, %rbp
         #  A[2] * A[2]
-        movq	80(%rsp), %rax
+        movq	80(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbp, %r11
         adcq	%rax, %r12
         adcq	$0x00, %rdx
         movq	%rdx, %rbp
         #  A[3] * A[3]
-        movq	88(%rsp), %rax
+        movq	88(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -5935,10 +6161,10 @@ L_curve25519_x64_bits:
         adcq	$0x00, %r10
         adcq	$0x00, %r11
         # Store
-        movq	%rcx, 64(%rsp)
-        movq	%r9, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r11, 88(%rsp)
+        movq	%rcx, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 88(%rsp) WC_ASM_FILC(store ptr)
         # Multiply by 121666
         movq	$0x1db42, %rax
         mulq	128(%rsp)
@@ -5973,106 +6199,106 @@ L_curve25519_x64_bits:
         adcq	$0x00, %r9
         adcq	$0x00, %r10
         adcq	$0x00, %r11
-        movq	%rcx, 96(%rsp)
-        movq	%r9, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r11, 120(%rsp)
+        movq	%rcx, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 120(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%r8)
         movq	%rax, %rcx
         movq	%rdx, %r9
         #  A[0] * B[1]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%r8)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[0]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%r8)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[2]
-        movq	48(%rsp), %rax
+        movq	48(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%r8)
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * B[1]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%r8)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[0]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%r8)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[0] * B[3]
-        movq	56(%rsp), %rax
+        movq	56(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%r8)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[2]
-        movq	48(%rsp), %rax
+        movq	48(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%r8)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[1]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%r8)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[0]
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%r8)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[3]
-        movq	56(%rsp), %rax
+        movq	56(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%r8)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[2]
-        movq	48(%rsp), %rax
+        movq	48(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%r8)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[1]
-        movq	40(%rsp), %rax
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%r8)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[3]
-        movq	56(%rsp), %rax
+        movq	56(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%r8)
         xorq	%r15, %r15
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[2]
-        movq	48(%rsp), %rax
+        movq	48(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%r8)
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[3]
-        movq	56(%rsp), %rax
+        movq	56(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%r8)
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -6105,106 +6331,106 @@ L_curve25519_x64_bits:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, 32(%rsp)
-        movq	%r9, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r11, 56(%rsp)
+        movq	%rcx, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 56(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r9
         #  A[0] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[0] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r15, %r15
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -6237,11 +6463,11 @@ L_curve25519_x64_bits:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, (%rsp)
-        movq	%r9, 8(%rsp)
-        movq	%r10, 16(%rsp)
-        movq	%r11, 24(%rsp)
-        movq	160(%rsp), %r9
+        movq	%rcx, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 24(%rsp) WC_ASM_FILC(store ptr)
+        movq	160(%rsp), %r9 WC_ASM_FILC(load ptr)
         decq	%r9
         cmpq	$3, %r9
         jge	L_curve25519_x64_bits
@@ -6252,10 +6478,10 @@ L_curve25519_x64_bits:
         movq	8(%rdi), %r9
         movq	16(%rdi), %r10
         movq	24(%rdi), %r11
-        movq	(%rsp), %r12
-        movq	8(%rsp), %r13
-        movq	16(%rsp), %r14
-        movq	24(%rsp), %r15
+        movq	(%rsp), %r12 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r13 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r14 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r15 WC_ASM_FILC(load ptr)
         xorq	64(%rsp), %rcx
         xorq	72(%rsp), %r9
         xorq	80(%rsp), %r10
@@ -6331,42 +6557,42 @@ L_curve25519_x64_3:
         movq	%r9, 8(%rdi)
         movq	%r10, 16(%rdi)
         movq	%r11, 24(%rdi)
-        movq	%r12, 128(%rsp)
-        movq	%r13, 136(%rsp)
-        movq	%r14, 144(%rsp)
-        movq	%r15, 152(%rsp)
+        movq	%r12, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 152(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         movq	%rax, %r9
         movq	%rdx, %r10
         #  A[0] * A[2]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[0] * A[3]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r11
         adcq	%rdx, %r12
         #  A[1] * A[2]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * A[3]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         #  A[2] * A[3]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r13
@@ -6381,26 +6607,26 @@ L_curve25519_x64_3:
         adcq	%r14, %r14
         adcq	$0x00, %r15
         #  A[0] * A[0]
-        movq	128(%rsp), %rax
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         movq	%rax, %rcx
         movq	%rdx, %rbp
         #  A[1] * A[1]
-        movq	136(%rsp), %rax
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbp, %r9
         adcq	%rax, %r10
         adcq	$0x00, %rdx
         movq	%rdx, %rbp
         #  A[2] * A[2]
-        movq	144(%rsp), %rax
+        movq	144(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rbp, %r11
         adcq	%rax, %r12
         adcq	$0x00, %rdx
         movq	%rdx, %rbp
         #  A[3] * A[3]
-        movq	152(%rsp), %rax
+        movq	152(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	%rax
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -6436,10 +6662,10 @@ L_curve25519_x64_3:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, 96(%rsp)
-        movq	%r9, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r11, 120(%rsp)
+        movq	%rcx, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 120(%rsp) WC_ASM_FILC(store ptr)
         # Square
         #  A[0] * A[1]
         movq	(%rdi), %rax
@@ -6541,106 +6767,106 @@ L_curve25519_x64_3:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r11, 152(%rsp)
+        movq	%rcx, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 152(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r9
         #  A[0] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[0] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r15, %r15
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -6678,10 +6904,10 @@ L_curve25519_x64_3:
         movq	%r10, 16(%rdi)
         movq	%r11, 24(%rdi)
         # Sub
-        movq	128(%rsp), %rcx
-        movq	136(%rsp), %r9
-        movq	144(%rsp), %r10
-        movq	152(%rsp), %r11
+        movq	128(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	152(%rsp), %r11 WC_ASM_FILC(load ptr)
         subq	96(%rsp), %rcx
         sbbq	104(%rsp), %r9
         sbbq	112(%rsp), %r10
@@ -6702,10 +6928,10 @@ L_curve25519_x64_3:
         adcq	$0x00, %r9
         adcq	$0x00, %r10
         adcq	$0x00, %r11
-        movq	%rcx, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r11, 152(%rsp)
+        movq	%rcx, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 152(%rsp) WC_ASM_FILC(store ptr)
         # Multiply by 121666
         movq	$0x1db42, %rax
         mulq	128(%rsp)
@@ -6740,106 +6966,106 @@ L_curve25519_x64_3:
         adcq	$0x00, %r9
         adcq	$0x00, %r10
         adcq	$0x00, %r11
-        movq	%rcx, 96(%rsp)
-        movq	%r9, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r11, 120(%rsp)
+        movq	%rcx, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 120(%rsp) WC_ASM_FILC(store ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         movq	%rax, %rcx
         movq	%rdx, %r9
         #  A[0] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[0] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	128(%rsp)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[0]
-        movq	96(%rsp), %rax
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	136(%rsp)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[1]
-        movq	104(%rsp), %rax
+        movq	104(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	144(%rsp)
         xorq	%r15, %r15
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[2]
-        movq	112(%rsp), %rax
+        movq	112(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[3]
-        movq	120(%rsp), %rax
+        movq	120(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	152(%rsp)
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -6872,31 +7098,31 @@ L_curve25519_x64_3:
         adcq	%r13, %r10
         adcq	%r14, %r11
         # Store
-        movq	%rcx, (%rsp)
-        movq	%r9, 8(%rsp)
-        movq	%r10, 16(%rsp)
-        movq	%r11, 24(%rsp)
+        movq	%rcx, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 24(%rsp) WC_ASM_FILC(store ptr)
         decq	160(%rsp)
         jge	L_curve25519_x64_3
         # Invert
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -6904,7 +7130,7 @@ L_curve25519_x64_3:
         movq	%rsp, %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
@@ -6912,14 +7138,14 @@ L_curve25519_x64_3:
         leaq	32(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -6927,14 +7153,14 @@ L_curve25519_x64_3:
         leaq	64(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -6942,7 +7168,7 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -6950,14 +7176,14 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -6965,7 +7191,7 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -6973,14 +7199,14 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	128(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -6988,7 +7214,7 @@ L_curve25519_x64_3:
         leaq	128(%rsp), %rsi
         movq	$19, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -6996,14 +7222,14 @@ L_curve25519_x64_3:
         leaq	128(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7011,7 +7237,7 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7019,14 +7245,14 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7034,7 +7260,7 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7042,14 +7268,14 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	128(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7057,7 +7283,7 @@ L_curve25519_x64_3:
         leaq	128(%rsp), %rsi
         movq	$0x63, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7065,14 +7291,14 @@ L_curve25519_x64_3:
         leaq	128(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7080,7 +7306,7 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7088,14 +7314,14 @@ L_curve25519_x64_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7103,7 +7329,7 @@ L_curve25519_x64_3:
         leaq	64(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7111,107 +7337,107 @@ L_curve25519_x64_3:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
-        movq	168(%rsp), %rdi
+        movq	168(%rsp), %rdi WC_ASM_FILC(load ptr)
         # Multiply
         #  A[0] * B[0]
-        movq	(%rsp), %rax
+        movq	(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%rdi)
         movq	%rax, %rcx
         movq	%rdx, %r9
         #  A[0] * B[1]
-        movq	8(%rsp), %rax
+        movq	8(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%rdi)
         xorq	%r10, %r10
         addq	%rax, %r9
         adcq	%rdx, %r10
         #  A[1] * B[0]
-        movq	(%rsp), %rax
+        movq	(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%rdi)
         xorq	%r11, %r11
         addq	%rax, %r9
         adcq	%rdx, %r10
         adcq	$0x00, %r11
         #  A[0] * B[2]
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%rdi)
         addq	%rax, %r10
         adcq	%rdx, %r11
         #  A[1] * B[1]
-        movq	8(%rsp), %rax
+        movq	8(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%rdi)
         xorq	%r12, %r12
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[2] * B[0]
-        movq	(%rsp), %rax
+        movq	(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%rdi)
         addq	%rax, %r10
         adcq	%rdx, %r11
         adcq	$0x00, %r12
         #  A[0] * B[3]
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	(%rdi)
         xorq	%r13, %r13
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[2]
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%rdi)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[2] * B[1]
-        movq	8(%rsp), %rax
+        movq	8(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%rdi)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[3] * B[0]
-        movq	(%rsp), %rax
+        movq	(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%rdi)
         addq	%rax, %r11
         adcq	%rdx, %r12
         adcq	$0x00, %r13
         #  A[1] * B[3]
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	8(%rdi)
         xorq	%r14, %r14
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[2]
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%rdi)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[3] * B[1]
-        movq	8(%rsp), %rax
+        movq	8(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%rdi)
         addq	%rax, %r12
         adcq	%rdx, %r13
         adcq	$0x00, %r14
         #  A[2] * B[3]
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	16(%rdi)
         xorq	%r15, %r15
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[2]
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%rdi)
         addq	%rax, %r13
         adcq	%rdx, %r14
         adcq	$0x00, %r15
         #  A[3] * B[3]
-        movq	24(%rsp), %rax
+        movq	24(%rsp), %rax WC_ASM_FILC(load ptr)
         mulq	24(%rdi)
         addq	%rax, %r14
         adcq	%rdx, %r15
@@ -7292,7 +7518,7 @@ L_curve25519_x64_3:
 WC_ASM_ATT_HIDDEN(fe_pow22523_x64)
 .type	fe_pow22523_x64,@function
 .align	16
-fe_pow22523_x64:
+fe_pow22523_x64: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_pow22523_x64
@@ -7302,34 +7528,34 @@ _fe_pow22523_x64:
 #endif /* __APPLE__ */
         subq	$0x78, %rsp
         # pow22523
-        movq	%rdi, 96(%rsp)
-        movq	%rsi, 104(%rsp)
+        movq	%rdi, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 104(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsp, %rdi
-        movq	104(%rsp), %rsi
+        movq	104(%rsp), %rsi WC_ASM_FILC(load ptr)
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
-        movq	104(%rsp), %rsi
+        movq	104(%rsp), %rsi WC_ASM_FILC(load ptr)
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
@@ -7337,14 +7563,14 @@ _fe_pow22523_x64:
         movq	%rsp, %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         movq	%rsp, %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7352,14 +7578,14 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7367,7 +7593,7 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7375,14 +7601,14 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7390,7 +7616,7 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7398,14 +7624,14 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7413,7 +7639,7 @@ _fe_pow22523_x64:
         leaq	64(%rsp), %rsi
         movq	$19, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7421,14 +7647,14 @@ _fe_pow22523_x64:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7436,7 +7662,7 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7444,14 +7670,14 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7459,7 +7685,7 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7467,14 +7693,14 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7482,7 +7708,7 @@ _fe_pow22523_x64:
         leaq	64(%rsp), %rsi
         movq	$0x63, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7490,14 +7716,14 @@ _fe_pow22523_x64:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
@@ -7505,7 +7731,7 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_x64@plt
+        callq	fe_sq_n_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_x64
 #endif /* __APPLE__ */
@@ -7513,34 +7739,34 @@ _fe_pow22523_x64:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
         movq	%rsp, %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
         movq	%rsp, %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_x64@plt
+        callq	fe_sq_x64@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_x64
 #endif /* __APPLE__ */
-        movq	96(%rsp), %rdi
+        movq	96(%rsp), %rdi WC_ASM_FILC(load ptr)
         movq	%rsp, %rsi
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
 #ifndef __APPLE__
-        callq	fe_mul_x64@plt
+        callq	fe_mul_x64@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_x64
 #endif /* __APPLE__ */
-        movq	104(%rsp), %rsi
-        movq	96(%rsp), %rdi
+        movq	104(%rsp), %rsi WC_ASM_FILC(load ptr)
+        movq	96(%rsp), %rdi WC_ASM_FILC(load ptr)
         addq	$0x78, %rsp
         repz retq
 #ifndef __APPLE__
@@ -7552,7 +7778,7 @@ _fe_pow22523_x64:
 WC_ASM_ATT_HIDDEN(ge_p1p1_to_p2_x64)
 .type	ge_p1p1_to_p2_x64,@function
 .align	16
-ge_p1p1_to_p2_x64:
+ge_p1p1_to_p2_x64: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p1p1_to_p2_x64
@@ -7566,8 +7792,8 @@ _ge_p1p1_to_p2_x64:
         pushq	%r15
         pushq	%rbx
         subq	$16, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsi, %rcx
         addq	$0x60, %rcx
         # Multiply
@@ -7987,7 +8213,7 @@ _ge_p1p1_to_p2_x64:
 WC_ASM_ATT_HIDDEN(ge_p1p1_to_p3_x64)
 .type	ge_p1p1_to_p3_x64,@function
 .align	16
-ge_p1p1_to_p3_x64:
+ge_p1p1_to_p3_x64: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p1p1_to_p3_x64
@@ -8001,8 +8227,8 @@ _ge_p1p1_to_p3_x64:
         pushq	%r15
         pushq	%rbx
         subq	$16, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsi, %rcx
         addq	$0x60, %rcx
         # Multiply
@@ -8557,7 +8783,7 @@ _ge_p1p1_to_p3_x64:
 WC_ASM_ATT_HIDDEN(ge_p2_dbl_x64)
 .type	ge_p2_dbl_x64,@function
 .align	16
-ge_p2_dbl_x64:
+ge_p2_dbl_x64: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p2_dbl_x64
@@ -8571,8 +8797,8 @@ _ge_p2_dbl_x64:
         pushq	%r15
         pushq	%rbx
         subq	$16, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
         addq	$0x40, %rdi
         # Square
         #  A[0] * A[1]
@@ -8825,7 +9051,7 @@ _ge_p2_dbl_x64:
         movq	%r14, 8(%rsi)
         movq	%r15, 16(%rsi)
         movq	%rbx, 24(%rsi)
-        movq	8(%rsp), %rcx
+        movq	8(%rsp), %rcx WC_ASM_FILC(load ptr)
         movq	%rcx, %rsi
         addq	$32, %rsi
         subq	$32, %rdi
@@ -9139,7 +9365,7 @@ _ge_p2_dbl_x64:
 WC_ASM_ATT_HIDDEN(ge_madd_x64)
 .type	ge_madd_x64,@function
 .align	16
-ge_madd_x64:
+ge_madd_x64: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_madd_x64
@@ -9155,9 +9381,9 @@ _ge_madd_x64:
         pushq	%rbp
         movq	%rdx, %rcx
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
-        movq	%rcx, 16(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rcx, 16(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsi, %r8
         movq	%rsi, %rcx
         addq	$32, %rcx
@@ -9209,7 +9435,7 @@ _ge_madd_x64:
         movq	%r15, 8(%rsi)
         movq	%rbx, 16(%rsi)
         movq	%rbp, 24(%rsi)
-        movq	16(%rsp), %rcx
+        movq	16(%rsp), %rcx WC_ASM_FILC(load ptr)
         addq	$32, %rcx
         # Multiply
         #  A[0] * B[0]
@@ -9732,7 +9958,7 @@ _ge_madd_x64:
 WC_ASM_ATT_HIDDEN(ge_msub_x64)
 .type	ge_msub_x64,@function
 .align	16
-ge_msub_x64:
+ge_msub_x64: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_msub_x64
@@ -9748,9 +9974,9 @@ _ge_msub_x64:
         pushq	%rbp
         movq	%rdx, %rcx
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
-        movq	%rcx, 16(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rcx, 16(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsi, %r8
         movq	%rsi, %rcx
         addq	$32, %rcx
@@ -9802,7 +10028,7 @@ _ge_msub_x64:
         movq	%r15, 8(%rsi)
         movq	%rbx, 16(%rsi)
         movq	%rbp, 24(%rsi)
-        movq	16(%rsp), %rcx
+        movq	16(%rsp), %rcx WC_ASM_FILC(load ptr)
         addq	$32, %rdi
         # Multiply
         #  A[0] * B[0]
@@ -10325,7 +10551,7 @@ _ge_msub_x64:
 WC_ASM_ATT_HIDDEN(ge_add_x64)
 .type	ge_add_x64,@function
 .align	16
-ge_add_x64:
+ge_add_x64: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_add_x64
@@ -10341,9 +10567,9 @@ _ge_add_x64:
         pushq	%rbp
         movq	%rdx, %rcx
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
-        movq	%rcx, 16(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rcx, 16(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsi, %r8
         movq	%rsi, %rcx
         addq	$32, %rcx
@@ -10395,7 +10621,7 @@ _ge_add_x64:
         movq	%r15, 8(%rsi)
         movq	%rbx, 16(%rsi)
         movq	%rbp, 24(%rsi)
-        movq	16(%rsp), %rcx
+        movq	16(%rsp), %rcx WC_ASM_FILC(load ptr)
         addq	$32, %rcx
         addq	$32, %rdi
         # Multiply
@@ -11044,7 +11270,7 @@ _ge_add_x64:
 WC_ASM_ATT_HIDDEN(ge_sub_x64)
 .type	ge_sub_x64,@function
 .align	16
-ge_sub_x64:
+ge_sub_x64: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_sub_x64
@@ -11060,9 +11286,9 @@ _ge_sub_x64:
         pushq	%rbp
         movq	%rdx, %rcx
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
-        movq	%rcx, 16(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rcx, 16(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsi, %r8
         movq	%rsi, %rcx
         addq	$32, %rcx
@@ -11114,7 +11340,7 @@ _ge_sub_x64:
         movq	%r15, 8(%rsi)
         movq	%rbx, 16(%rsi)
         movq	%rbp, 24(%rsi)
-        movq	16(%rsp), %rcx
+        movq	16(%rsp), %rcx WC_ASM_FILC(load ptr)
         addq	$32, %rdi
         # Multiply
         #  A[0] * B[0]
@@ -11763,7 +11989,7 @@ _ge_sub_x64:
 WC_ASM_ATT_HIDDEN(fe_sq2_x64)
 .type	fe_sq2_x64,@function
 .align	16
-fe_sq2_x64:
+fe_sq2_x64: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sq2_x64
@@ -11907,7 +12133,7 @@ _fe_sq2_x64:
 WC_ASM_ATT_HIDDEN(sc_reduce_x64)
 .type	sc_reduce_x64,@function
 .align	16
-sc_reduce_x64:
+sc_reduce_x64: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sc_reduce_x64
@@ -12107,7 +12333,7 @@ _sc_reduce_x64:
 WC_ASM_ATT_HIDDEN(sc_muladd_x64)
 .type	sc_muladd_x64,@function
 .align	16
-sc_muladd_x64:
+sc_muladd_x64: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sc_muladd_x64
@@ -12414,7 +12640,7 @@ _sc_muladd_x64:
 WC_ASM_ATT_HIDDEN(fe_invert_nct_x64)
 .type	fe_invert_nct_x64,@function
 .align	16
-fe_invert_nct_x64:
+fe_invert_nct_x64: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_invert_nct_x64
@@ -12443,7 +12669,7 @@ fe_invert_nct_v_even_start:
         shrdq	$1, %r13, %r12
         shrdq	$1, %r14, %r13
         shrq	$1, %r14
-        movb	$0x01, (%rsp,%r15,1)
+        movb	$0x01, (%rsp,%r15,1) WC_ASM_FILC(stack buffer (fe_invert_nct_x64_buf1, %rsp + 0, %rsp + 513))
         incq	%r15
         testb	$0x01, %r11b
         jz	fe_invert_nct_v_even_start
@@ -12461,7 +12687,7 @@ L_fe_invert_nct_uv_start:
         cmpq	%r11, %rcx
         jb	L_fe_invert_nct_uv_v
 L_fe_invert_nct_uv_u:
-        movb	$2, (%rsp,%r15,1)
+        movb	$2, (%rsp,%r15,1) WC_ASM_FILC(stack buffer (fe_invert_nct_x64_buf1, %rsp + 0, %rsp + 513))
         incq	%r15
         subq	%r11, %rcx
         sbbq	%r12, %r8
@@ -12478,7 +12704,7 @@ fe_invert_nct_usubv_even_start:
         shrdq	$1, %r9, %r8
         shrdq	$1, %r10, %r9
         shrq	$1, %r10
-        movb	$0x00, (%rsp,%r15,1)
+        movb	$0x00, (%rsp,%r15,1) WC_ASM_FILC(stack buffer (fe_invert_nct_x64_buf1, %rsp + 0, %rsp + 513))
         incq	%r15
         testb	$0x01, %cl
         jz	fe_invert_nct_usubv_even_start
@@ -12493,7 +12719,7 @@ fe_invert_nct_usubv_even_end:
         movb	$0x01, %al
         jmp	L_fe_invert_nct_uv_end
 L_fe_invert_nct_uv_v:
-        movb	$3, (%rsp,%r15,1)
+        movb	$3, (%rsp,%r15,1) WC_ASM_FILC(stack buffer (fe_invert_nct_x64_buf1, %rsp + 0, %rsp + 513))
         incq	%r15
         subq	%rcx, %r11
         sbbq	%r8, %r12
@@ -12510,7 +12736,7 @@ fe_invert_nct_vsubu_even_start:
         shrdq	$1, %r13, %r12
         shrdq	$1, %r14, %r13
         shrq	$1, %r14
-        movb	$0x01, (%rsp,%r15,1)
+        movb	$0x01, (%rsp,%r15,1) WC_ASM_FILC(stack buffer (fe_invert_nct_x64_buf1, %rsp + 0, %rsp + 513))
         incq	%r15
         testb	$0x01, %r11b
         jz	fe_invert_nct_vsubu_even_start
@@ -12532,7 +12758,7 @@ L_fe_invert_nct_uv_end:
         xorq	%r12, %r12
         xorq	%r13, %r13
         xorq	%r14, %r14
-        movb	$7, (%rsp,%r15,1)
+        movb	$7, (%rsp,%r15,1) WC_ASM_FILC(stack buffer (fe_invert_nct_x64_buf1, %rsp + 0, %rsp + 513))
         movb	(%rsp), %dl
         movq	$0x01, %r15
         cmpb	$0x01, %dl
@@ -12568,7 +12794,7 @@ L_fe_invert_nct_op_div2_b_mod:
         shrdq	$1, %r9, %r8
         shrdq	$1, %r10, %r9
         shrq	$1, %r10
-        movb	(%rsp,%r15,1), %dl
+        movb	(%rsp,%r15,1), %dl WC_ASM_FILC(stack buffer (fe_invert_nct_x64_buf1, %rsp + 0, %rsp + 513))
         incq	%r15
         cmpb	$0x01, %dl
         je	L_fe_invert_nct_op_div2_d
@@ -12603,7 +12829,7 @@ L_fe_invert_nct_op_div2_d_mod:
         shrdq	$1, %r13, %r12
         shrdq	$1, %r14, %r13
         shrq	$1, %r14
-        movb	(%rsp,%r15,1), %dl
+        movb	(%rsp,%r15,1), %dl WC_ASM_FILC(stack buffer (fe_invert_nct_x64_buf1, %rsp + 0, %rsp + 513))
         incq	%r15
         cmpb	$0x01, %dl
         je	L_fe_invert_nct_op_div2_d
@@ -12642,7 +12868,7 @@ L_fe_invert_nct_store_end:
 WC_ASM_ATT_HIDDEN(fe_cmov_table_avx2)
 .type	fe_cmov_table_avx2,@function
 .align	16
-fe_cmov_table_avx2:
+fe_cmov_table_avx2: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_fe_cmov_table_avx2
@@ -12815,7 +13041,7 @@ _fe_cmov_table_avx2:
 WC_ASM_ATT_HIDDEN(fe_mul_avx2)
 .type	fe_mul_avx2,@function
 .align	16
-fe_mul_avx2:
+fe_mul_avx2: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_mul_avx2
@@ -12958,7 +13184,7 @@ _fe_mul_avx2:
 WC_ASM_ATT_HIDDEN(fe_sq_avx2)
 .type	fe_sq_avx2,@function
 .align	16
-fe_sq_avx2:
+fe_sq_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sq_avx2
@@ -13075,7 +13301,7 @@ _fe_sq_avx2:
 WC_ASM_ATT_HIDDEN(fe_sq_n_avx2)
 .type	fe_sq_n_avx2,@function
 .align	16
-fe_sq_n_avx2:
+fe_sq_n_avx2: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sq_n_avx2
@@ -13189,7 +13415,7 @@ L_fe_sq_n_avx2:
 WC_ASM_ATT_HIDDEN(fe_mul121666_avx2)
 .type	fe_mul121666_avx2,@function
 .align	16
-fe_mul121666_avx2:
+fe_mul121666_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_mul121666_avx2
@@ -13231,7 +13457,7 @@ _fe_mul121666_avx2:
 WC_ASM_ATT_HIDDEN(fe_invert_avx2)
 .type	fe_invert_avx2,@function
 .align	16
-fe_invert_avx2:
+fe_invert_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_invert_avx2
@@ -13241,34 +13467,34 @@ _fe_invert_avx2:
 #endif /* __APPLE__ */
         subq	$0x98, %rsp
         # Invert
-        movq	%rdi, 128(%rsp)
-        movq	%rsi, 136(%rsp)
+        movq	%rdi, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 136(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsp, %rdi
-        movq	136(%rsp), %rsi
+        movq	136(%rsp), %rsi WC_ASM_FILC(load ptr)
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
-        movq	136(%rsp), %rsi
+        movq	136(%rsp), %rsi WC_ASM_FILC(load ptr)
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
@@ -13276,14 +13502,14 @@ _fe_invert_avx2:
         movq	%rsp, %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -13291,14 +13517,14 @@ _fe_invert_avx2:
         leaq	32(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -13306,7 +13532,7 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -13314,14 +13540,14 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -13329,7 +13555,7 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -13337,14 +13563,14 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -13352,7 +13578,7 @@ _fe_invert_avx2:
         leaq	96(%rsp), %rsi
         movq	$19, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -13360,14 +13586,14 @@ _fe_invert_avx2:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -13375,7 +13601,7 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -13383,14 +13609,14 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -13398,7 +13624,7 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -13406,14 +13632,14 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -13421,7 +13647,7 @@ _fe_invert_avx2:
         leaq	96(%rsp), %rsi
         movq	$0x63, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -13429,14 +13655,14 @@ _fe_invert_avx2:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -13444,7 +13670,7 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -13452,14 +13678,14 @@ _fe_invert_avx2:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -13467,20 +13693,20 @@ _fe_invert_avx2:
         leaq	32(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
-        movq	128(%rsp), %rdi
+        movq	128(%rsp), %rdi WC_ASM_FILC(load ptr)
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
-        movq	136(%rsp), %rsi
-        movq	128(%rsp), %rdi
+        movq	136(%rsp), %rsi WC_ASM_FILC(load ptr)
+        movq	128(%rsp), %rdi WC_ASM_FILC(load ptr)
         addq	$0x98, %rsp
         repz retq
 #ifndef __APPLE__
@@ -13506,7 +13732,7 @@ L_curve25519_base_avx2_x2:
 WC_ASM_ATT_HIDDEN(curve25519_base_avx2)
 .type	curve25519_base_avx2,@function
 .align	16
-curve25519_base_avx2:
+curve25519_base_avx2: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_base_avx2
@@ -13522,7 +13748,7 @@ _curve25519_base_avx2:
         pushq	%rbp
         subq	$0xb8, %rsp
         movq	$0x00, 168(%rsp)
-        movq	%rdi, 160(%rsp)
+        movq	%rdi, 160(%rsp) WC_ASM_FILC(store ptr)
         # Set base point x
         movq	$9, (%rdi)
         movq	$0x00, 8(%rdi)
@@ -13542,13 +13768,13 @@ _curve25519_base_avx2:
         movq	$0x00, 40(%rsp)
         movq	$0x00, 48(%rsp)
         movq	$0x00, 56(%rsp)
-        movq	%r8, 64(%rsp)
-        movq	%r9, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r11, 88(%rsp)
+        movq	%r8, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0xfd, %rbp
 L_curve25519_base_avx2_bits:
-        movq	168(%rsp), %rax
+        movq	168(%rsp), %rax WC_ASM_FILC(load ptr)
         movq	%rbp, %rbx
         movq	%rbp, %rcx
         shrq	$6, %rbx
@@ -13563,10 +13789,10 @@ L_curve25519_base_avx2_bits:
         movq	8(%rdi), %r9
         movq	16(%rdi), %r10
         movq	24(%rdi), %r11
-        movq	(%rsp), %r12
-        movq	8(%rsp), %r13
-        movq	16(%rsp), %r14
-        movq	24(%rsp), %r15
+        movq	(%rsp), %r12 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r13 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r14 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r15 WC_ASM_FILC(load ptr)
         xorq	64(%rsp), %r8
         xorq	72(%rsp), %r9
         xorq	80(%rsp), %r10
@@ -13599,7 +13825,7 @@ L_curve25519_base_avx2_bits:
         xorq	%r13, 40(%rsp)
         xorq	%r14, 48(%rsp)
         xorq	%r15, 56(%rsp)
-        movq	%rbx, 168(%rsp)
+        movq	%rbx, 168(%rsp) WC_ASM_FILC(store ptr)
         # Add-Sub
         # Add
         movq	(%rdi), %r8
@@ -13642,16 +13868,16 @@ L_curve25519_base_avx2_bits:
         movq	%r9, 8(%rdi)
         movq	%r10, 16(%rdi)
         movq	%r11, 24(%rdi)
-        movq	%r12, 128(%rsp)
-        movq	%r13, 136(%rsp)
-        movq	%r14, 144(%rsp)
-        movq	%r15, 152(%rsp)
+        movq	%r12, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 152(%rsp) WC_ASM_FILC(store ptr)
         # Add-Sub
         # Add
-        movq	64(%rsp), %r8
-        movq	72(%rsp), %r9
-        movq	80(%rsp), %r10
-        movq	88(%rsp), %r11
+        movq	64(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	72(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	80(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	88(%rsp), %r11 WC_ASM_FILC(load ptr)
         movq	%r8, %r12
         addq	32(%rsp), %r8
         movq	%r9, %r13
@@ -13684,18 +13910,18 @@ L_curve25519_base_avx2_bits:
         sbbq	$0x00, %r13
         sbbq	$0x00, %r14
         sbbq	$0x00, %r15
-        movq	%r8, 32(%rsp)
-        movq	%r9, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r11, 56(%rsp)
-        movq	%r12, 96(%rsp)
-        movq	%r13, 104(%rsp)
-        movq	%r14, 112(%rsp)
-        movq	%r15, 120(%rsp)
-        movq	32(%rsp), %rax
+        movq	%r8, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 120(%rsp) WC_ASM_FILC(store ptr)
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	128(%rsp), %rdx
+        movq	128(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r8, %r9
         # A[2] * B[0]
         mulxq	48(%rsp), %r10, %r11
@@ -13704,7 +13930,7 @@ L_curve25519_base_avx2_bits:
         xorq	%r15, %r15
         adcxq	%rcx, %r9
         # A[3] * B[1]
-        movq	136(%rsp), %rdx
+        movq	136(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	56(%rsp), %r12, %r13
         adcxq	%rbx, %r10
         # A[0] * B[1]
@@ -13715,7 +13941,7 @@ L_curve25519_base_avx2_bits:
         adoxq	%rbx, %r10
         adcxq	%rcx, %r11
         # A[1] * B[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	40(%rsp), %rcx, %rbx
         adcxq	%r14, %r12
         adoxq	%rcx, %r11
@@ -13727,22 +13953,22 @@ L_curve25519_base_avx2_bits:
         xorq	%r14, %r14
         adcxq	%rcx, %r10
         # A[1] * B[1]
-        movq	136(%rsp), %rdx
+        movq	136(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	40(%rsp), %rdx, %rcx
         adcxq	%rbx, %r11
         adoxq	%rdx, %r10
         # A[1] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r11
         mulxq	40(%rsp), %rcx, %rbx
         adcxq	%rcx, %r12
         # A[2] * B[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	48(%rsp), %rdx, %rcx
         adcxq	%rbx, %r13
         adoxq	%rdx, %r12
         # A[3] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	56(%rsp), %rcx, %rbx
         adoxq	%r15, %r14
@@ -13753,17 +13979,17 @@ L_curve25519_base_avx2_bits:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r11
         # A[3] * B[0]
-        movq	56(%rsp), %rdx
+        movq	56(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r12
         mulxq	128(%rsp), %rdx, %rcx
         adoxq	%rdx, %r11
         adoxq	%rcx, %r12
         # A[3] * B[2]
-        movq	56(%rsp), %rdx
+        movq	56(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rdx, %r13
         # A[2] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r14
         mulxq	48(%rsp), %rcx, %rdx
         adcxq	%rbx, %r15
@@ -13791,11 +14017,11 @@ L_curve25519_base_avx2_bits:
         adoxq	%r14, %r11
         adcxq	%rbx, %r11
         # Store
-        movq	%r8, 32(%rsp)
-        movq	%r9, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r11, 56(%rsp)
-        movq	96(%rsp), %rax
+        movq	%r8, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
         movq	(%rdi), %rdx
@@ -13856,13 +14082,13 @@ L_curve25519_base_avx2_bits:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r11
         # A[3] * B[0]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r12
         mulxq	(%rdi), %rdx, %rcx
         adoxq	%rdx, %r11
         adoxq	%rcx, %r12
         # A[3] * B[2]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	16(%rdi), %rdx, %rcx
         adcxq	%rdx, %r13
         # A[2] * B[3]
@@ -13894,20 +14120,20 @@ L_curve25519_base_avx2_bits:
         adoxq	%r14, %r11
         adcxq	%rbx, %r11
         # Store
-        movq	%r8, (%rsp)
-        movq	%r9, 8(%rsp)
-        movq	%r10, 16(%rsp)
-        movq	%r11, 24(%rsp)
+        movq	%r8, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 24(%rsp) WC_ASM_FILC(store ptr)
         # Square
-        movq	128(%rsp), %rdx
-        movq	136(%rsp), %rax
+        movq	128(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         # A[0] * A[1]
         movq	%rdx, %r15
         mulxq	%rax, %r9, %r10
         # A[0] * A[3]
         mulxq	152(%rsp), %r11, %r12
         # A[2] * A[1]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %rcx, %rbx
         xorq	%r8, %r8
         adoxq	%rcx, %r11
@@ -13939,14 +14165,14 @@ L_curve25519_base_avx2_bits:
         adoxq	%rcx, %r10
         adcxq	%r11, %r11
         # A[2] * A[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rbx, %r11
         mulxq	%rdx, %rbx, %rcx
         adcxq	%r12, %r12
         adoxq	%rbx, %r12
         adcxq	%r13, %r13
         # A[3] * A[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	%rdx, %rcx, %rbx
         adcxq	%r14, %r14
@@ -13974,10 +14200,10 @@ L_curve25519_base_avx2_bits:
         adoxq	%r14, %r11
         adcxq	%rcx, %r11
         # Store
-        movq	%r8, 96(%rsp)
-        movq	%r9, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r11, 120(%rsp)
+        movq	%r8, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 120(%rsp) WC_ASM_FILC(store ptr)
         # Square
         movq	(%rdi), %rdx
         movq	8(%rdi), %rax
@@ -14054,16 +14280,16 @@ L_curve25519_base_avx2_bits:
         adoxq	%r14, %r11
         adcxq	%rcx, %r11
         # Store
-        movq	%r8, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r11, 152(%rsp)
+        movq	%r8, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 152(%rsp) WC_ASM_FILC(store ptr)
         # Add-Sub
         # Add
-        movq	(%rsp), %r8
-        movq	8(%rsp), %r9
-        movq	16(%rsp), %r10
-        movq	24(%rsp), %r11
+        movq	(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r11 WC_ASM_FILC(load ptr)
         movq	%r8, %r12
         addq	32(%rsp), %r8
         movq	%r9, %r13
@@ -14096,18 +14322,18 @@ L_curve25519_base_avx2_bits:
         sbbq	$0x00, %r13
         sbbq	$0x00, %r14
         sbbq	$0x00, %r15
-        movq	%r8, 64(%rsp)
-        movq	%r9, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r11, 88(%rsp)
-        movq	%r12, 32(%rsp)
-        movq	%r13, 40(%rsp)
-        movq	%r14, 48(%rsp)
-        movq	%r15, 56(%rsp)
-        movq	128(%rsp), %rax
+        movq	%r8, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 88(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	96(%rsp), %rdx
+        movq	96(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r8, %r9
         # A[2] * B[0]
         mulxq	144(%rsp), %r10, %r11
@@ -14116,7 +14342,7 @@ L_curve25519_base_avx2_bits:
         xorq	%r15, %r15
         adcxq	%rcx, %r9
         # A[3] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	152(%rsp), %r12, %r13
         adcxq	%rbx, %r10
         # A[0] * B[1]
@@ -14127,7 +14353,7 @@ L_curve25519_base_avx2_bits:
         adoxq	%rbx, %r10
         adcxq	%rcx, %r11
         # A[1] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%r14, %r12
         adoxq	%rcx, %r11
@@ -14139,22 +14365,22 @@ L_curve25519_base_avx2_bits:
         xorq	%r14, %r14
         adcxq	%rcx, %r10
         # A[1] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rdx, %rcx
         adcxq	%rbx, %r11
         adoxq	%rdx, %r10
         # A[1] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r11
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%rcx, %r12
         # A[2] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rbx, %r13
         adoxq	%rdx, %r12
         # A[3] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	152(%rsp), %rcx, %rbx
         adoxq	%r15, %r14
@@ -14165,17 +14391,17 @@ L_curve25519_base_avx2_bits:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r11
         # A[3] * B[0]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r12
         mulxq	96(%rsp), %rdx, %rcx
         adoxq	%rdx, %r11
         adoxq	%rcx, %r12
         # A[3] * B[2]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	112(%rsp), %rdx, %rcx
         adcxq	%rdx, %r13
         # A[2] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r14
         mulxq	144(%rsp), %rcx, %rdx
         adcxq	%rbx, %r15
@@ -14208,10 +14434,10 @@ L_curve25519_base_avx2_bits:
         movq	%r10, 16(%rdi)
         movq	%r11, 24(%rdi)
         # Sub
-        movq	128(%rsp), %r8
-        movq	136(%rsp), %r9
-        movq	144(%rsp), %r10
-        movq	152(%rsp), %r11
+        movq	128(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	152(%rsp), %r11 WC_ASM_FILC(load ptr)
         subq	96(%rsp), %r8
         sbbq	104(%rsp), %r9
         sbbq	112(%rsp), %r10
@@ -14232,20 +14458,20 @@ L_curve25519_base_avx2_bits:
         adcq	$0x00, %r9
         adcq	$0x00, %r10
         adcq	$0x00, %r11
-        movq	%r8, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r11, 152(%rsp)
+        movq	%r8, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 152(%rsp) WC_ASM_FILC(store ptr)
         # Square
-        movq	32(%rsp), %rdx
-        movq	40(%rsp), %rax
+        movq	32(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         # A[0] * A[1]
         movq	%rdx, %r15
         mulxq	%rax, %r9, %r10
         # A[0] * A[3]
         mulxq	56(%rsp), %r11, %r12
         # A[2] * A[1]
-        movq	48(%rsp), %rdx
+        movq	48(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %rcx, %rbx
         xorq	%r8, %r8
         adoxq	%rcx, %r11
@@ -14277,14 +14503,14 @@ L_curve25519_base_avx2_bits:
         adoxq	%rcx, %r10
         adcxq	%r11, %r11
         # A[2] * A[2]
-        movq	48(%rsp), %rdx
+        movq	48(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rbx, %r11
         mulxq	%rdx, %rbx, %rcx
         adcxq	%r12, %r12
         adoxq	%rbx, %r12
         adcxq	%r13, %r13
         # A[3] * A[3]
-        movq	56(%rsp), %rdx
+        movq	56(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	%rdx, %rcx, %rbx
         adcxq	%r14, %r14
@@ -14312,20 +14538,20 @@ L_curve25519_base_avx2_bits:
         adoxq	%r14, %r11
         adcxq	%rcx, %r11
         # Store
-        movq	%r8, 32(%rsp)
-        movq	%r9, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r11, 56(%rsp)
+        movq	%r8, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 56(%rsp) WC_ASM_FILC(store ptr)
         # Square
-        movq	64(%rsp), %rdx
-        movq	72(%rsp), %rax
+        movq	64(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	72(%rsp), %rax WC_ASM_FILC(load ptr)
         # A[0] * A[1]
         movq	%rdx, %r15
         mulxq	%rax, %r9, %r10
         # A[0] * A[3]
         mulxq	88(%rsp), %r11, %r12
         # A[2] * A[1]
-        movq	80(%rsp), %rdx
+        movq	80(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %rcx, %rbx
         xorq	%r8, %r8
         adoxq	%rcx, %r11
@@ -14357,14 +14583,14 @@ L_curve25519_base_avx2_bits:
         adoxq	%rcx, %r10
         adcxq	%r11, %r11
         # A[2] * A[2]
-        movq	80(%rsp), %rdx
+        movq	80(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rbx, %r11
         mulxq	%rdx, %rbx, %rcx
         adcxq	%r12, %r12
         adoxq	%rbx, %r12
         adcxq	%r13, %r13
         # A[3] * A[3]
-        movq	88(%rsp), %rdx
+        movq	88(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	%rdx, %rcx, %rbx
         adcxq	%r14, %r14
@@ -14392,10 +14618,10 @@ L_curve25519_base_avx2_bits:
         adoxq	%r14, %r11
         adcxq	%rcx, %r11
         # Store
-        movq	%r8, 64(%rsp)
-        movq	%r9, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r11, 88(%rsp)
+        movq	%r8, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x1db42, %rdx
         mulxq	128(%rsp), %r8, %r15
         mulxq	136(%rsp), %r9, %r14
@@ -14417,10 +14643,10 @@ L_curve25519_base_avx2_bits:
         adcq	$0x00, %r9
         adcq	$0x00, %r10
         adcq	$0x00, %r11
-        movq	%r8, 96(%rsp)
-        movq	%r9, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r11, 120(%rsp)
+        movq	%r8, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 120(%rsp) WC_ASM_FILC(store ptr)
         movq	$9, %rdx
         mulxq	32(%rsp), %r8, %r15
         mulxq	40(%rsp), %r9, %r14
@@ -14437,14 +14663,14 @@ L_curve25519_base_avx2_bits:
         adcq	$0x00, %r9
         adcq	$0x00, %r10
         adcq	$0x00, %r11
-        movq	%r8, 32(%rsp)
-        movq	%r9, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r11, 56(%rsp)
-        movq	128(%rsp), %rax
+        movq	%r8, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	96(%rsp), %rdx
+        movq	96(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r8, %r9
         # A[2] * B[0]
         mulxq	144(%rsp), %r10, %r11
@@ -14453,7 +14679,7 @@ L_curve25519_base_avx2_bits:
         xorq	%r15, %r15
         adcxq	%rcx, %r9
         # A[3] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	152(%rsp), %r12, %r13
         adcxq	%rbx, %r10
         # A[0] * B[1]
@@ -14464,7 +14690,7 @@ L_curve25519_base_avx2_bits:
         adoxq	%rbx, %r10
         adcxq	%rcx, %r11
         # A[1] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%r14, %r12
         adoxq	%rcx, %r11
@@ -14476,22 +14702,22 @@ L_curve25519_base_avx2_bits:
         xorq	%r14, %r14
         adcxq	%rcx, %r10
         # A[1] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rdx, %rcx
         adcxq	%rbx, %r11
         adoxq	%rdx, %r10
         # A[1] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r11
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%rcx, %r12
         # A[2] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rbx, %r13
         adoxq	%rdx, %r12
         # A[3] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	152(%rsp), %rcx, %rbx
         adoxq	%r15, %r14
@@ -14502,17 +14728,17 @@ L_curve25519_base_avx2_bits:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r11
         # A[3] * B[0]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r12
         mulxq	96(%rsp), %rdx, %rcx
         adoxq	%rdx, %r11
         adoxq	%rcx, %r12
         # A[3] * B[2]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	112(%rsp), %rdx, %rcx
         adcxq	%rdx, %r13
         # A[2] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r14
         mulxq	144(%rsp), %rcx, %rdx
         adcxq	%rbx, %r15
@@ -14540,24 +14766,24 @@ L_curve25519_base_avx2_bits:
         adoxq	%r14, %r11
         adcxq	%rbx, %r11
         # Store
-        movq	%r8, (%rsp)
-        movq	%r9, 8(%rsp)
-        movq	%r10, 16(%rsp)
-        movq	%r11, 24(%rsp)
+        movq	%r8, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 24(%rsp) WC_ASM_FILC(store ptr)
         decq	%rbp
         cmpq	$3, %rbp
         jge	L_curve25519_base_avx2_bits
-        movq	168(%rsp), %rax
+        movq	168(%rsp), %rax WC_ASM_FILC(load ptr)
         negq	%rax
         # Conditional Swap
         movq	(%rdi), %r8
         movq	8(%rdi), %r9
         movq	16(%rdi), %r10
         movq	24(%rdi), %r11
-        movq	(%rsp), %r12
-        movq	8(%rsp), %r13
-        movq	16(%rsp), %r14
-        movq	24(%rsp), %r15
+        movq	(%rsp), %r12 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r13 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r14 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r15 WC_ASM_FILC(load ptr)
         xorq	64(%rsp), %r8
         xorq	72(%rsp), %r9
         xorq	80(%rsp), %r10
@@ -14633,20 +14859,20 @@ L_curve25519_base_avx2_last_3:
         movq	%r9, 8(%rdi)
         movq	%r10, 16(%rdi)
         movq	%r11, 24(%rdi)
-        movq	%r12, 128(%rsp)
-        movq	%r13, 136(%rsp)
-        movq	%r14, 144(%rsp)
-        movq	%r15, 152(%rsp)
+        movq	%r12, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 152(%rsp) WC_ASM_FILC(store ptr)
         # Square
-        movq	128(%rsp), %rdx
-        movq	136(%rsp), %rax
+        movq	128(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         # A[0] * A[1]
         movq	%rdx, %r15
         mulxq	%rax, %r9, %r10
         # A[0] * A[3]
         mulxq	152(%rsp), %r11, %r12
         # A[2] * A[1]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %rcx, %rbx
         xorq	%r8, %r8
         adoxq	%rcx, %r11
@@ -14678,14 +14904,14 @@ L_curve25519_base_avx2_last_3:
         adoxq	%rcx, %r10
         adcxq	%r11, %r11
         # A[2] * A[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rbx, %r11
         mulxq	%rdx, %rbx, %rcx
         adcxq	%r12, %r12
         adoxq	%rbx, %r12
         adcxq	%r13, %r13
         # A[3] * A[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	%rdx, %rcx, %rbx
         adcxq	%r14, %r14
@@ -14713,10 +14939,10 @@ L_curve25519_base_avx2_last_3:
         adoxq	%r14, %r11
         adcxq	%rcx, %r11
         # Store
-        movq	%r8, 96(%rsp)
-        movq	%r9, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r11, 120(%rsp)
+        movq	%r8, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 120(%rsp) WC_ASM_FILC(store ptr)
         # Square
         movq	(%rdi), %rdx
         movq	8(%rdi), %rax
@@ -14793,14 +15019,14 @@ L_curve25519_base_avx2_last_3:
         adoxq	%r14, %r11
         adcxq	%rcx, %r11
         # Store
-        movq	%r8, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r11, 152(%rsp)
-        movq	128(%rsp), %rax
+        movq	%r8, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 152(%rsp) WC_ASM_FILC(store ptr)
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	96(%rsp), %rdx
+        movq	96(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r8, %r9
         # A[2] * B[0]
         mulxq	144(%rsp), %r10, %r11
@@ -14809,7 +15035,7 @@ L_curve25519_base_avx2_last_3:
         xorq	%r15, %r15
         adcxq	%rcx, %r9
         # A[3] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	152(%rsp), %r12, %r13
         adcxq	%rbx, %r10
         # A[0] * B[1]
@@ -14820,7 +15046,7 @@ L_curve25519_base_avx2_last_3:
         adoxq	%rbx, %r10
         adcxq	%rcx, %r11
         # A[1] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%r14, %r12
         adoxq	%rcx, %r11
@@ -14832,22 +15058,22 @@ L_curve25519_base_avx2_last_3:
         xorq	%r14, %r14
         adcxq	%rcx, %r10
         # A[1] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rdx, %rcx
         adcxq	%rbx, %r11
         adoxq	%rdx, %r10
         # A[1] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r11
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%rcx, %r12
         # A[2] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rbx, %r13
         adoxq	%rdx, %r12
         # A[3] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	152(%rsp), %rcx, %rbx
         adoxq	%r15, %r14
@@ -14858,17 +15084,17 @@ L_curve25519_base_avx2_last_3:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r11
         # A[3] * B[0]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r12
         mulxq	96(%rsp), %rdx, %rcx
         adoxq	%rdx, %r11
         adoxq	%rcx, %r12
         # A[3] * B[2]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	112(%rsp), %rdx, %rcx
         adcxq	%rdx, %r13
         # A[2] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r14
         mulxq	144(%rsp), %rcx, %rdx
         adcxq	%rbx, %r15
@@ -14901,10 +15127,10 @@ L_curve25519_base_avx2_last_3:
         movq	%r10, 16(%rdi)
         movq	%r11, 24(%rdi)
         # Sub
-        movq	128(%rsp), %r8
-        movq	136(%rsp), %r9
-        movq	144(%rsp), %r10
-        movq	152(%rsp), %r11
+        movq	128(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	152(%rsp), %r11 WC_ASM_FILC(load ptr)
         subq	96(%rsp), %r8
         sbbq	104(%rsp), %r9
         sbbq	112(%rsp), %r10
@@ -14925,10 +15151,10 @@ L_curve25519_base_avx2_last_3:
         adcq	$0x00, %r9
         adcq	$0x00, %r10
         adcq	$0x00, %r11
-        movq	%r8, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r11, 152(%rsp)
+        movq	%r8, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 152(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x1db42, %rdx
         mulxq	128(%rsp), %r8, %r15
         mulxq	136(%rsp), %r9, %r14
@@ -14950,14 +15176,14 @@ L_curve25519_base_avx2_last_3:
         adcq	$0x00, %r9
         adcq	$0x00, %r10
         adcq	$0x00, %r11
-        movq	%r8, 96(%rsp)
-        movq	%r9, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r11, 120(%rsp)
-        movq	128(%rsp), %rax
+        movq	%r8, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 120(%rsp) WC_ASM_FILC(store ptr)
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	96(%rsp), %rdx
+        movq	96(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r8, %r9
         # A[2] * B[0]
         mulxq	144(%rsp), %r10, %r11
@@ -14966,7 +15192,7 @@ L_curve25519_base_avx2_last_3:
         xorq	%r15, %r15
         adcxq	%rcx, %r9
         # A[3] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	152(%rsp), %r12, %r13
         adcxq	%rbx, %r10
         # A[0] * B[1]
@@ -14977,7 +15203,7 @@ L_curve25519_base_avx2_last_3:
         adoxq	%rbx, %r10
         adcxq	%rcx, %r11
         # A[1] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%r14, %r12
         adoxq	%rcx, %r11
@@ -14989,22 +15215,22 @@ L_curve25519_base_avx2_last_3:
         xorq	%r14, %r14
         adcxq	%rcx, %r10
         # A[1] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rdx, %rcx
         adcxq	%rbx, %r11
         adoxq	%rdx, %r10
         # A[1] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r11
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%rcx, %r12
         # A[2] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rbx, %r13
         adoxq	%rdx, %r12
         # A[3] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	152(%rsp), %rcx, %rbx
         adoxq	%r15, %r14
@@ -15015,17 +15241,17 @@ L_curve25519_base_avx2_last_3:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r11
         # A[3] * B[0]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r12
         mulxq	96(%rsp), %rdx, %rcx
         adoxq	%rdx, %r11
         adoxq	%rcx, %r12
         # A[3] * B[2]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	112(%rsp), %rdx, %rcx
         adcxq	%rdx, %r13
         # A[2] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r14
         mulxq	144(%rsp), %rcx, %rdx
         adcxq	%rbx, %r15
@@ -15053,31 +15279,31 @@ L_curve25519_base_avx2_last_3:
         adoxq	%r14, %r11
         adcxq	%rbx, %r11
         # Store
-        movq	%r8, (%rsp)
-        movq	%r9, 8(%rsp)
-        movq	%r10, 16(%rsp)
-        movq	%r11, 24(%rsp)
+        movq	%r8, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 24(%rsp) WC_ASM_FILC(store ptr)
         decq	%rbp
         jge	L_curve25519_base_avx2_last_3
         # Invert
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15085,7 +15311,7 @@ L_curve25519_base_avx2_last_3:
         movq	%rsp, %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
@@ -15093,14 +15319,14 @@ L_curve25519_base_avx2_last_3:
         leaq	32(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15108,14 +15334,14 @@ L_curve25519_base_avx2_last_3:
         leaq	64(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15123,7 +15349,7 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -15131,14 +15357,14 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15146,7 +15372,7 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -15154,14 +15380,14 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	128(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15169,7 +15395,7 @@ L_curve25519_base_avx2_last_3:
         leaq	128(%rsp), %rsi
         movq	$19, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -15177,14 +15403,14 @@ L_curve25519_base_avx2_last_3:
         leaq	128(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15192,7 +15418,7 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -15200,14 +15426,14 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15215,7 +15441,7 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -15223,14 +15449,14 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	128(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15238,7 +15464,7 @@ L_curve25519_base_avx2_last_3:
         leaq	128(%rsp), %rsi
         movq	$0x63, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -15246,14 +15472,14 @@ L_curve25519_base_avx2_last_3:
         leaq	128(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15261,7 +15487,7 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -15269,14 +15495,14 @@ L_curve25519_base_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -15284,7 +15510,7 @@ L_curve25519_base_avx2_last_3:
         leaq	64(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -15292,15 +15518,15 @@ L_curve25519_base_avx2_last_3:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
-        movq	160(%rsp), %rdi
+        movq	160(%rsp), %rdi WC_ASM_FILC(load ptr)
         movq	(%rdi), %rax
         # Multiply
         # A[0] * B[0]
-        movq	(%rsp), %rdx
+        movq	(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r8, %r9
         # A[2] * B[0]
         mulxq	16(%rdi), %r10, %r11
@@ -15309,7 +15535,7 @@ L_curve25519_base_avx2_last_3:
         xorq	%r15, %r15
         adcxq	%rcx, %r9
         # A[3] * B[1]
-        movq	8(%rsp), %rdx
+        movq	8(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	24(%rdi), %r12, %r13
         adcxq	%rbx, %r10
         # A[0] * B[1]
@@ -15320,7 +15546,7 @@ L_curve25519_base_avx2_last_3:
         adoxq	%rbx, %r10
         adcxq	%rcx, %r11
         # A[1] * B[2]
-        movq	16(%rsp), %rdx
+        movq	16(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	8(%rdi), %rcx, %rbx
         adcxq	%r14, %r12
         adoxq	%rcx, %r11
@@ -15332,22 +15558,22 @@ L_curve25519_base_avx2_last_3:
         xorq	%r14, %r14
         adcxq	%rcx, %r10
         # A[1] * B[1]
-        movq	8(%rsp), %rdx
+        movq	8(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	8(%rdi), %rdx, %rcx
         adcxq	%rbx, %r11
         adoxq	%rdx, %r10
         # A[1] * B[3]
-        movq	24(%rsp), %rdx
+        movq	24(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r11
         mulxq	8(%rdi), %rcx, %rbx
         adcxq	%rcx, %r12
         # A[2] * B[2]
-        movq	16(%rsp), %rdx
+        movq	16(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	16(%rdi), %rdx, %rcx
         adcxq	%rbx, %r13
         adoxq	%rdx, %r12
         # A[3] * B[3]
-        movq	24(%rsp), %rdx
+        movq	24(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r13
         mulxq	24(%rdi), %rcx, %rbx
         adoxq	%r15, %r14
@@ -15368,7 +15594,7 @@ L_curve25519_base_avx2_last_3:
         mulxq	16(%rsp), %rdx, %rcx
         adcxq	%rdx, %r13
         # A[2] * B[3]
-        movq	24(%rsp), %rdx
+        movq	24(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r14
         mulxq	16(%rdi), %rcx, %rdx
         adcxq	%rbx, %r15
@@ -15445,7 +15671,7 @@ L_curve25519_base_avx2_last_3:
 WC_ASM_ATT_HIDDEN(curve25519_avx2)
 .type	curve25519_avx2,@function
 .align	16
-curve25519_avx2:
+curve25519_avx2: WC_ASM_FILC(int(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_avx2
@@ -15462,7 +15688,7 @@ _curve25519_avx2:
         movq	%rdx, %r8
         subq	$0xb8, %rsp
         movq	$0x00, 176(%rsp)
-        movq	%rdi, 168(%rsp)
+        movq	%rdi, 168(%rsp) WC_ASM_FILC(store ptr)
         # Set one
         movq	$0x01, (%rdi)
         movq	$0x00, 8(%rdi)
@@ -15483,32 +15709,32 @@ _curve25519_avx2:
         movq	8(%r8), %r10
         movq	16(%r8), %r11
         movq	24(%r8), %r12
-        movq	%r9, 64(%rsp)
-        movq	%r10, 72(%rsp)
-        movq	%r11, 80(%rsp)
-        movq	%r12, 88(%rsp)
+        movq	%r9, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0xfe, %rbx
 L_curve25519_avx2_bits:
-        movq	%rbx, 160(%rsp)
+        movq	%rbx, 160(%rsp) WC_ASM_FILC(store ptr)
         movq	%rbx, %rcx
-        movq	176(%rsp), %rax
+        movq	176(%rsp), %rax WC_ASM_FILC(load ptr)
         andq	$63, %rcx
         shrq	$6, %rbx
         movq	(%rsi,%rbx,8), %rbx
         shrq	%cl, %rbx
         andq	$0x01, %rbx
         xorq	%rbx, %rax
-        movq	%rbx, 176(%rsp)
+        movq	%rbx, 176(%rsp) WC_ASM_FILC(store ptr)
         negq	%rax
         # Conditional Swap
         movq	(%rdi), %r9
         movq	8(%rdi), %r10
         movq	16(%rdi), %r11
         movq	24(%rdi), %r12
-        movq	(%rsp), %r13
-        movq	8(%rsp), %r14
-        movq	16(%rsp), %r15
-        movq	24(%rsp), %rbp
+        movq	(%rsp), %r13 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r14 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r15 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %rbp WC_ASM_FILC(load ptr)
         xorq	64(%rsp), %r9
         xorq	72(%rsp), %r10
         xorq	80(%rsp), %r11
@@ -15583,16 +15809,16 @@ L_curve25519_avx2_bits:
         movq	%r10, 8(%rdi)
         movq	%r11, 16(%rdi)
         movq	%r12, 24(%rdi)
-        movq	%r13, 128(%rsp)
-        movq	%r14, 136(%rsp)
-        movq	%r15, 144(%rsp)
-        movq	%rbp, 152(%rsp)
+        movq	%r13, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rbp, 152(%rsp) WC_ASM_FILC(store ptr)
         # Add-Sub
         # Add
-        movq	64(%rsp), %r9
-        movq	72(%rsp), %r10
-        movq	80(%rsp), %r11
-        movq	88(%rsp), %r12
+        movq	64(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	72(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	80(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	88(%rsp), %r12 WC_ASM_FILC(load ptr)
         movq	%r9, %r13
         addq	32(%rsp), %r9
         movq	%r10, %r14
@@ -15625,18 +15851,18 @@ L_curve25519_avx2_bits:
         sbbq	$0x00, %r14
         sbbq	$0x00, %r15
         sbbq	$0x00, %rbp
-        movq	%r9, 32(%rsp)
-        movq	%r10, 40(%rsp)
-        movq	%r11, 48(%rsp)
-        movq	%r12, 56(%rsp)
-        movq	%r13, 96(%rsp)
-        movq	%r14, 104(%rsp)
-        movq	%r15, 112(%rsp)
-        movq	%rbp, 120(%rsp)
-        movq	32(%rsp), %rax
+        movq	%r9, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rbp, 120(%rsp) WC_ASM_FILC(store ptr)
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	128(%rsp), %rdx
+        movq	128(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r9, %r10
         # A[2] * B[0]
         mulxq	48(%rsp), %r11, %r12
@@ -15645,7 +15871,7 @@ L_curve25519_avx2_bits:
         xorq	%rbp, %rbp
         adcxq	%rcx, %r10
         # A[3] * B[1]
-        movq	136(%rsp), %rdx
+        movq	136(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	56(%rsp), %r13, %r14
         adcxq	%rbx, %r11
         # A[0] * B[1]
@@ -15656,7 +15882,7 @@ L_curve25519_avx2_bits:
         adoxq	%rbx, %r11
         adcxq	%rcx, %r12
         # A[1] * B[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	40(%rsp), %rcx, %rbx
         adcxq	%r15, %r13
         adoxq	%rcx, %r12
@@ -15668,22 +15894,22 @@ L_curve25519_avx2_bits:
         xorq	%r15, %r15
         adcxq	%rcx, %r11
         # A[1] * B[1]
-        movq	136(%rsp), %rdx
+        movq	136(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	40(%rsp), %rdx, %rcx
         adcxq	%rbx, %r12
         adoxq	%rdx, %r11
         # A[1] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r12
         mulxq	40(%rsp), %rcx, %rbx
         adcxq	%rcx, %r13
         # A[2] * B[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	48(%rsp), %rdx, %rcx
         adcxq	%rbx, %r14
         adoxq	%rdx, %r13
         # A[3] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	56(%rsp), %rcx, %rbx
         adoxq	%rbp, %r15
@@ -15694,17 +15920,17 @@ L_curve25519_avx2_bits:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r12
         # A[3] * B[0]
-        movq	56(%rsp), %rdx
+        movq	56(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r13
         mulxq	128(%rsp), %rdx, %rcx
         adoxq	%rdx, %r12
         adoxq	%rcx, %r13
         # A[3] * B[2]
-        movq	56(%rsp), %rdx
+        movq	56(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rdx, %r14
         # A[2] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r15
         mulxq	48(%rsp), %rcx, %rdx
         adcxq	%rbx, %rbp
@@ -15732,11 +15958,11 @@ L_curve25519_avx2_bits:
         adoxq	%r15, %r12
         adcxq	%rbx, %r12
         # Store
-        movq	%r9, 32(%rsp)
-        movq	%r10, 40(%rsp)
-        movq	%r11, 48(%rsp)
-        movq	%r12, 56(%rsp)
-        movq	96(%rsp), %rax
+        movq	%r9, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
         movq	(%rdi), %rdx
@@ -15797,13 +16023,13 @@ L_curve25519_avx2_bits:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r12
         # A[3] * B[0]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r13
         mulxq	(%rdi), %rdx, %rcx
         adoxq	%rdx, %r12
         adoxq	%rcx, %r13
         # A[3] * B[2]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	16(%rdi), %rdx, %rcx
         adcxq	%rdx, %r14
         # A[2] * B[3]
@@ -15835,20 +16061,20 @@ L_curve25519_avx2_bits:
         adoxq	%r15, %r12
         adcxq	%rbx, %r12
         # Store
-        movq	%r9, (%rsp)
-        movq	%r10, 8(%rsp)
-        movq	%r11, 16(%rsp)
-        movq	%r12, 24(%rsp)
+        movq	%r9, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 24(%rsp) WC_ASM_FILC(store ptr)
         # Square
-        movq	128(%rsp), %rdx
-        movq	136(%rsp), %rax
+        movq	128(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         # A[0] * A[1]
         movq	%rdx, %rbp
         mulxq	%rax, %r10, %r11
         # A[0] * A[3]
         mulxq	152(%rsp), %r12, %r13
         # A[2] * A[1]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %rcx, %rbx
         xorq	%r9, %r9
         adoxq	%rcx, %r12
@@ -15880,14 +16106,14 @@ L_curve25519_avx2_bits:
         adoxq	%rcx, %r11
         adcxq	%r12, %r12
         # A[2] * A[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rbx, %r12
         mulxq	%rdx, %rbx, %rcx
         adcxq	%r13, %r13
         adoxq	%rbx, %r13
         adcxq	%r14, %r14
         # A[3] * A[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	%rdx, %rcx, %rbx
         adcxq	%r15, %r15
@@ -15915,10 +16141,10 @@ L_curve25519_avx2_bits:
         adoxq	%r15, %r12
         adcxq	%rcx, %r12
         # Store
-        movq	%r9, 96(%rsp)
-        movq	%r10, 104(%rsp)
-        movq	%r11, 112(%rsp)
-        movq	%r12, 120(%rsp)
+        movq	%r9, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 120(%rsp) WC_ASM_FILC(store ptr)
         # Square
         movq	(%rdi), %rdx
         movq	8(%rdi), %rax
@@ -15995,16 +16221,16 @@ L_curve25519_avx2_bits:
         adoxq	%r15, %r12
         adcxq	%rcx, %r12
         # Store
-        movq	%r9, 128(%rsp)
-        movq	%r10, 136(%rsp)
-        movq	%r11, 144(%rsp)
-        movq	%r12, 152(%rsp)
+        movq	%r9, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 152(%rsp) WC_ASM_FILC(store ptr)
         # Add-Sub
         # Add
-        movq	(%rsp), %r9
-        movq	8(%rsp), %r10
-        movq	16(%rsp), %r11
-        movq	24(%rsp), %r12
+        movq	(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %r12 WC_ASM_FILC(load ptr)
         movq	%r9, %r13
         addq	32(%rsp), %r9
         movq	%r10, %r14
@@ -16037,18 +16263,18 @@ L_curve25519_avx2_bits:
         sbbq	$0x00, %r14
         sbbq	$0x00, %r15
         sbbq	$0x00, %rbp
-        movq	%r9, 64(%rsp)
-        movq	%r10, 72(%rsp)
-        movq	%r11, 80(%rsp)
-        movq	%r12, 88(%rsp)
-        movq	%r13, 32(%rsp)
-        movq	%r14, 40(%rsp)
-        movq	%r15, 48(%rsp)
-        movq	%rbp, 56(%rsp)
-        movq	128(%rsp), %rax
+        movq	%r9, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 88(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r13, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rbp, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	96(%rsp), %rdx
+        movq	96(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r9, %r10
         # A[2] * B[0]
         mulxq	144(%rsp), %r11, %r12
@@ -16057,7 +16283,7 @@ L_curve25519_avx2_bits:
         xorq	%rbp, %rbp
         adcxq	%rcx, %r10
         # A[3] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	152(%rsp), %r13, %r14
         adcxq	%rbx, %r11
         # A[0] * B[1]
@@ -16068,7 +16294,7 @@ L_curve25519_avx2_bits:
         adoxq	%rbx, %r11
         adcxq	%rcx, %r12
         # A[1] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%r15, %r13
         adoxq	%rcx, %r12
@@ -16080,22 +16306,22 @@ L_curve25519_avx2_bits:
         xorq	%r15, %r15
         adcxq	%rcx, %r11
         # A[1] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rdx, %rcx
         adcxq	%rbx, %r12
         adoxq	%rdx, %r11
         # A[1] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r12
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%rcx, %r13
         # A[2] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rbx, %r14
         adoxq	%rdx, %r13
         # A[3] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	152(%rsp), %rcx, %rbx
         adoxq	%rbp, %r15
@@ -16106,17 +16332,17 @@ L_curve25519_avx2_bits:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r12
         # A[3] * B[0]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r13
         mulxq	96(%rsp), %rdx, %rcx
         adoxq	%rdx, %r12
         adoxq	%rcx, %r13
         # A[3] * B[2]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	112(%rsp), %rdx, %rcx
         adcxq	%rdx, %r14
         # A[2] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r15
         mulxq	144(%rsp), %rcx, %rdx
         adcxq	%rbx, %rbp
@@ -16149,10 +16375,10 @@ L_curve25519_avx2_bits:
         movq	%r11, 16(%rdi)
         movq	%r12, 24(%rdi)
         # Sub
-        movq	128(%rsp), %r9
-        movq	136(%rsp), %r10
-        movq	144(%rsp), %r11
-        movq	152(%rsp), %r12
+        movq	128(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	152(%rsp), %r12 WC_ASM_FILC(load ptr)
         subq	96(%rsp), %r9
         sbbq	104(%rsp), %r10
         sbbq	112(%rsp), %r11
@@ -16173,20 +16399,20 @@ L_curve25519_avx2_bits:
         adcq	$0x00, %r10
         adcq	$0x00, %r11
         adcq	$0x00, %r12
-        movq	%r9, 128(%rsp)
-        movq	%r10, 136(%rsp)
-        movq	%r11, 144(%rsp)
-        movq	%r12, 152(%rsp)
+        movq	%r9, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 152(%rsp) WC_ASM_FILC(store ptr)
         # Square
-        movq	32(%rsp), %rdx
-        movq	40(%rsp), %rax
+        movq	32(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	40(%rsp), %rax WC_ASM_FILC(load ptr)
         # A[0] * A[1]
         movq	%rdx, %rbp
         mulxq	%rax, %r10, %r11
         # A[0] * A[3]
         mulxq	56(%rsp), %r12, %r13
         # A[2] * A[1]
-        movq	48(%rsp), %rdx
+        movq	48(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %rcx, %rbx
         xorq	%r9, %r9
         adoxq	%rcx, %r12
@@ -16218,14 +16444,14 @@ L_curve25519_avx2_bits:
         adoxq	%rcx, %r11
         adcxq	%r12, %r12
         # A[2] * A[2]
-        movq	48(%rsp), %rdx
+        movq	48(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rbx, %r12
         mulxq	%rdx, %rbx, %rcx
         adcxq	%r13, %r13
         adoxq	%rbx, %r13
         adcxq	%r14, %r14
         # A[3] * A[3]
-        movq	56(%rsp), %rdx
+        movq	56(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	%rdx, %rcx, %rbx
         adcxq	%r15, %r15
@@ -16253,20 +16479,20 @@ L_curve25519_avx2_bits:
         adoxq	%r15, %r12
         adcxq	%rcx, %r12
         # Store
-        movq	%r9, 32(%rsp)
-        movq	%r10, 40(%rsp)
-        movq	%r11, 48(%rsp)
-        movq	%r12, 56(%rsp)
+        movq	%r9, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 56(%rsp) WC_ASM_FILC(store ptr)
         # Square
-        movq	64(%rsp), %rdx
-        movq	72(%rsp), %rax
+        movq	64(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	72(%rsp), %rax WC_ASM_FILC(load ptr)
         # A[0] * A[1]
         movq	%rdx, %rbp
         mulxq	%rax, %r10, %r11
         # A[0] * A[3]
         mulxq	88(%rsp), %r12, %r13
         # A[2] * A[1]
-        movq	80(%rsp), %rdx
+        movq	80(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %rcx, %rbx
         xorq	%r9, %r9
         adoxq	%rcx, %r12
@@ -16298,14 +16524,14 @@ L_curve25519_avx2_bits:
         adoxq	%rcx, %r11
         adcxq	%r12, %r12
         # A[2] * A[2]
-        movq	80(%rsp), %rdx
+        movq	80(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rbx, %r12
         mulxq	%rdx, %rbx, %rcx
         adcxq	%r13, %r13
         adoxq	%rbx, %r13
         adcxq	%r14, %r14
         # A[3] * A[3]
-        movq	88(%rsp), %rdx
+        movq	88(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	%rdx, %rcx, %rbx
         adcxq	%r15, %r15
@@ -16342,10 +16568,10 @@ L_curve25519_avx2_bits:
         adcq	$0x00, %r11
         adcq	$0x00, %r12
         # Store
-        movq	%r9, 64(%rsp)
-        movq	%r10, 72(%rsp)
-        movq	%r11, 80(%rsp)
-        movq	%r12, 88(%rsp)
+        movq	%r9, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x1db42, %rdx
         mulxq	128(%rsp), %r9, %rbp
         mulxq	136(%rsp), %r10, %r15
@@ -16367,14 +16593,14 @@ L_curve25519_avx2_bits:
         adcq	$0x00, %r10
         adcq	$0x00, %r11
         adcq	$0x00, %r12
-        movq	%r9, 96(%rsp)
-        movq	%r10, 104(%rsp)
-        movq	%r11, 112(%rsp)
-        movq	%r12, 120(%rsp)
+        movq	%r9, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 120(%rsp) WC_ASM_FILC(store ptr)
         movq	(%r8), %rax
         # Multiply
         # A[0] * B[0]
-        movq	32(%rsp), %rdx
+        movq	32(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r9, %r10
         # A[2] * B[0]
         mulxq	16(%r8), %r11, %r12
@@ -16383,7 +16609,7 @@ L_curve25519_avx2_bits:
         xorq	%rbp, %rbp
         adcxq	%rcx, %r10
         # A[3] * B[1]
-        movq	40(%rsp), %rdx
+        movq	40(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	24(%r8), %r13, %r14
         adcxq	%rbx, %r11
         # A[0] * B[1]
@@ -16394,7 +16620,7 @@ L_curve25519_avx2_bits:
         adoxq	%rbx, %r11
         adcxq	%rcx, %r12
         # A[1] * B[2]
-        movq	48(%rsp), %rdx
+        movq	48(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	8(%r8), %rcx, %rbx
         adcxq	%r15, %r13
         adoxq	%rcx, %r12
@@ -16406,22 +16632,22 @@ L_curve25519_avx2_bits:
         xorq	%r15, %r15
         adcxq	%rcx, %r11
         # A[1] * B[1]
-        movq	40(%rsp), %rdx
+        movq	40(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	8(%r8), %rdx, %rcx
         adcxq	%rbx, %r12
         adoxq	%rdx, %r11
         # A[1] * B[3]
-        movq	56(%rsp), %rdx
+        movq	56(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r12
         mulxq	8(%r8), %rcx, %rbx
         adcxq	%rcx, %r13
         # A[2] * B[2]
-        movq	48(%rsp), %rdx
+        movq	48(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	16(%r8), %rdx, %rcx
         adcxq	%rbx, %r14
         adoxq	%rdx, %r13
         # A[3] * B[3]
-        movq	56(%rsp), %rdx
+        movq	56(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	24(%r8), %rcx, %rbx
         adoxq	%rbp, %r15
@@ -16442,7 +16668,7 @@ L_curve25519_avx2_bits:
         mulxq	48(%rsp), %rdx, %rcx
         adcxq	%rdx, %r14
         # A[2] * B[3]
-        movq	56(%rsp), %rdx
+        movq	56(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r15
         mulxq	16(%r8), %rcx, %rdx
         adcxq	%rbx, %rbp
@@ -16470,14 +16696,14 @@ L_curve25519_avx2_bits:
         adoxq	%r15, %r12
         adcxq	%rbx, %r12
         # Store
-        movq	%r9, 32(%rsp)
-        movq	%r10, 40(%rsp)
-        movq	%r11, 48(%rsp)
-        movq	%r12, 56(%rsp)
-        movq	96(%rsp), %rax
+        movq	%r9, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	128(%rsp), %rdx
+        movq	128(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r9, %r10
         # A[2] * B[0]
         mulxq	112(%rsp), %r11, %r12
@@ -16486,7 +16712,7 @@ L_curve25519_avx2_bits:
         xorq	%rbp, %rbp
         adcxq	%rcx, %r10
         # A[3] * B[1]
-        movq	136(%rsp), %rdx
+        movq	136(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	120(%rsp), %r13, %r14
         adcxq	%rbx, %r11
         # A[0] * B[1]
@@ -16497,7 +16723,7 @@ L_curve25519_avx2_bits:
         adoxq	%rbx, %r11
         adcxq	%rcx, %r12
         # A[1] * B[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	104(%rsp), %rcx, %rbx
         adcxq	%r15, %r13
         adoxq	%rcx, %r12
@@ -16509,22 +16735,22 @@ L_curve25519_avx2_bits:
         xorq	%r15, %r15
         adcxq	%rcx, %r11
         # A[1] * B[1]
-        movq	136(%rsp), %rdx
+        movq	136(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	104(%rsp), %rdx, %rcx
         adcxq	%rbx, %r12
         adoxq	%rdx, %r11
         # A[1] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r12
         mulxq	104(%rsp), %rcx, %rbx
         adcxq	%rcx, %r13
         # A[2] * B[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	112(%rsp), %rdx, %rcx
         adcxq	%rbx, %r14
         adoxq	%rdx, %r13
         # A[3] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	120(%rsp), %rcx, %rbx
         adoxq	%rbp, %r15
@@ -16535,17 +16761,17 @@ L_curve25519_avx2_bits:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r12
         # A[3] * B[0]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r13
         mulxq	128(%rsp), %rdx, %rcx
         adoxq	%rdx, %r12
         adoxq	%rcx, %r13
         # A[3] * B[2]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rdx, %r14
         # A[2] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r15
         mulxq	112(%rsp), %rcx, %rdx
         adcxq	%rbx, %rbp
@@ -16573,26 +16799,26 @@ L_curve25519_avx2_bits:
         adoxq	%r15, %r12
         adcxq	%rbx, %r12
         # Store
-        movq	%r9, (%rsp)
-        movq	%r10, 8(%rsp)
-        movq	%r11, 16(%rsp)
-        movq	%r12, 24(%rsp)
-        movq	160(%rsp), %rbx
+        movq	%r9, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 24(%rsp) WC_ASM_FILC(store ptr)
+        movq	160(%rsp), %rbx WC_ASM_FILC(load ptr)
         decq	%rbx
         cmpq	$3, %rbx
         jge	L_curve25519_avx2_bits
         movq	$2, 160(%rsp)
-        movq	176(%rsp), %rax
+        movq	176(%rsp), %rax WC_ASM_FILC(load ptr)
         negq	%rax
         # Conditional Swap
         movq	(%rdi), %r9
         movq	8(%rdi), %r10
         movq	16(%rdi), %r11
         movq	24(%rdi), %r12
-        movq	(%rsp), %r13
-        movq	8(%rsp), %r14
-        movq	16(%rsp), %r15
-        movq	24(%rsp), %rbp
+        movq	(%rsp), %r13 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r14 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r15 WC_ASM_FILC(load ptr)
+        movq	24(%rsp), %rbp WC_ASM_FILC(load ptr)
         xorq	64(%rsp), %r9
         xorq	72(%rsp), %r10
         xorq	80(%rsp), %r11
@@ -16668,20 +16894,20 @@ L_curve25519_avx2_last_3:
         movq	%r10, 8(%rdi)
         movq	%r11, 16(%rdi)
         movq	%r12, 24(%rdi)
-        movq	%r13, 128(%rsp)
-        movq	%r14, 136(%rsp)
-        movq	%r15, 144(%rsp)
-        movq	%rbp, 152(%rsp)
+        movq	%r13, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rbp, 152(%rsp) WC_ASM_FILC(store ptr)
         # Square
-        movq	128(%rsp), %rdx
-        movq	136(%rsp), %rax
+        movq	128(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %rax WC_ASM_FILC(load ptr)
         # A[0] * A[1]
         movq	%rdx, %rbp
         mulxq	%rax, %r10, %r11
         # A[0] * A[3]
         mulxq	152(%rsp), %r12, %r13
         # A[2] * A[1]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %rcx, %rbx
         xorq	%r9, %r9
         adoxq	%rcx, %r12
@@ -16713,14 +16939,14 @@ L_curve25519_avx2_last_3:
         adoxq	%rcx, %r11
         adcxq	%r12, %r12
         # A[2] * A[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rbx, %r12
         mulxq	%rdx, %rbx, %rcx
         adcxq	%r13, %r13
         adoxq	%rbx, %r13
         adcxq	%r14, %r14
         # A[3] * A[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	%rdx, %rcx, %rbx
         adcxq	%r15, %r15
@@ -16748,10 +16974,10 @@ L_curve25519_avx2_last_3:
         adoxq	%r15, %r12
         adcxq	%rcx, %r12
         # Store
-        movq	%r9, 96(%rsp)
-        movq	%r10, 104(%rsp)
-        movq	%r11, 112(%rsp)
-        movq	%r12, 120(%rsp)
+        movq	%r9, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 120(%rsp) WC_ASM_FILC(store ptr)
         # Square
         movq	(%rdi), %rdx
         movq	8(%rdi), %rax
@@ -16828,14 +17054,14 @@ L_curve25519_avx2_last_3:
         adoxq	%r15, %r12
         adcxq	%rcx, %r12
         # Store
-        movq	%r9, 128(%rsp)
-        movq	%r10, 136(%rsp)
-        movq	%r11, 144(%rsp)
-        movq	%r12, 152(%rsp)
-        movq	128(%rsp), %rax
+        movq	%r9, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 152(%rsp) WC_ASM_FILC(store ptr)
+        movq	128(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	96(%rsp), %rdx
+        movq	96(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r9, %r10
         # A[2] * B[0]
         mulxq	144(%rsp), %r11, %r12
@@ -16844,7 +17070,7 @@ L_curve25519_avx2_last_3:
         xorq	%rbp, %rbp
         adcxq	%rcx, %r10
         # A[3] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	152(%rsp), %r13, %r14
         adcxq	%rbx, %r11
         # A[0] * B[1]
@@ -16855,7 +17081,7 @@ L_curve25519_avx2_last_3:
         adoxq	%rbx, %r11
         adcxq	%rcx, %r12
         # A[1] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%r15, %r13
         adoxq	%rcx, %r12
@@ -16867,22 +17093,22 @@ L_curve25519_avx2_last_3:
         xorq	%r15, %r15
         adcxq	%rcx, %r11
         # A[1] * B[1]
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	136(%rsp), %rdx, %rcx
         adcxq	%rbx, %r12
         adoxq	%rdx, %r11
         # A[1] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r12
         mulxq	136(%rsp), %rcx, %rbx
         adcxq	%rcx, %r13
         # A[2] * B[2]
-        movq	112(%rsp), %rdx
+        movq	112(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rbx, %r14
         adoxq	%rdx, %r13
         # A[3] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	152(%rsp), %rcx, %rbx
         adoxq	%rbp, %r15
@@ -16893,17 +17119,17 @@ L_curve25519_avx2_last_3:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r12
         # A[3] * B[0]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r13
         mulxq	96(%rsp), %rdx, %rcx
         adoxq	%rdx, %r12
         adoxq	%rcx, %r13
         # A[3] * B[2]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	112(%rsp), %rdx, %rcx
         adcxq	%rdx, %r14
         # A[2] * B[3]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r15
         mulxq	144(%rsp), %rcx, %rdx
         adcxq	%rbx, %rbp
@@ -16936,10 +17162,10 @@ L_curve25519_avx2_last_3:
         movq	%r11, 16(%rdi)
         movq	%r12, 24(%rdi)
         # Sub
-        movq	128(%rsp), %r9
-        movq	136(%rsp), %r10
-        movq	144(%rsp), %r11
-        movq	152(%rsp), %r12
+        movq	128(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	136(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	144(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	152(%rsp), %r12 WC_ASM_FILC(load ptr)
         subq	96(%rsp), %r9
         sbbq	104(%rsp), %r10
         sbbq	112(%rsp), %r11
@@ -16960,10 +17186,10 @@ L_curve25519_avx2_last_3:
         adcq	$0x00, %r10
         adcq	$0x00, %r11
         adcq	$0x00, %r12
-        movq	%r9, 128(%rsp)
-        movq	%r10, 136(%rsp)
-        movq	%r11, 144(%rsp)
-        movq	%r12, 152(%rsp)
+        movq	%r9, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 152(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x1db42, %rdx
         mulxq	128(%rsp), %r9, %rbp
         mulxq	136(%rsp), %r10, %r15
@@ -16985,14 +17211,14 @@ L_curve25519_avx2_last_3:
         adcq	$0x00, %r10
         adcq	$0x00, %r11
         adcq	$0x00, %r12
-        movq	%r9, 96(%rsp)
-        movq	%r10, 104(%rsp)
-        movq	%r11, 112(%rsp)
-        movq	%r12, 120(%rsp)
-        movq	96(%rsp), %rax
+        movq	%r9, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 120(%rsp) WC_ASM_FILC(store ptr)
+        movq	96(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
-        movq	128(%rsp), %rdx
+        movq	128(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r9, %r10
         # A[2] * B[0]
         mulxq	112(%rsp), %r11, %r12
@@ -17001,7 +17227,7 @@ L_curve25519_avx2_last_3:
         xorq	%rbp, %rbp
         adcxq	%rcx, %r10
         # A[3] * B[1]
-        movq	136(%rsp), %rdx
+        movq	136(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	120(%rsp), %r13, %r14
         adcxq	%rbx, %r11
         # A[0] * B[1]
@@ -17012,7 +17238,7 @@ L_curve25519_avx2_last_3:
         adoxq	%rbx, %r11
         adcxq	%rcx, %r12
         # A[1] * B[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	104(%rsp), %rcx, %rbx
         adcxq	%r15, %r13
         adoxq	%rcx, %r12
@@ -17024,22 +17250,22 @@ L_curve25519_avx2_last_3:
         xorq	%r15, %r15
         adcxq	%rcx, %r11
         # A[1] * B[1]
-        movq	136(%rsp), %rdx
+        movq	136(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	104(%rsp), %rdx, %rcx
         adcxq	%rbx, %r12
         adoxq	%rdx, %r11
         # A[1] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r12
         mulxq	104(%rsp), %rcx, %rbx
         adcxq	%rcx, %r13
         # A[2] * B[2]
-        movq	144(%rsp), %rdx
+        movq	144(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	112(%rsp), %rdx, %rcx
         adcxq	%rbx, %r14
         adoxq	%rdx, %r13
         # A[3] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	120(%rsp), %rcx, %rbx
         adoxq	%rbp, %r15
@@ -17050,17 +17276,17 @@ L_curve25519_avx2_last_3:
         xorq	%rbx, %rbx
         adcxq	%rdx, %r12
         # A[3] * B[0]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r13
         mulxq	128(%rsp), %rdx, %rcx
         adoxq	%rdx, %r12
         adoxq	%rcx, %r13
         # A[3] * B[2]
-        movq	120(%rsp), %rdx
+        movq	120(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	144(%rsp), %rdx, %rcx
         adcxq	%rdx, %r14
         # A[2] * B[3]
-        movq	152(%rsp), %rdx
+        movq	152(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r15
         mulxq	112(%rsp), %rcx, %rdx
         adcxq	%rbx, %rbp
@@ -17088,31 +17314,31 @@ L_curve25519_avx2_last_3:
         adoxq	%r15, %r12
         adcxq	%rbx, %r12
         # Store
-        movq	%r9, (%rsp)
-        movq	%r10, 8(%rsp)
-        movq	%r11, 16(%rsp)
-        movq	%r12, 24(%rsp)
+        movq	%r9, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 24(%rsp) WC_ASM_FILC(store ptr)
         decq	160(%rsp)
         jge	L_curve25519_avx2_last_3
         # Invert
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17120,7 +17346,7 @@ L_curve25519_avx2_last_3:
         movq	%rsp, %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
@@ -17128,14 +17354,14 @@ L_curve25519_avx2_last_3:
         leaq	32(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17143,14 +17369,14 @@ L_curve25519_avx2_last_3:
         leaq	64(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17158,7 +17384,7 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17166,14 +17392,14 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17181,7 +17407,7 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17189,14 +17415,14 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	128(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17204,7 +17430,7 @@ L_curve25519_avx2_last_3:
         leaq	128(%rsp), %rsi
         movq	$19, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17212,14 +17438,14 @@ L_curve25519_avx2_last_3:
         leaq	128(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17227,7 +17453,7 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17235,14 +17461,14 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17250,7 +17476,7 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17258,14 +17484,14 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	128(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17273,7 +17499,7 @@ L_curve25519_avx2_last_3:
         leaq	128(%rsp), %rsi
         movq	$0x63, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17281,14 +17507,14 @@ L_curve25519_avx2_last_3:
         leaq	128(%rsp), %rsi
         leaq	96(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	96(%rsp), %rdi
         leaq	96(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17296,7 +17522,7 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17304,14 +17530,14 @@ L_curve25519_avx2_last_3:
         leaq	96(%rsp), %rsi
         leaq	64(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	64(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17319,7 +17545,7 @@ L_curve25519_avx2_last_3:
         leaq	64(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17327,15 +17553,15 @@ L_curve25519_avx2_last_3:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
-        movq	168(%rsp), %rdi
+        movq	168(%rsp), %rdi WC_ASM_FILC(load ptr)
         movq	(%rdi), %rax
         # Multiply
         # A[0] * B[0]
-        movq	(%rsp), %rdx
+        movq	(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	%rax, %r9, %r10
         # A[2] * B[0]
         mulxq	16(%rdi), %r11, %r12
@@ -17344,7 +17570,7 @@ L_curve25519_avx2_last_3:
         xorq	%rbp, %rbp
         adcxq	%rcx, %r10
         # A[3] * B[1]
-        movq	8(%rsp), %rdx
+        movq	8(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	24(%rdi), %r13, %r14
         adcxq	%rbx, %r11
         # A[0] * B[1]
@@ -17355,7 +17581,7 @@ L_curve25519_avx2_last_3:
         adoxq	%rbx, %r11
         adcxq	%rcx, %r12
         # A[1] * B[2]
-        movq	16(%rsp), %rdx
+        movq	16(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	8(%rdi), %rcx, %rbx
         adcxq	%r15, %r13
         adoxq	%rcx, %r12
@@ -17367,22 +17593,22 @@ L_curve25519_avx2_last_3:
         xorq	%r15, %r15
         adcxq	%rcx, %r11
         # A[1] * B[1]
-        movq	8(%rsp), %rdx
+        movq	8(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	8(%rdi), %rdx, %rcx
         adcxq	%rbx, %r12
         adoxq	%rdx, %r11
         # A[1] * B[3]
-        movq	24(%rsp), %rdx
+        movq	24(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r12
         mulxq	8(%rdi), %rcx, %rbx
         adcxq	%rcx, %r13
         # A[2] * B[2]
-        movq	16(%rsp), %rdx
+        movq	16(%rsp), %rdx WC_ASM_FILC(load ptr)
         mulxq	16(%rdi), %rdx, %rcx
         adcxq	%rbx, %r14
         adoxq	%rdx, %r13
         # A[3] * B[3]
-        movq	24(%rsp), %rdx
+        movq	24(%rsp), %rdx WC_ASM_FILC(load ptr)
         adoxq	%rcx, %r14
         mulxq	24(%rdi), %rcx, %rbx
         adoxq	%rbp, %r15
@@ -17403,7 +17629,7 @@ L_curve25519_avx2_last_3:
         mulxq	16(%rsp), %rdx, %rcx
         adcxq	%rdx, %r14
         # A[2] * B[3]
-        movq	24(%rsp), %rdx
+        movq	24(%rsp), %rdx WC_ASM_FILC(load ptr)
         adcxq	%rcx, %r15
         mulxq	16(%rdi), %rcx, %rdx
         adcxq	%rbx, %rbp
@@ -17479,7 +17705,7 @@ L_curve25519_avx2_last_3:
 WC_ASM_ATT_HIDDEN(fe_pow22523_avx2)
 .type	fe_pow22523_avx2,@function
 .align	16
-fe_pow22523_avx2:
+fe_pow22523_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_pow22523_avx2
@@ -17489,34 +17715,34 @@ _fe_pow22523_avx2:
 #endif /* __APPLE__ */
         subq	$0x78, %rsp
         # pow22523
-        movq	%rdi, 96(%rsp)
-        movq	%rsi, 104(%rsp)
+        movq	%rdi, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 104(%rsp) WC_ASM_FILC(store ptr)
         movq	%rsp, %rdi
-        movq	104(%rsp), %rsi
+        movq	104(%rsp), %rsi WC_ASM_FILC(load ptr)
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
-        movq	104(%rsp), %rsi
+        movq	104(%rsp), %rsi WC_ASM_FILC(load ptr)
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
@@ -17524,14 +17750,14 @@ _fe_pow22523_avx2:
         movq	%rsp, %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         movq	%rsp, %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17539,14 +17765,14 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17554,7 +17780,7 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	$4, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17562,14 +17788,14 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17577,7 +17803,7 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17585,14 +17811,14 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17600,7 +17826,7 @@ _fe_pow22523_avx2:
         leaq	64(%rsp), %rsi
         movq	$19, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17608,14 +17834,14 @@ _fe_pow22523_avx2:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17623,7 +17849,7 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	$9, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17631,14 +17857,14 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17646,7 +17872,7 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17654,14 +17880,14 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	64(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17669,7 +17895,7 @@ _fe_pow22523_avx2:
         leaq	64(%rsp), %rsi
         movq	$0x63, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17677,14 +17903,14 @@ _fe_pow22523_avx2:
         leaq	64(%rsp), %rsi
         leaq	32(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         leaq	32(%rsp), %rdi
         leaq	32(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
@@ -17692,7 +17918,7 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	$49, %rdx
 #ifndef __APPLE__
-        callq	fe_sq_n_avx2@plt
+        callq	fe_sq_n_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_sq_n_avx2
 #endif /* __APPLE__ */
@@ -17700,34 +17926,34 @@ _fe_pow22523_avx2:
         leaq	32(%rsp), %rsi
         movq	%rsp, %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         movq	%rsp, %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
         movq	%rsp, %rdi
         movq	%rsp, %rsi
 #ifndef __APPLE__
-        callq	fe_sq_avx2@plt
+        callq	fe_sq_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_sq_avx2
 #endif /* __APPLE__ */
-        movq	96(%rsp), %rdi
+        movq	96(%rsp), %rdi WC_ASM_FILC(load ptr)
         movq	%rsp, %rsi
-        movq	104(%rsp), %rdx
+        movq	104(%rsp), %rdx WC_ASM_FILC(load ptr)
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
-        movq	104(%rsp), %rsi
-        movq	96(%rsp), %rdi
+        movq	104(%rsp), %rsi WC_ASM_FILC(load ptr)
+        movq	96(%rsp), %rdi WC_ASM_FILC(load ptr)
         addq	$0x78, %rsp
         repz retq
 #ifndef __APPLE__
@@ -17739,7 +17965,7 @@ _fe_pow22523_avx2:
 WC_ASM_ATT_HIDDEN(ge_p1p1_to_p2_avx2)
 .type	ge_p1p1_to_p2_avx2,@function
 .align	16
-ge_p1p1_to_p2_avx2:
+ge_p1p1_to_p2_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p1p1_to_p2_avx2
@@ -17754,8 +17980,8 @@ _ge_p1p1_to_p2_avx2:
         pushq	%rbx
         pushq	%rbp
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsi), %rax
         movq	(%rsi), %r9
         # Multiply
@@ -18087,7 +18313,7 @@ _ge_p1p1_to_p2_avx2:
 WC_ASM_ATT_HIDDEN(ge_p1p1_to_p3_avx2)
 .type	ge_p1p1_to_p3_avx2,@function
 .align	16
-ge_p1p1_to_p3_avx2:
+ge_p1p1_to_p3_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p1p1_to_p3_avx2
@@ -18102,8 +18328,8 @@ _ge_p1p1_to_p3_avx2:
         pushq	%rbx
         pushq	%rbp
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsi), %rax
         movq	(%rsi), %r9
         # Multiply
@@ -18540,7 +18766,7 @@ _ge_p1p1_to_p3_avx2:
 WC_ASM_ATT_HIDDEN(ge_p2_dbl_avx2)
 .type	ge_p2_dbl_avx2,@function
 .align	16
-ge_p2_dbl_avx2:
+ge_p2_dbl_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p2_dbl_avx2
@@ -18555,8 +18781,8 @@ _ge_p2_dbl_avx2:
         pushq	%rbx
         pushq	%rbp
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
         leaq	64(%rdi), %rdi
         # Square
         movq	(%rsi), %rdx
@@ -18759,7 +18985,7 @@ _ge_p2_dbl_avx2:
         movq	%r15, 8(%rsi)
         movq	%rbx, 16(%rsi)
         movq	%rbp, 24(%rsi)
-        movq	8(%rsp), %rax
+        movq	8(%rsp), %rax WC_ASM_FILC(load ptr)
         leaq	32(%rax), %rsi
         leaq	-32(%rdi), %rdi
         # Add
@@ -19021,7 +19247,7 @@ _ge_p2_dbl_avx2:
 WC_ASM_ATT_HIDDEN(ge_madd_avx2)
 .type	ge_madd_avx2,@function
 .align	16
-ge_madd_avx2:
+ge_madd_avx2: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_madd_avx2
@@ -19037,9 +19263,9 @@ _ge_madd_avx2:
         pushq	%rbp
         movq	%rdx, %rax
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
-        movq	%rax, 16(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rax, 16(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsi), %rcx
         leaq	64(%rax), %rax
         leaq	96(%rdi), %rdi
@@ -19195,7 +19421,7 @@ _ge_madd_avx2:
         movq	%r15, 8(%rsi)
         movq	%rbx, 16(%rsi)
         movq	%rbp, 24(%rsi)
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
         movq	(%rax), %rdx
@@ -19528,7 +19754,7 @@ _ge_madd_avx2:
 WC_ASM_ATT_HIDDEN(ge_msub_avx2)
 .type	ge_msub_avx2,@function
 .align	16
-ge_msub_avx2:
+ge_msub_avx2: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_msub_avx2
@@ -19544,9 +19770,9 @@ _ge_msub_avx2:
         pushq	%rbp
         movq	%rdx, %rax
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
-        movq	%rax, 16(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rax, 16(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsi), %rcx
         leaq	64(%rax), %rax
         leaq	96(%rdi), %rdi
@@ -19702,7 +19928,7 @@ _ge_msub_avx2:
         movq	%r15, 8(%rsi)
         movq	%rbx, 16(%rsi)
         movq	%rbp, 24(%rsi)
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         leaq	32(%rax), %rax
         # Multiply
         # A[0] * B[0]
@@ -20036,7 +20262,7 @@ _ge_msub_avx2:
 WC_ASM_ATT_HIDDEN(ge_add_avx2)
 .type	ge_add_avx2,@function
 .align	16
-ge_add_avx2:
+ge_add_avx2: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_add_avx2
@@ -20052,9 +20278,9 @@ _ge_add_avx2:
         pushq	%rbp
         movq	%rdx, %rax
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
-        movq	%rax, 16(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rax, 16(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsi), %rcx
         leaq	96(%rax), %rax
         leaq	96(%rdi), %rdi
@@ -20210,7 +20436,7 @@ _ge_add_avx2:
         movq	%r15, 8(%rsi)
         movq	%rbx, 16(%rsi)
         movq	%rbp, 24(%rsi)
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         # Multiply
         # A[0] * B[0]
         movq	(%rax), %rdx
@@ -20648,7 +20874,7 @@ _ge_add_avx2:
 WC_ASM_ATT_HIDDEN(ge_sub_avx2)
 .type	ge_sub_avx2,@function
 .align	16
-ge_sub_avx2:
+ge_sub_avx2: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_sub_avx2
@@ -20664,9 +20890,9 @@ _ge_sub_avx2:
         pushq	%rbp
         movq	%rdx, %rax
         subq	$24, %rsp
-        movq	%rdi, (%rsp)
-        movq	%rsi, 8(%rsp)
-        movq	%rax, 16(%rsp)
+        movq	%rdi, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%rsi, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%rax, 16(%rsp) WC_ASM_FILC(store ptr)
         leaq	96(%rsi), %rcx
         leaq	96(%rax), %rax
         leaq	96(%rdi), %rdi
@@ -20822,7 +21048,7 @@ _ge_sub_avx2:
         movq	%r15, 8(%rsi)
         movq	%rbx, 16(%rsi)
         movq	%rbp, 24(%rsi)
-        movq	16(%rsp), %rax
+        movq	16(%rsp), %rax WC_ASM_FILC(load ptr)
         leaq	32(%rax), %rax
         # Multiply
         # A[0] * B[0]
@@ -21262,7 +21488,7 @@ _ge_sub_avx2:
 WC_ASM_ATT_HIDDEN(fe_sq2_avx2)
 .type	fe_sq2_avx2,@function
 .align	16
-fe_sq2_avx2:
+fe_sq2_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sq2_avx2
@@ -21383,7 +21609,7 @@ _fe_sq2_avx2:
 WC_ASM_ATT_HIDDEN(sc_reduce_avx2)
 .type	sc_reduce_avx2,@function
 .align	16
-sc_reduce_avx2:
+sc_reduce_avx2: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sc_reduce_avx2
@@ -21562,7 +21788,7 @@ _sc_reduce_avx2:
 WC_ASM_ATT_HIDDEN(sc_muladd_avx2)
 .type	sc_muladd_avx2,@function
 .align	16
-sc_muladd_avx2:
+sc_muladd_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sc_muladd_avx2
@@ -21934,7 +22160,7 @@ L_fe_invert_nct_avx2_mask26:
 WC_ASM_ATT_HIDDEN(fe_invert_nct_avx2)
 .type	fe_invert_nct_avx2,@function
 .align	16
-fe_invert_nct_avx2:
+fe_invert_nct_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_invert_nct_avx2
@@ -22254,7 +22480,7 @@ L_x25519_ifma_consts:
 WC_ASM_ATT_HIDDEN(curve25519_base_avx512_ifma)
 .type	curve25519_base_avx512_ifma,@function
 .align	16
-curve25519_base_avx512_ifma:
+curve25519_base_avx512_ifma: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_base_avx512_ifma
@@ -22266,49 +22492,49 @@ _curve25519_base_avx512_ifma:
         pushq	%r13
         pushq	%r14
         subq	$0x2e0, %rsp
-        movq	%rdi, 712(%rsp)
+        movq	%rdi, 712(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x7ffffffffffff, %r13
         movq	$9, %r10
-        movq	%r10, (%rsp)
-        movq	%r10, 8(%rsp)
-        movq	%r10, 16(%rsp)
-        movq	%r10, 24(%rsp)
+        movq	%r10, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 24(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x01, 480(%rsp)
         movq	$0x00, 488(%rsp)
-        movq	%r10, 496(%rsp)
+        movq	%r10, 496(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x01, 504(%rsp)
         movq	$0x00, %r10
-        movq	%r10, 32(%rsp)
-        movq	%r10, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r10, 56(%rsp)
+        movq	%r10, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 56(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 512(%rsp)
         movq	$0x00, 520(%rsp)
-        movq	%r10, 528(%rsp)
+        movq	%r10, 528(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 536(%rsp)
-        movq	%r10, 64(%rsp)
-        movq	%r10, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r10, 88(%rsp)
+        movq	%r10, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 544(%rsp)
         movq	$0x00, 552(%rsp)
-        movq	%r10, 560(%rsp)
+        movq	%r10, 560(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 568(%rsp)
-        movq	%r10, 96(%rsp)
-        movq	%r10, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r10, 120(%rsp)
+        movq	%r10, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 120(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 576(%rsp)
         movq	$0x00, 584(%rsp)
-        movq	%r10, 592(%rsp)
+        movq	%r10, 592(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 600(%rsp)
-        movq	%r10, 128(%rsp)
-        movq	%r10, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r10, 152(%rsp)
+        movq	%r10, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 152(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 608(%rsp)
         movq	$0x00, 616(%rsp)
-        movq	%r10, 624(%rsp)
+        movq	%r10, 624(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 632(%rsp)
         leaq	L_x25519_ifma_consts(%rip), %r11
         vpbroadcastq	(%r11), %ymm28
@@ -22336,7 +22562,7 @@ _curve25519_base_avx512_ifma:
         movq	$0xfe, %rdx
 L_curve25519_base_avx512_ifma_bits:
         # Conditionally swap (x2, z2) with (x3, z3)
-        movq	%rdx, 704(%rsp)
+        movq	%rdx, 704(%rsp) WC_ASM_FILC(store ptr)
         movq	%rdx, %rcx
         andq	$63, %rcx
         shrq	$6, %rdx
@@ -22750,11 +22976,24 @@ L_curve25519_base_avx512_ifma_bits:
         vpbroadcastq	248(%rsp), %ymm20
         vpbroadcastq	280(%rsp), %ymm21
         vpbroadcastq	312(%rsp), %ymm22
+#ifdef __FILC__
+        vmovdqu64	(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm18{%k4}
+        vmovdqu64	32(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm19{%k4}
+        vmovdqu64	64(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm20{%k4}
+        vmovdqu64	96(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm21{%k4}
+        vmovdqu64	128(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm22{%k4}
+#else
         vmovdqu64	(%rsp), %ymm18{%k4}
         vmovdqu64	32(%rsp), %ymm19{%k4}
         vmovdqu64	64(%rsp), %ymm20{%k4}
         vmovdqu64	96(%rsp), %ymm21{%k4}
         vmovdqu64	128(%rsp), %ymm22{%k4}
+#endif /* __FILC__ */
         # [-, E.H, -, x1.T] = U3 * V3
         # Multiply 4 field elements
         vpxorq	%ymm0, %ymm0, %ymm0
@@ -22895,7 +23134,7 @@ L_curve25519_base_avx512_ifma_bits:
         vmovdqa64	%ymm2, %ymm20{%k2}
         vmovdqa64	%ymm3, %ymm21{%k2}
         vmovdqa64	%ymm4, %ymm22{%k2}
-        movq	704(%rsp), %rdx
+        movq	704(%rsp), %rdx WC_ASM_FILC(load ptr)
         decq	%rdx
         jge	L_curve25519_base_avx512_ifma_bits
         vmovdqu64	%ymm18, 480(%rsp)
@@ -22906,11 +23145,11 @@ L_curve25519_base_avx512_ifma_bits:
         vzeroupper
         # Convert to 4 x 64-bit field elements
         movq	$0x7ffffffffffff, %r13
-        movq	480(%rsp), %rdx
-        movq	512(%rsp), %rax
-        movq	544(%rsp), %r8
-        movq	576(%rsp), %r9
-        movq	608(%rsp), %r10
+        movq	480(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	512(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	544(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	576(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	608(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rdx, %r11
         shrq	$51, %r11
         andq	%r13, %rdx
@@ -22938,30 +23177,30 @@ L_curve25519_base_avx512_ifma_bits:
         shrq	$13, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 640(%rsp)
+        movq	%rdx, 640(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %r11
         shlq	$38, %r11
         movq	%r8, %rdx
         shrq	$26, %rdx
         addq	%r11, %r12
         adcq	$0x00, %rdx
-        movq	%r12, 648(%rsp)
+        movq	%r12, 648(%rsp) WC_ASM_FILC(store ptr)
         movq	%r9, %r11
         shlq	$25, %r11
         movq	%r9, %r12
         shrq	$39, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 656(%rsp)
+        movq	%rdx, 656(%rsp) WC_ASM_FILC(store ptr)
         movq	%r10, %r11
         shlq	$12, %r11
         addq	%r11, %r12
-        movq	%r12, 664(%rsp)
-        movq	488(%rsp), %rdx
-        movq	520(%rsp), %rax
-        movq	552(%rsp), %r8
-        movq	584(%rsp), %r9
-        movq	616(%rsp), %r10
+        movq	%r12, 664(%rsp) WC_ASM_FILC(store ptr)
+        movq	488(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	520(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	552(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	584(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	616(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rdx, %r11
         shrq	$51, %r11
         andq	%r13, %rdx
@@ -22989,30 +23228,30 @@ L_curve25519_base_avx512_ifma_bits:
         shrq	$13, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 672(%rsp)
+        movq	%rdx, 672(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %r11
         shlq	$38, %r11
         movq	%r8, %rdx
         shrq	$26, %rdx
         addq	%r11, %r12
         adcq	$0x00, %rdx
-        movq	%r12, 680(%rsp)
+        movq	%r12, 680(%rsp) WC_ASM_FILC(store ptr)
         movq	%r9, %r11
         shlq	$25, %r11
         movq	%r9, %r12
         shrq	$39, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 688(%rsp)
+        movq	%rdx, 688(%rsp) WC_ASM_FILC(store ptr)
         movq	%r10, %r11
         shlq	$12, %r11
         addq	%r11, %r12
-        movq	%r12, 696(%rsp)
+        movq	%r12, 696(%rsp) WC_ASM_FILC(store ptr)
         # z2 = 1 / z2
         leaq	672(%rsp), %rdi
         leaq	672(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_invert_avx2@plt
+        callq	fe_invert_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_invert_avx2
 #endif /* __APPLE__ */
@@ -23021,15 +23260,15 @@ L_curve25519_base_avx512_ifma_bits:
         leaq	640(%rsp), %rsi
         leaq	672(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         # Store fully reduced result
-        movq	712(%rsp), %rdi
+        movq	712(%rsp), %rdi WC_ASM_FILC(load ptr)
         leaq	640(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_tobytes@plt
+        callq	fe_tobytes@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_tobytes
 #endif /* __APPLE__ */
@@ -23049,7 +23288,7 @@ L_curve25519_base_avx512_ifma_bits:
 WC_ASM_ATT_HIDDEN(curve25519_avx512_ifma)
 .type	curve25519_avx512_ifma,@function
 .align	16
-curve25519_avx512_ifma:
+curve25519_avx512_ifma: WC_ASM_FILC(int(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_avx512_ifma
@@ -23063,7 +23302,7 @@ _curve25519_avx512_ifma:
         pushq	%r15
         movq	%rdx, %r15
         subq	$0x2e8, %rsp
-        movq	%rdi, 712(%rsp)
+        movq	%rdi, 712(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x7ffffffffffff, %r13
         movq	(%r15), %rdx
         movq	8(%r15), %rax
@@ -23077,55 +23316,55 @@ _curve25519_avx512_ifma:
         movq	%rdx, %r12
         andq	%r13, %r12
         addq	%r10, %r12
-        movq	%r12, (%rsp)
-        movq	%r12, 8(%rsp)
-        movq	%r12, 16(%rsp)
-        movq	%r12, 24(%rsp)
+        movq	%r12, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 24(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x01, 480(%rsp)
         movq	$0x00, 488(%rsp)
-        movq	%r12, 496(%rsp)
+        movq	%r12, 496(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x01, 504(%rsp)
         shrdq	$51, %rax, %rdx
         movq	%rdx, %r10
         andq	%r13, %r10
-        movq	%r10, 32(%rsp)
-        movq	%r10, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r10, 56(%rsp)
+        movq	%r10, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 56(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 512(%rsp)
         movq	$0x00, 520(%rsp)
-        movq	%r10, 528(%rsp)
+        movq	%r10, 528(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 536(%rsp)
         shrdq	$38, %r8, %rax
         movq	%rax, %r10
         andq	%r13, %r10
-        movq	%r10, 64(%rsp)
-        movq	%r10, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r10, 88(%rsp)
+        movq	%r10, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 544(%rsp)
         movq	$0x00, 552(%rsp)
-        movq	%r10, 560(%rsp)
+        movq	%r10, 560(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 568(%rsp)
         shrdq	$25, %r9, %r8
         movq	%r8, %r10
         andq	%r13, %r10
-        movq	%r10, 96(%rsp)
-        movq	%r10, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r10, 120(%rsp)
+        movq	%r10, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 120(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 576(%rsp)
         movq	$0x00, 584(%rsp)
-        movq	%r10, 592(%rsp)
+        movq	%r10, 592(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 600(%rsp)
         shrq	$12, %r9
-        movq	%r9, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r9, 144(%rsp)
-        movq	%r9, 152(%rsp)
+        movq	%r9, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 152(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 608(%rsp)
         movq	$0x00, 616(%rsp)
-        movq	%r9, 624(%rsp)
+        movq	%r9, 624(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 632(%rsp)
         leaq	L_x25519_ifma_consts(%rip), %r11
         vpbroadcastq	(%r11), %ymm28
@@ -23153,7 +23392,7 @@ _curve25519_avx512_ifma:
         movq	$0xfe, %rdx
 L_curve25519_avx512_ifma_bits:
         # Conditionally swap (x2, z2) with (x3, z3)
-        movq	%rdx, 704(%rsp)
+        movq	%rdx, 704(%rsp) WC_ASM_FILC(store ptr)
         movq	%rdx, %rcx
         andq	$63, %rcx
         shrq	$6, %rdx
@@ -23567,11 +23806,24 @@ L_curve25519_avx512_ifma_bits:
         vpbroadcastq	248(%rsp), %ymm20
         vpbroadcastq	280(%rsp), %ymm21
         vpbroadcastq	312(%rsp), %ymm22
+#ifdef __FILC__
+        vmovdqu64	(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm18{%k4}
+        vmovdqu64	32(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm19{%k4}
+        vmovdqu64	64(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm20{%k4}
+        vmovdqu64	96(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm21{%k4}
+        vmovdqu64	128(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm22{%k4}
+#else
         vmovdqu64	(%rsp), %ymm18{%k4}
         vmovdqu64	32(%rsp), %ymm19{%k4}
         vmovdqu64	64(%rsp), %ymm20{%k4}
         vmovdqu64	96(%rsp), %ymm21{%k4}
         vmovdqu64	128(%rsp), %ymm22{%k4}
+#endif /* __FILC__ */
         # [-, E.H, -, x1.T] = U3 * V3
         # Multiply 4 field elements
         vpxorq	%ymm0, %ymm0, %ymm0
@@ -23712,7 +23964,7 @@ L_curve25519_avx512_ifma_bits:
         vmovdqa64	%ymm2, %ymm20{%k2}
         vmovdqa64	%ymm3, %ymm21{%k2}
         vmovdqa64	%ymm4, %ymm22{%k2}
-        movq	704(%rsp), %rdx
+        movq	704(%rsp), %rdx WC_ASM_FILC(load ptr)
         decq	%rdx
         jge	L_curve25519_avx512_ifma_bits
         vmovdqu64	%ymm18, 480(%rsp)
@@ -23723,11 +23975,11 @@ L_curve25519_avx512_ifma_bits:
         vzeroupper
         # Convert to 4 x 64-bit field elements
         movq	$0x7ffffffffffff, %r13
-        movq	480(%rsp), %rdx
-        movq	512(%rsp), %rax
-        movq	544(%rsp), %r8
-        movq	576(%rsp), %r9
-        movq	608(%rsp), %r10
+        movq	480(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	512(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	544(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	576(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	608(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rdx, %r11
         shrq	$51, %r11
         andq	%r13, %rdx
@@ -23755,30 +24007,30 @@ L_curve25519_avx512_ifma_bits:
         shrq	$13, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 640(%rsp)
+        movq	%rdx, 640(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %r11
         shlq	$38, %r11
         movq	%r8, %rdx
         shrq	$26, %rdx
         addq	%r11, %r12
         adcq	$0x00, %rdx
-        movq	%r12, 648(%rsp)
+        movq	%r12, 648(%rsp) WC_ASM_FILC(store ptr)
         movq	%r9, %r11
         shlq	$25, %r11
         movq	%r9, %r12
         shrq	$39, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 656(%rsp)
+        movq	%rdx, 656(%rsp) WC_ASM_FILC(store ptr)
         movq	%r10, %r11
         shlq	$12, %r11
         addq	%r11, %r12
-        movq	%r12, 664(%rsp)
-        movq	488(%rsp), %rdx
-        movq	520(%rsp), %rax
-        movq	552(%rsp), %r8
-        movq	584(%rsp), %r9
-        movq	616(%rsp), %r10
+        movq	%r12, 664(%rsp) WC_ASM_FILC(store ptr)
+        movq	488(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	520(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	552(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	584(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	616(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rdx, %r11
         shrq	$51, %r11
         andq	%r13, %rdx
@@ -23806,30 +24058,30 @@ L_curve25519_avx512_ifma_bits:
         shrq	$13, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 672(%rsp)
+        movq	%rdx, 672(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %r11
         shlq	$38, %r11
         movq	%r8, %rdx
         shrq	$26, %rdx
         addq	%r11, %r12
         adcq	$0x00, %rdx
-        movq	%r12, 680(%rsp)
+        movq	%r12, 680(%rsp) WC_ASM_FILC(store ptr)
         movq	%r9, %r11
         shlq	$25, %r11
         movq	%r9, %r12
         shrq	$39, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 688(%rsp)
+        movq	%rdx, 688(%rsp) WC_ASM_FILC(store ptr)
         movq	%r10, %r11
         shlq	$12, %r11
         addq	%r11, %r12
-        movq	%r12, 696(%rsp)
+        movq	%r12, 696(%rsp) WC_ASM_FILC(store ptr)
         # z2 = 1 / z2
         leaq	672(%rsp), %rdi
         leaq	672(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_invert_avx2@plt
+        callq	fe_invert_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_invert_avx2
 #endif /* __APPLE__ */
@@ -23838,15 +24090,15 @@ L_curve25519_avx512_ifma_bits:
         leaq	640(%rsp), %rsi
         leaq	672(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         # Store fully reduced result
-        movq	712(%rsp), %rdi
+        movq	712(%rsp), %rdi WC_ASM_FILC(load ptr)
         leaq	640(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_tobytes@plt
+        callq	fe_tobytes@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_tobytes
 #endif /* __APPLE__ */
@@ -23867,7 +24119,7 @@ L_curve25519_avx512_ifma_bits:
 WC_ASM_ATT_HIDDEN(curve25519_base_avx512_ifma_dq)
 .type	curve25519_base_avx512_ifma_dq,@function
 .align	16
-curve25519_base_avx512_ifma_dq:
+curve25519_base_avx512_ifma_dq: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_base_avx512_ifma_dq
@@ -23879,49 +24131,49 @@ _curve25519_base_avx512_ifma_dq:
         pushq	%r13
         pushq	%r14
         subq	$0x2e0, %rsp
-        movq	%rdi, 712(%rsp)
+        movq	%rdi, 712(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x7ffffffffffff, %r13
         movq	$9, %r10
-        movq	%r10, (%rsp)
-        movq	%r10, 8(%rsp)
-        movq	%r10, 16(%rsp)
-        movq	%r10, 24(%rsp)
+        movq	%r10, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 24(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x01, 480(%rsp)
         movq	$0x00, 488(%rsp)
-        movq	%r10, 496(%rsp)
+        movq	%r10, 496(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x01, 504(%rsp)
         movq	$0x00, %r10
-        movq	%r10, 32(%rsp)
-        movq	%r10, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r10, 56(%rsp)
+        movq	%r10, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 56(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 512(%rsp)
         movq	$0x00, 520(%rsp)
-        movq	%r10, 528(%rsp)
+        movq	%r10, 528(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 536(%rsp)
-        movq	%r10, 64(%rsp)
-        movq	%r10, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r10, 88(%rsp)
+        movq	%r10, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 544(%rsp)
         movq	$0x00, 552(%rsp)
-        movq	%r10, 560(%rsp)
+        movq	%r10, 560(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 568(%rsp)
-        movq	%r10, 96(%rsp)
-        movq	%r10, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r10, 120(%rsp)
+        movq	%r10, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 120(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 576(%rsp)
         movq	$0x00, 584(%rsp)
-        movq	%r10, 592(%rsp)
+        movq	%r10, 592(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 600(%rsp)
-        movq	%r10, 128(%rsp)
-        movq	%r10, 136(%rsp)
-        movq	%r10, 144(%rsp)
-        movq	%r10, 152(%rsp)
+        movq	%r10, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 152(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 608(%rsp)
         movq	$0x00, 616(%rsp)
-        movq	%r10, 624(%rsp)
+        movq	%r10, 624(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 632(%rsp)
         leaq	L_x25519_ifma_consts(%rip), %r11
         vpbroadcastq	(%r11), %ymm28
@@ -23949,7 +24201,7 @@ _curve25519_base_avx512_ifma_dq:
         movq	$0xfe, %rdx
 L_curve25519_base_avx512_ifma_dq_bits:
         # Conditionally swap (x2, z2) with (x3, z3)
-        movq	%rdx, 704(%rsp)
+        movq	%rdx, 704(%rsp) WC_ASM_FILC(store ptr)
         movq	%rdx, %rcx
         andq	$63, %rcx
         shrq	$6, %rdx
@@ -24333,11 +24585,24 @@ L_curve25519_base_avx512_ifma_dq_bits:
         vpbroadcastq	248(%rsp), %ymm20
         vpbroadcastq	280(%rsp), %ymm21
         vpbroadcastq	312(%rsp), %ymm22
+#ifdef __FILC__
+        vmovdqu64	(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm18{%k4}
+        vmovdqu64	32(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm19{%k4}
+        vmovdqu64	64(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm20{%k4}
+        vmovdqu64	96(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm21{%k4}
+        vmovdqu64	128(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm22{%k4}
+#else
         vmovdqu64	(%rsp), %ymm18{%k4}
         vmovdqu64	32(%rsp), %ymm19{%k4}
         vmovdqu64	64(%rsp), %ymm20{%k4}
         vmovdqu64	96(%rsp), %ymm21{%k4}
         vmovdqu64	128(%rsp), %ymm22{%k4}
+#endif /* __FILC__ */
         # [-, E.H, -, x1.T] = U3 * V3
         # Multiply 4 field elements
         vpxorq	%ymm0, %ymm0, %ymm0
@@ -24463,7 +24728,7 @@ L_curve25519_base_avx512_ifma_dq_bits:
         vmovdqa64	%ymm2, %ymm20{%k2}
         vmovdqa64	%ymm3, %ymm21{%k2}
         vmovdqa64	%ymm4, %ymm22{%k2}
-        movq	704(%rsp), %rdx
+        movq	704(%rsp), %rdx WC_ASM_FILC(load ptr)
         decq	%rdx
         jge	L_curve25519_base_avx512_ifma_dq_bits
         vmovdqu64	%ymm18, 480(%rsp)
@@ -24474,11 +24739,11 @@ L_curve25519_base_avx512_ifma_dq_bits:
         vzeroupper
         # Convert to 4 x 64-bit field elements
         movq	$0x7ffffffffffff, %r13
-        movq	480(%rsp), %rdx
-        movq	512(%rsp), %rax
-        movq	544(%rsp), %r8
-        movq	576(%rsp), %r9
-        movq	608(%rsp), %r10
+        movq	480(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	512(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	544(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	576(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	608(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rdx, %r11
         shrq	$51, %r11
         andq	%r13, %rdx
@@ -24506,30 +24771,30 @@ L_curve25519_base_avx512_ifma_dq_bits:
         shrq	$13, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 640(%rsp)
+        movq	%rdx, 640(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %r11
         shlq	$38, %r11
         movq	%r8, %rdx
         shrq	$26, %rdx
         addq	%r11, %r12
         adcq	$0x00, %rdx
-        movq	%r12, 648(%rsp)
+        movq	%r12, 648(%rsp) WC_ASM_FILC(store ptr)
         movq	%r9, %r11
         shlq	$25, %r11
         movq	%r9, %r12
         shrq	$39, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 656(%rsp)
+        movq	%rdx, 656(%rsp) WC_ASM_FILC(store ptr)
         movq	%r10, %r11
         shlq	$12, %r11
         addq	%r11, %r12
-        movq	%r12, 664(%rsp)
-        movq	488(%rsp), %rdx
-        movq	520(%rsp), %rax
-        movq	552(%rsp), %r8
-        movq	584(%rsp), %r9
-        movq	616(%rsp), %r10
+        movq	%r12, 664(%rsp) WC_ASM_FILC(store ptr)
+        movq	488(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	520(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	552(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	584(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	616(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rdx, %r11
         shrq	$51, %r11
         andq	%r13, %rdx
@@ -24557,30 +24822,30 @@ L_curve25519_base_avx512_ifma_dq_bits:
         shrq	$13, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 672(%rsp)
+        movq	%rdx, 672(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %r11
         shlq	$38, %r11
         movq	%r8, %rdx
         shrq	$26, %rdx
         addq	%r11, %r12
         adcq	$0x00, %rdx
-        movq	%r12, 680(%rsp)
+        movq	%r12, 680(%rsp) WC_ASM_FILC(store ptr)
         movq	%r9, %r11
         shlq	$25, %r11
         movq	%r9, %r12
         shrq	$39, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 688(%rsp)
+        movq	%rdx, 688(%rsp) WC_ASM_FILC(store ptr)
         movq	%r10, %r11
         shlq	$12, %r11
         addq	%r11, %r12
-        movq	%r12, 696(%rsp)
+        movq	%r12, 696(%rsp) WC_ASM_FILC(store ptr)
         # z2 = 1 / z2
         leaq	672(%rsp), %rdi
         leaq	672(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_invert_avx2@plt
+        callq	fe_invert_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_invert_avx2
 #endif /* __APPLE__ */
@@ -24589,15 +24854,15 @@ L_curve25519_base_avx512_ifma_dq_bits:
         leaq	640(%rsp), %rsi
         leaq	672(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         # Store fully reduced result
-        movq	712(%rsp), %rdi
+        movq	712(%rsp), %rdi WC_ASM_FILC(load ptr)
         leaq	640(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_tobytes@plt
+        callq	fe_tobytes@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_tobytes
 #endif /* __APPLE__ */
@@ -24617,7 +24882,7 @@ L_curve25519_base_avx512_ifma_dq_bits:
 WC_ASM_ATT_HIDDEN(curve25519_avx512_ifma_dq)
 .type	curve25519_avx512_ifma_dq,@function
 .align	16
-curve25519_avx512_ifma_dq:
+curve25519_avx512_ifma_dq: WC_ASM_FILC(int(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_avx512_ifma_dq
@@ -24631,7 +24896,7 @@ _curve25519_avx512_ifma_dq:
         pushq	%r15
         movq	%rdx, %r15
         subq	$0x2e8, %rsp
-        movq	%rdi, 712(%rsp)
+        movq	%rdi, 712(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x7ffffffffffff, %r13
         movq	(%r15), %rdx
         movq	8(%r15), %rax
@@ -24645,55 +24910,55 @@ _curve25519_avx512_ifma_dq:
         movq	%rdx, %r12
         andq	%r13, %r12
         addq	%r10, %r12
-        movq	%r12, (%rsp)
-        movq	%r12, 8(%rsp)
-        movq	%r12, 16(%rsp)
-        movq	%r12, 24(%rsp)
+        movq	%r12, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 16(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 24(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x01, 480(%rsp)
         movq	$0x00, 488(%rsp)
-        movq	%r12, 496(%rsp)
+        movq	%r12, 496(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x01, 504(%rsp)
         shrdq	$51, %rax, %rdx
         movq	%rdx, %r10
         andq	%r13, %r10
-        movq	%r10, 32(%rsp)
-        movq	%r10, 40(%rsp)
-        movq	%r10, 48(%rsp)
-        movq	%r10, 56(%rsp)
+        movq	%r10, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 40(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 56(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 512(%rsp)
         movq	$0x00, 520(%rsp)
-        movq	%r10, 528(%rsp)
+        movq	%r10, 528(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 536(%rsp)
         shrdq	$38, %r8, %rax
         movq	%rax, %r10
         andq	%r13, %r10
-        movq	%r10, 64(%rsp)
-        movq	%r10, 72(%rsp)
-        movq	%r10, 80(%rsp)
-        movq	%r10, 88(%rsp)
+        movq	%r10, 64(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 88(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 544(%rsp)
         movq	$0x00, 552(%rsp)
-        movq	%r10, 560(%rsp)
+        movq	%r10, 560(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 568(%rsp)
         shrdq	$25, %r9, %r8
         movq	%r8, %r10
         andq	%r13, %r10
-        movq	%r10, 96(%rsp)
-        movq	%r10, 104(%rsp)
-        movq	%r10, 112(%rsp)
-        movq	%r10, 120(%rsp)
+        movq	%r10, 96(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 104(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 112(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r10, 120(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 576(%rsp)
         movq	$0x00, 584(%rsp)
-        movq	%r10, 592(%rsp)
+        movq	%r10, 592(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 600(%rsp)
         shrq	$12, %r9
-        movq	%r9, 128(%rsp)
-        movq	%r9, 136(%rsp)
-        movq	%r9, 144(%rsp)
-        movq	%r9, 152(%rsp)
+        movq	%r9, 128(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 136(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 144(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 152(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 608(%rsp)
         movq	$0x00, 616(%rsp)
-        movq	%r9, 624(%rsp)
+        movq	%r9, 624(%rsp) WC_ASM_FILC(store ptr)
         movq	$0x00, 632(%rsp)
         leaq	L_x25519_ifma_consts(%rip), %r11
         vpbroadcastq	(%r11), %ymm28
@@ -24721,7 +24986,7 @@ _curve25519_avx512_ifma_dq:
         movq	$0xfe, %rdx
 L_curve25519_avx512_ifma_dq_bits:
         # Conditionally swap (x2, z2) with (x3, z3)
-        movq	%rdx, 704(%rsp)
+        movq	%rdx, 704(%rsp) WC_ASM_FILC(store ptr)
         movq	%rdx, %rcx
         andq	$63, %rcx
         shrq	$6, %rdx
@@ -25105,11 +25370,24 @@ L_curve25519_avx512_ifma_dq_bits:
         vpbroadcastq	248(%rsp), %ymm20
         vpbroadcastq	280(%rsp), %ymm21
         vpbroadcastq	312(%rsp), %ymm22
+#ifdef __FILC__
+        vmovdqu64	(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm18{%k4}
+        vmovdqu64	32(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm19{%k4}
+        vmovdqu64	64(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm20{%k4}
+        vmovdqu64	96(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm21{%k4}
+        vmovdqu64	128(%rsp), %ymm0
+        vmovdqa64	%ymm0, %ymm22{%k4}
+#else
         vmovdqu64	(%rsp), %ymm18{%k4}
         vmovdqu64	32(%rsp), %ymm19{%k4}
         vmovdqu64	64(%rsp), %ymm20{%k4}
         vmovdqu64	96(%rsp), %ymm21{%k4}
         vmovdqu64	128(%rsp), %ymm22{%k4}
+#endif /* __FILC__ */
         # [-, E.H, -, x1.T] = U3 * V3
         # Multiply 4 field elements
         vpxorq	%ymm0, %ymm0, %ymm0
@@ -25235,7 +25513,7 @@ L_curve25519_avx512_ifma_dq_bits:
         vmovdqa64	%ymm2, %ymm20{%k2}
         vmovdqa64	%ymm3, %ymm21{%k2}
         vmovdqa64	%ymm4, %ymm22{%k2}
-        movq	704(%rsp), %rdx
+        movq	704(%rsp), %rdx WC_ASM_FILC(load ptr)
         decq	%rdx
         jge	L_curve25519_avx512_ifma_dq_bits
         vmovdqu64	%ymm18, 480(%rsp)
@@ -25246,11 +25524,11 @@ L_curve25519_avx512_ifma_dq_bits:
         vzeroupper
         # Convert to 4 x 64-bit field elements
         movq	$0x7ffffffffffff, %r13
-        movq	480(%rsp), %rdx
-        movq	512(%rsp), %rax
-        movq	544(%rsp), %r8
-        movq	576(%rsp), %r9
-        movq	608(%rsp), %r10
+        movq	480(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	512(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	544(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	576(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	608(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rdx, %r11
         shrq	$51, %r11
         andq	%r13, %rdx
@@ -25278,30 +25556,30 @@ L_curve25519_avx512_ifma_dq_bits:
         shrq	$13, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 640(%rsp)
+        movq	%rdx, 640(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %r11
         shlq	$38, %r11
         movq	%r8, %rdx
         shrq	$26, %rdx
         addq	%r11, %r12
         adcq	$0x00, %rdx
-        movq	%r12, 648(%rsp)
+        movq	%r12, 648(%rsp) WC_ASM_FILC(store ptr)
         movq	%r9, %r11
         shlq	$25, %r11
         movq	%r9, %r12
         shrq	$39, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 656(%rsp)
+        movq	%rdx, 656(%rsp) WC_ASM_FILC(store ptr)
         movq	%r10, %r11
         shlq	$12, %r11
         addq	%r11, %r12
-        movq	%r12, 664(%rsp)
-        movq	488(%rsp), %rdx
-        movq	520(%rsp), %rax
-        movq	552(%rsp), %r8
-        movq	584(%rsp), %r9
-        movq	616(%rsp), %r10
+        movq	%r12, 664(%rsp) WC_ASM_FILC(store ptr)
+        movq	488(%rsp), %rdx WC_ASM_FILC(load ptr)
+        movq	520(%rsp), %rax WC_ASM_FILC(load ptr)
+        movq	552(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	584(%rsp), %r9 WC_ASM_FILC(load ptr)
+        movq	616(%rsp), %r10 WC_ASM_FILC(load ptr)
         movq	%rdx, %r11
         shrq	$51, %r11
         andq	%r13, %rdx
@@ -25329,30 +25607,30 @@ L_curve25519_avx512_ifma_dq_bits:
         shrq	$13, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 672(%rsp)
+        movq	%rdx, 672(%rsp) WC_ASM_FILC(store ptr)
         movq	%r8, %r11
         shlq	$38, %r11
         movq	%r8, %rdx
         shrq	$26, %rdx
         addq	%r11, %r12
         adcq	$0x00, %rdx
-        movq	%r12, 680(%rsp)
+        movq	%r12, 680(%rsp) WC_ASM_FILC(store ptr)
         movq	%r9, %r11
         shlq	$25, %r11
         movq	%r9, %r12
         shrq	$39, %r12
         addq	%r11, %rdx
         adcq	$0x00, %r12
-        movq	%rdx, 688(%rsp)
+        movq	%rdx, 688(%rsp) WC_ASM_FILC(store ptr)
         movq	%r10, %r11
         shlq	$12, %r11
         addq	%r11, %r12
-        movq	%r12, 696(%rsp)
+        movq	%r12, 696(%rsp) WC_ASM_FILC(store ptr)
         # z2 = 1 / z2
         leaq	672(%rsp), %rdi
         leaq	672(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_invert_avx2@plt
+        callq	fe_invert_avx2@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_invert_avx2
 #endif /* __APPLE__ */
@@ -25361,15 +25639,15 @@ L_curve25519_avx512_ifma_dq_bits:
         leaq	640(%rsp), %rsi
         leaq	672(%rsp), %rdx
 #ifndef __APPLE__
-        callq	fe_mul_avx2@plt
+        callq	fe_mul_avx2@plt WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
         callq	_fe_mul_avx2
 #endif /* __APPLE__ */
         # Store fully reduced result
-        movq	712(%rsp), %rdi
+        movq	712(%rsp), %rdi WC_ASM_FILC(load ptr)
         leaq	640(%rsp), %rsi
 #ifndef __APPLE__
-        callq	fe_tobytes@plt
+        callq	fe_tobytes@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_fe_tobytes
 #endif /* __APPLE__ */
@@ -25413,7 +25691,7 @@ L_ge_ifma_consts:
 WC_ASM_ATT_HIDDEN(ge_double_scalarmult_vartime_avx512_ifma)
 .type	ge_double_scalarmult_vartime_avx512_ifma,@function
 .align	16
-ge_double_scalarmult_vartime_avx512_ifma:
+ge_double_scalarmult_vartime_avx512_ifma: WC_ASM_FILC(int(ptr, ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_double_scalarmult_vartime_avx512_ifma
@@ -28406,7 +28684,7 @@ L_ge_dsm_avx512_ifma_skip_b:
 WC_ASM_ATT_HIDDEN(ge_double_scalarmult_vartime_avx512_ifma_dq)
 .type	ge_double_scalarmult_vartime_avx512_ifma_dq,@function
 .align	16
-ge_double_scalarmult_vartime_avx512_ifma_dq:
+ge_double_scalarmult_vartime_avx512_ifma_dq: WC_ASM_FILC(int(ptr, ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_double_scalarmult_vartime_avx512_ifma_dq

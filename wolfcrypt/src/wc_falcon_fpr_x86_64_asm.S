@@ -65,7 +65,7 @@
 WC_ASM_ATT_HIDDEN(fpr_add)
 .type	fpr_add,@function
 .align	16
-fpr_add:
+fpr_add: WC_ASM_FILC(int(int, int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_add
@@ -88,7 +88,7 @@ _fpr_add:
 WC_ASM_ATT_HIDDEN(fpr_sub)
 .type	fpr_sub,@function
 .align	16
-fpr_sub:
+fpr_sub: WC_ASM_FILC(int(int, int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_sub
@@ -111,7 +111,7 @@ _fpr_sub:
 WC_ASM_ATT_HIDDEN(fpr_neg)
 .type	fpr_neg,@function
 .align	16
-fpr_neg:
+fpr_neg: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_neg
@@ -135,7 +135,7 @@ _fpr_neg:
 WC_ASM_ATT_HIDDEN(fpr_half)
 .type	fpr_half,@function
 .align	16
-fpr_half:
+fpr_half: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_half
@@ -159,7 +159,7 @@ _fpr_half:
 WC_ASM_ATT_HIDDEN(fpr_double)
 .type	fpr_double,@function
 .align	16
-fpr_double:
+fpr_double: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_double
@@ -181,7 +181,7 @@ _fpr_double:
 WC_ASM_ATT_HIDDEN(fpr_mul)
 .type	fpr_mul,@function
 .align	16
-fpr_mul:
+fpr_mul: WC_ASM_FILC(int(int, int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_mul
@@ -204,7 +204,7 @@ _fpr_mul:
 WC_ASM_ATT_HIDDEN(fpr_sqr)
 .type	fpr_sqr,@function
 .align	16
-fpr_sqr:
+fpr_sqr: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_sqr
@@ -226,7 +226,7 @@ _fpr_sqr:
 WC_ASM_ATT_HIDDEN(fpr_div)
 .type	fpr_div,@function
 .align	16
-fpr_div:
+fpr_div: WC_ASM_FILC(int(int, int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_div
@@ -249,7 +249,7 @@ _fpr_div:
 WC_ASM_ATT_HIDDEN(fpr_inv)
 .type	fpr_inv,@function
 .align	16
-fpr_inv:
+fpr_inv: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_inv
@@ -273,7 +273,7 @@ _fpr_inv:
 WC_ASM_ATT_HIDDEN(fpr_sqrt)
 .type	fpr_sqrt,@function
 .align	16
-fpr_sqrt:
+fpr_sqrt: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_sqrt
@@ -295,7 +295,7 @@ _fpr_sqrt:
 WC_ASM_ATT_HIDDEN(fpr_of)
 .type	fpr_of,@function
 .align	16
-fpr_of:
+fpr_of: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_of
@@ -316,7 +316,7 @@ _fpr_of:
 WC_ASM_ATT_HIDDEN(fpr_rint)
 .type	fpr_rint,@function
 .align	16
-fpr_rint:
+fpr_rint: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_rint
@@ -337,7 +337,7 @@ _fpr_rint:
 WC_ASM_ATT_HIDDEN(fpr_floor)
 .type	fpr_floor,@function
 .align	16
-fpr_floor:
+fpr_floor: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_floor
@@ -364,7 +364,7 @@ _fpr_floor:
 WC_ASM_ATT_HIDDEN(fpr_trunc)
 .type	fpr_trunc,@function
 .align	16
-fpr_trunc:
+fpr_trunc: WC_ASM_FILC(int(int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_trunc
@@ -385,7 +385,7 @@ _fpr_trunc:
 WC_ASM_ATT_HIDDEN(fpr_lt)
 .type	fpr_lt,@function
 .align	16
-fpr_lt:
+fpr_lt: WC_ASM_FILC(int(int, int))
 #else
 .section	__TEXT,__text
 .globl	_fpr_lt

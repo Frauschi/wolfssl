@@ -55,7 +55,7 @@
 WC_ASM_ATT_HIDDEN(frodokem_sa_accum_avx2)
 .type	frodokem_sa_accum_avx2,@function
 .align	16
-frodokem_sa_accum_avx2:
+frodokem_sa_accum_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_sa_accum_avx2
@@ -116,7 +116,7 @@ L_frodokem_sa_accum_avx2_k:
 WC_ASM_ATT_HIDDEN(frodokem_as_accum_avx2)
 .type	frodokem_as_accum_avx2,@function
 .align	16
-frodokem_as_accum_avx2:
+frodokem_as_accum_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_as_accum_avx2
@@ -233,7 +233,7 @@ L_frodokem_as_accum_avx2_j:
 WC_ASM_ATT_HIDDEN(frodokem_mul_bs_avx2)
 .type	frodokem_mul_bs_avx2,@function
 .align	16
-frodokem_mul_bs_avx2:
+frodokem_mul_bs_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_mul_bs_avx2
@@ -346,7 +346,7 @@ L_frodokem_mul_bs_avx2_j:
 WC_ASM_ATT_HIDDEN(frodokem_mul_add_sb_plus_e_avx2)
 .type	frodokem_mul_add_sb_plus_e_avx2,@function
 .align	16
-frodokem_mul_add_sb_plus_e_avx2:
+frodokem_mul_add_sb_plus_e_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_mul_add_sb_plus_e_avx2
@@ -434,7 +434,7 @@ L_frodokem_mul_add_sb_plus_e_avx2_j:
 WC_ASM_ATT_HIDDEN(frodokem_add_avx2)
 .type	frodokem_add_avx2,@function
 .align	16
-frodokem_add_avx2:
+frodokem_add_avx2: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_add_avx2
@@ -472,7 +472,7 @@ _frodokem_add_avx2:
 WC_ASM_ATT_HIDDEN(frodokem_a_rows_reduce_avx2)
 .type	frodokem_a_rows_reduce_avx2,@function
 .align	16
-frodokem_a_rows_reduce_avx2:
+frodokem_a_rows_reduce_avx2: WC_ASM_FILC(void(ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_a_rows_reduce_avx2
@@ -515,7 +515,7 @@ L_frodokem_a_rows_reduce_avx2_done:
 WC_ASM_ATT_HIDDEN(frodokem_sample_avx2)
 .type	frodokem_sample_avx2,@function
 .align	16
-frodokem_sample_avx2:
+frodokem_sample_avx2: WC_ASM_FILC(void(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_sample_avx2
@@ -564,7 +564,7 @@ L_frodokem_sample_avx2_cdf:
 WC_ASM_ATT_HIDDEN(frodokem_gen_a_rows_aes_avx2)
 .type	frodokem_gen_a_rows_aes_avx2,@function
 .align	16
-frodokem_gen_a_rows_aes_avx2:
+frodokem_gen_a_rows_aes_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, int, int, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_gen_a_rows_aes_avx2
@@ -722,7 +722,7 @@ L_frodokem_gen_a_rows_aes_avx2_next:
 WC_ASM_ATT_HIDDEN(frodokem_gen_a_rows_aes_aesni)
 .type	frodokem_gen_a_rows_aes_aesni,@function
 .align	16
-frodokem_gen_a_rows_aes_aesni:
+frodokem_gen_a_rows_aes_aesni: WC_ASM_FILC(void(ptr, ptr, ptr, int, int, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_gen_a_rows_aes_aesni
@@ -920,7 +920,7 @@ L_frodokem_gen_a_rows_aes_aesni_next:
 WC_ASM_ATT_HIDDEN(frodokem_sa_accum_avx512)
 .type	frodokem_sa_accum_avx512,@function
 .align	16
-frodokem_sa_accum_avx512:
+frodokem_sa_accum_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_sa_accum_avx512
@@ -1032,7 +1032,7 @@ L_frodokem_sa_accum_avx512_tail:
 WC_ASM_ATT_HIDDEN(frodokem_as_accum_avx512)
 .type	frodokem_as_accum_avx512,@function
 .align	16
-frodokem_as_accum_avx512:
+frodokem_as_accum_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_as_accum_avx512
@@ -1195,7 +1195,7 @@ L_frodokem_as_accum_avx512_tail:
 WC_ASM_ATT_HIDDEN(frodokem_mul_bs_avx512)
 .type	frodokem_mul_bs_avx512,@function
 .align	16
-frodokem_mul_bs_avx512:
+frodokem_mul_bs_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_mul_bs_avx512
@@ -1354,7 +1354,7 @@ L_frodokem_mul_bs_avx512_tail:
 WC_ASM_ATT_HIDDEN(frodokem_mul_add_sb_plus_e_avx512)
 .type	frodokem_mul_add_sb_plus_e_avx512,@function
 .align	16
-frodokem_mul_add_sb_plus_e_avx512:
+frodokem_mul_add_sb_plus_e_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_mul_add_sb_plus_e_avx512
@@ -1434,7 +1434,7 @@ L_frodokem_mul_add_sb_plus_e_avx512_j:
 WC_ASM_ATT_HIDDEN(frodokem_add_avx512)
 .type	frodokem_add_avx512,@function
 .align	16
-frodokem_add_avx512:
+frodokem_add_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_add_avx512
@@ -1464,7 +1464,7 @@ _frodokem_add_avx512:
 WC_ASM_ATT_HIDDEN(frodokem_sample_avx512)
 .type	frodokem_sample_avx512,@function
 .align	16
-frodokem_sample_avx512:
+frodokem_sample_avx512: WC_ASM_FILC(void(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_sample_avx512
@@ -1513,7 +1513,7 @@ L_frodokem_sample_avx512_cdf:
 WC_ASM_ATT_HIDDEN(frodokem_gen_a_rows_aes_avx512)
 .type	frodokem_gen_a_rows_aes_avx512,@function
 .align	16
-frodokem_gen_a_rows_aes_avx512:
+frodokem_gen_a_rows_aes_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int, int, int, int))
 #else
 .section	__TEXT,__text
 .globl	_frodokem_gen_a_rows_aes_avx512

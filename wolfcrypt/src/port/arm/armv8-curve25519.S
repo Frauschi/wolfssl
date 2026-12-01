@@ -40,7 +40,7 @@
 WC_ASM_ATT_HIDDEN(fe_init)
 .type	fe_init,@function
 .align	2
-fe_init:
+fe_init: WC_ASM_FILC(void())
 #else
 .section	__TEXT,__text
 .globl	_fe_init
@@ -58,7 +58,7 @@ _fe_init:
 WC_ASM_ATT_HIDDEN(fe_frombytes)
 .type	fe_frombytes,@function
 .align	2
-fe_frombytes:
+fe_frombytes: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_frombytes
@@ -81,7 +81,7 @@ _fe_frombytes:
 WC_ASM_ATT_HIDDEN(fe_tobytes)
 .type	fe_tobytes,@function
 .align	2
-fe_tobytes:
+fe_tobytes: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_tobytes
@@ -114,7 +114,7 @@ _fe_tobytes:
 WC_ASM_ATT_HIDDEN(fe_1)
 .type	fe_1,@function
 .align	2
-fe_1:
+fe_1: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_1
@@ -136,7 +136,7 @@ _fe_1:
 WC_ASM_ATT_HIDDEN(fe_0)
 .type	fe_0,@function
 .align	2
-fe_0:
+fe_0: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_0
@@ -157,7 +157,7 @@ _fe_0:
 WC_ASM_ATT_HIDDEN(fe_copy)
 .type	fe_copy,@function
 .align	2
-fe_copy:
+fe_copy: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_copy
@@ -180,7 +180,7 @@ _fe_copy:
 WC_ASM_ATT_HIDDEN(fe_sub)
 .type	fe_sub,@function
 .align	2
-fe_sub:
+fe_sub: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sub
@@ -220,7 +220,7 @@ _fe_sub:
 WC_ASM_ATT_HIDDEN(fe_add)
 .type	fe_add,@function
 .align	2
-fe_add:
+fe_add: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_add
@@ -260,7 +260,7 @@ _fe_add:
 WC_ASM_ATT_HIDDEN(fe_neg)
 .type	fe_neg,@function
 .align	2
-fe_neg:
+fe_neg: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_neg
@@ -290,7 +290,7 @@ _fe_neg:
 WC_ASM_ATT_HIDDEN(fe_isnonzero)
 .type	fe_isnonzero,@function
 .align	2
-fe_isnonzero:
+fe_isnonzero: WC_ASM_FILC(int(ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_isnonzero
@@ -324,7 +324,7 @@ _fe_isnonzero:
 WC_ASM_ATT_HIDDEN(fe_isnegative)
 .type	fe_isnegative,@function
 .align	2
-fe_isnegative:
+fe_isnegative: WC_ASM_FILC(int(ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_isnegative
@@ -351,7 +351,7 @@ _fe_isnegative:
 WC_ASM_ATT_HIDDEN(fe_cmov_table)
 .type	fe_cmov_table,@function
 .align	2
-fe_cmov_table:
+fe_cmov_table: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_fe_cmov_table
@@ -586,7 +586,7 @@ _fe_cmov_table:
 WC_ASM_ATT_HIDDEN(fe_invert_nct)
 .type	fe_invert_nct,@function
 .align	2
-fe_invert_nct:
+fe_invert_nct: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_invert_nct
@@ -835,7 +835,7 @@ L_fe_invert_nct_done:
 WC_ASM_ATT_HIDDEN(fe_mul)
 .type	fe_mul,@function
 .align	2
-fe_mul:
+fe_mul: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_mul
@@ -988,7 +988,7 @@ _fe_mul:
 WC_ASM_ATT_HIDDEN(fe_sq)
 .type	fe_sq,@function
 .align	2
-fe_sq:
+fe_sq: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_sq
@@ -1099,7 +1099,7 @@ _fe_sq:
 WC_ASM_ATT_HIDDEN(fe_invert)
 .type	fe_invert,@function
 .align	2
-fe_invert:
+fe_invert: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_invert
@@ -1118,14 +1118,14 @@ _fe_invert:
 	ldr	x1, [x29, #152]
 #endif /* !NDEBUG */
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
 	add	x0, x29, #48
 	add	x1, x29, #16
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -1134,7 +1134,7 @@ _fe_invert:
 #endif /* !NDEBUG */
 	add	x1, x29, #48
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -1144,7 +1144,7 @@ _fe_invert:
 	ldr	x1, [x29, #152]
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1152,7 +1152,7 @@ _fe_invert:
 	add	x1, x29, #16
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1161,7 +1161,7 @@ _fe_invert:
 	add	x1, x29, #16
 #endif /* !NDEBUG */
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -1169,7 +1169,7 @@ _fe_invert:
 	add	x1, x29, #48
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1269,7 +1269,7 @@ L_fe_invert1:
 	add	x1, x29, #0x50
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1369,7 +1369,7 @@ L_fe_invert2:
 #endif /* !NDEBUG */
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1469,7 +1469,7 @@ L_fe_invert3:
 	add	x1, x29, #0x70
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1567,7 +1567,7 @@ L_fe_invert4:
 	add	x1, x29, #0x50
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1667,7 +1667,7 @@ L_fe_invert5:
 #endif /* !NDEBUG */
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1767,7 +1767,7 @@ L_fe_invert6:
 	add	x1, x29, #0x70
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1865,7 +1865,7 @@ L_fe_invert7:
 	add	x1, x29, #0x50
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1963,7 +1963,7 @@ L_fe_invert8:
 	add	x1, x29, #48
 	add	x2, x29, #16
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -1997,7 +1997,7 @@ L_curve25519_base_x2:
 WC_ASM_ATT_HIDDEN(curve25519_base)
 .type	curve25519_base,@function
 .align	2
-curve25519_base:
+curve25519_base: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519_base
@@ -3527,14 +3527,14 @@ L_curve25519_base_3:
 	add	x0, x29, #48
 	add	x1, x29, #16
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
 	add	x0, x29, #0x50
 	add	x1, x29, #48
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -3543,7 +3543,7 @@ L_curve25519_base_3:
 #endif /* !NDEBUG */
 	add	x1, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -3553,7 +3553,7 @@ L_curve25519_base_3:
 	add	x1, x29, #16
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -3561,7 +3561,7 @@ L_curve25519_base_3:
 	add	x1, x29, #48
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -3570,7 +3570,7 @@ L_curve25519_base_3:
 	add	x1, x29, #48
 #endif /* !NDEBUG */
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -3578,7 +3578,7 @@ L_curve25519_base_3:
 	add	x1, x29, #0x50
 	add	x2, x29, #0x70
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -3678,7 +3678,7 @@ L_curve25519_base_inv_1:
 	add	x1, x29, #0x70
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -3778,7 +3778,7 @@ L_curve25519_base_inv_2:
 #endif /* !NDEBUG */
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -3878,7 +3878,7 @@ L_curve25519_base_inv_3:
 	add	x1, x29, #0x90
 	add	x2, x29, #0x70
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -3976,7 +3976,7 @@ L_curve25519_base_inv_4:
 	add	x1, x29, #0x70
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -4076,7 +4076,7 @@ L_curve25519_base_inv_5:
 #endif /* !NDEBUG */
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -4176,7 +4176,7 @@ L_curve25519_base_inv_6:
 	add	x1, x29, #0x90
 	add	x2, x29, #0x70
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -4274,7 +4274,7 @@ L_curve25519_base_inv_7:
 	add	x1, x29, #0x70
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -4372,7 +4372,7 @@ L_curve25519_base_inv_8:
 	add	x1, x29, #0x50
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -4533,7 +4533,7 @@ L_curve25519_base_inv_8:
 WC_ASM_ATT_HIDDEN(curve25519)
 .type	curve25519,@function
 .align	2
-curve25519:
+curve25519: WC_ASM_FILC(int(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_curve25519
@@ -6150,14 +6150,14 @@ L_curve25519_3:
 	add	x0, x29, #48
 	add	x1, x29, #16
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
 	add	x0, x29, #0x50
 	add	x1, x29, #48
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -6166,7 +6166,7 @@ L_curve25519_3:
 #endif /* !NDEBUG */
 	add	x1, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -6176,7 +6176,7 @@ L_curve25519_3:
 	add	x1, x29, #16
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6184,7 +6184,7 @@ L_curve25519_3:
 	add	x1, x29, #48
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6193,7 +6193,7 @@ L_curve25519_3:
 	add	x1, x29, #48
 #endif /* !NDEBUG */
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -6201,7 +6201,7 @@ L_curve25519_3:
 	add	x1, x29, #0x50
 	add	x2, x29, #0x70
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6301,7 +6301,7 @@ L_curve25519_inv_1:
 	add	x1, x29, #0x70
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6401,7 +6401,7 @@ L_curve25519_inv_2:
 #endif /* !NDEBUG */
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6501,7 +6501,7 @@ L_curve25519_inv_3:
 	add	x1, x29, #0x90
 	add	x2, x29, #0x70
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6599,7 +6599,7 @@ L_curve25519_inv_4:
 	add	x1, x29, #0x70
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6699,7 +6699,7 @@ L_curve25519_inv_5:
 #endif /* !NDEBUG */
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6799,7 +6799,7 @@ L_curve25519_inv_6:
 	add	x1, x29, #0x90
 	add	x2, x29, #0x70
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6897,7 +6897,7 @@ L_curve25519_inv_7:
 	add	x1, x29, #0x70
 	add	x2, x29, #0x50
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -6995,7 +6995,7 @@ L_curve25519_inv_8:
 	add	x1, x29, #0x50
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7155,7 +7155,7 @@ L_curve25519_inv_8:
 WC_ASM_ATT_HIDDEN(fe_pow22523)
 .type	fe_pow22523,@function
 .align	2
-fe_pow22523:
+fe_pow22523: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_fe_pow22523
@@ -7174,14 +7174,14 @@ _fe_pow22523:
 	ldr	x1, [x29, #120]
 #endif /* !NDEBUG */
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
 	add	x0, x29, #48
 	add	x1, x29, #16
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -7190,7 +7190,7 @@ _fe_pow22523:
 #endif /* !NDEBUG */
 	add	x1, x29, #48
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -7200,7 +7200,7 @@ _fe_pow22523:
 	ldr	x1, [x29, #120]
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7208,7 +7208,7 @@ _fe_pow22523:
 	add	x1, x29, #16
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7219,7 +7219,7 @@ _fe_pow22523:
 	add	x1, x29, #16
 #endif /* !NDEBUG */
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -7229,7 +7229,7 @@ _fe_pow22523:
 	add	x1, x29, #48
 	add	x2, x29, #16
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7331,7 +7331,7 @@ L_fe_pow22523_1:
 #endif /* !NDEBUG */
 	add	x2, x29, #16
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7431,7 +7431,7 @@ L_fe_pow22523_2:
 #endif /* !NDEBUG */
 	add	x2, x29, #16
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7531,7 +7531,7 @@ L_fe_pow22523_3:
 	add	x1, x29, #0x50
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7629,7 +7629,7 @@ L_fe_pow22523_4:
 	add	x1, x29, #48
 	add	x2, x29, #16
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7729,7 +7729,7 @@ L_fe_pow22523_5:
 #endif /* !NDEBUG */
 	add	x2, x29, #16
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7829,7 +7829,7 @@ L_fe_pow22523_6:
 	add	x1, x29, #0x50
 	add	x2, x29, #48
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7927,7 +7927,7 @@ L_fe_pow22523_7:
 	add	x1, x29, #48
 	add	x2, x29, #16
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7936,12 +7936,12 @@ L_fe_pow22523_7:
 #endif /* !NDEBUG */
 	add	x1, x29, #16
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
 #ifndef __APPLE__
-	bl	fe_sq
+	bl	fe_sq WC_ASM_FILC(void(ptr, ptr))
 #else
 	bl	_fe_sq
 #endif /* __APPLE__ */
@@ -7951,7 +7951,7 @@ L_fe_pow22523_7:
 #endif /* !NDEBUG */
 	ldr	x2, [x29, #120]
 #ifndef __APPLE__
-	bl	fe_mul
+	bl	fe_mul WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 	bl	_fe_mul
 #endif /* __APPLE__ */
@@ -7967,7 +7967,7 @@ L_fe_pow22523_7:
 WC_ASM_ATT_HIDDEN(ge_p1p1_to_p2)
 .type	ge_p1p1_to_p2,@function
 .align	2
-ge_p1p1_to_p2:
+ge_p1p1_to_p2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p1p1_to_p2
@@ -8352,7 +8352,7 @@ _ge_p1p1_to_p2:
 WC_ASM_ATT_HIDDEN(ge_p1p1_to_p3)
 .type	ge_p1p1_to_p3,@function
 .align	2
-ge_p1p1_to_p3:
+ge_p1p1_to_p3: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p1p1_to_p3
@@ -8857,7 +8857,7 @@ _ge_p1p1_to_p3:
 WC_ASM_ATT_HIDDEN(ge_p2_dbl)
 .type	ge_p2_dbl,@function
 .align	2
-ge_p2_dbl:
+ge_p2_dbl: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_p2_dbl
@@ -9339,7 +9339,7 @@ _ge_p2_dbl:
 WC_ASM_ATT_HIDDEN(ge_madd)
 .type	ge_madd,@function
 .align	2
-ge_madd:
+ge_madd: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_madd
@@ -9856,7 +9856,7 @@ _ge_madd:
 WC_ASM_ATT_HIDDEN(ge_msub)
 .type	ge_msub,@function
 .align	2
-ge_msub:
+ge_msub: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_msub
@@ -10373,7 +10373,7 @@ _ge_msub:
 WC_ASM_ATT_HIDDEN(ge_add)
 .type	ge_add,@function
 .align	2
-ge_add:
+ge_add: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_add
@@ -11016,7 +11016,7 @@ _ge_add:
 WC_ASM_ATT_HIDDEN(ge_sub)
 .type	ge_sub,@function
 .align	2
-ge_sub:
+ge_sub: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_ge_sub
@@ -11675,7 +11675,7 @@ _ge_sub:
 WC_ASM_ATT_HIDDEN(sc_reduce)
 .type	sc_reduce,@function
 .align	2
-sc_reduce:
+sc_reduce: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sc_reduce
@@ -11893,7 +11893,7 @@ _sc_reduce:
 WC_ASM_ATT_HIDDEN(sc_muladd)
 .type	sc_muladd,@function
 .align	2
-sc_muladd:
+sc_muladd: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sc_muladd

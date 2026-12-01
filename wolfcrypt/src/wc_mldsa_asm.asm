@@ -21918,10 +21918,10 @@ wc_mldsa_extract_coeffs_eta2_avx2 PROC
         shl	ebx, 4
         shl	r13d, 4
         shl	r14d, 4
-        vmovdqu	ymm2, YMMWORD PTR [r15+r12]
-        vmovdqu	ymm3, YMMWORD PTR [r15+rbx]
-        vmovdqu	ymm4, YMMWORD PTR [r15+r13]
-        vmovdqu	ymm5, YMMWORD PTR [r15+r14]
+        vmovdqu	xmm2, OWORD PTR [r15+r12]
+        vmovdqu	xmm3, OWORD PTR [r15+rbx]
+        vmovdqu	xmm4, OWORD PTR [r15+r13]
+        vmovdqu	xmm5, OWORD PTR [r15+r14]
         vinserti128	ymm2, ymm2, xmm4, 1
         vinserti128	ymm3, ymm3, xmm5, 1
         vpshufb	ymm0, ymm0, ymm2
@@ -21979,10 +21979,10 @@ wc_mldsa_extract_coeffs_eta2_avx2 PROC
         shl	ebx, 4
         shl	r13d, 4
         shl	r14d, 4
-        vmovdqu	ymm2, YMMWORD PTR [r15+r12]
-        vmovdqu	ymm3, YMMWORD PTR [r15+rbx]
-        vmovdqu	ymm4, YMMWORD PTR [r15+r13]
-        vmovdqu	ymm5, YMMWORD PTR [r15+r14]
+        vmovdqu	xmm2, OWORD PTR [r15+r12]
+        vmovdqu	xmm3, OWORD PTR [r15+rbx]
+        vmovdqu	xmm4, OWORD PTR [r15+r13]
+        vmovdqu	xmm5, OWORD PTR [r15+r14]
         vinserti128	ymm2, ymm2, xmm4, 1
         vinserti128	ymm3, ymm3, xmm5, 1
         vpshufb	ymm0, ymm0, ymm2
@@ -22040,10 +22040,10 @@ wc_mldsa_extract_coeffs_eta2_avx2 PROC
         shl	ebx, 4
         shl	r13d, 4
         shl	r14d, 4
-        vmovdqu	ymm2, YMMWORD PTR [r15+r12]
-        vmovdqu	ymm3, YMMWORD PTR [r15+rbx]
-        vmovdqu	ymm4, YMMWORD PTR [r15+r13]
-        vmovdqu	ymm5, YMMWORD PTR [r15+r14]
+        vmovdqu	xmm2, OWORD PTR [r15+r12]
+        vmovdqu	xmm3, OWORD PTR [r15+rbx]
+        vmovdqu	xmm4, OWORD PTR [r15+r13]
+        vmovdqu	xmm5, OWORD PTR [r15+r14]
         vinserti128	ymm2, ymm2, xmm4, 1
         vinserti128	ymm3, ymm3, xmm5, 1
         vpshufb	ymm0, ymm0, ymm2
@@ -22101,10 +22101,10 @@ wc_mldsa_extract_coeffs_eta2_avx2 PROC
         shl	ebx, 4
         shl	r13d, 4
         shl	r14d, 4
-        vmovdqu	ymm2, YMMWORD PTR [r15+r12]
-        vmovdqu	ymm3, YMMWORD PTR [r15+rbx]
-        vmovdqu	ymm4, YMMWORD PTR [r15+r13]
-        vmovdqu	ymm5, YMMWORD PTR [r15+r14]
+        vmovdqu	xmm2, OWORD PTR [r15+r12]
+        vmovdqu	xmm3, OWORD PTR [r15+rbx]
+        vmovdqu	xmm4, OWORD PTR [r15+r13]
+        vmovdqu	xmm5, OWORD PTR [r15+r14]
         vinserti128	ymm2, ymm2, xmm4, 1
         vinserti128	ymm3, ymm3, xmm5, 1
         vpshufb	ymm0, ymm0, ymm2
@@ -22162,10 +22162,10 @@ wc_mldsa_extract_coeffs_eta2_avx2 PROC
         shl	ebx, 4
         shl	r13d, 4
         shl	r14d, 4
-        vmovdqu	ymm2, YMMWORD PTR [r15+r12]
-        vmovdqu	ymm3, YMMWORD PTR [r15+rbx]
-        vmovdqu	ymm4, YMMWORD PTR [r15+r13]
-        vmovdqu	ymm5, YMMWORD PTR [r15+r14]
+        vmovdqu	xmm2, OWORD PTR [r15+r12]
+        vmovdqu	xmm3, OWORD PTR [r15+rbx]
+        vmovdqu	xmm4, OWORD PTR [r15+r13]
+        vmovdqu	xmm5, OWORD PTR [r15+r14]
         vinserti128	ymm2, ymm2, xmm4, 1
         vinserti128	ymm3, ymm3, xmm5, 1
         vpshufb	ymm0, ymm0, ymm2
@@ -22223,10 +22223,10 @@ wc_mldsa_extract_coeffs_eta2_avx2 PROC
         shl	ebx, 4
         shl	r13d, 4
         shl	r14d, 4
-        vmovdqu	ymm2, YMMWORD PTR [r15+r12]
-        vmovdqu	ymm3, YMMWORD PTR [r15+rbx]
-        vmovdqu	ymm4, YMMWORD PTR [r15+r13]
-        vmovdqu	ymm5, YMMWORD PTR [r15+r14]
+        vmovdqu	xmm2, OWORD PTR [r15+r12]
+        vmovdqu	xmm3, OWORD PTR [r15+rbx]
+        vmovdqu	xmm4, OWORD PTR [r15+r13]
+        vmovdqu	xmm5, OWORD PTR [r15+r14]
         vinserti128	ymm2, ymm2, xmm4, 1
         vinserti128	ymm3, ymm3, xmm5, 1
         vpshufb	ymm0, ymm0, ymm2
@@ -22284,10 +22284,10 @@ wc_mldsa_extract_coeffs_eta2_avx2 PROC
         shl	ebx, 4
         shl	r13d, 4
         shl	r14d, 4
-        vmovdqu	ymm2, YMMWORD PTR [r15+r12]
-        vmovdqu	ymm3, YMMWORD PTR [r15+rbx]
-        vmovdqu	ymm4, YMMWORD PTR [r15+r13]
-        vmovdqu	ymm5, YMMWORD PTR [r15+r14]
+        vmovdqu	xmm2, OWORD PTR [r15+r12]
+        vmovdqu	xmm3, OWORD PTR [r15+rbx]
+        vmovdqu	xmm4, OWORD PTR [r15+r13]
+        vmovdqu	xmm5, OWORD PTR [r15+r14]
         vinserti128	ymm2, ymm2, xmm4, 1
         vinserti128	ymm3, ymm3, xmm5, 1
         vpshufb	ymm0, ymm0, ymm2
@@ -22345,10 +22345,10 @@ wc_mldsa_extract_coeffs_eta2_avx2 PROC
         shl	ebx, 4
         shl	r13d, 4
         shl	r14d, 4
-        vmovdqu	ymm2, YMMWORD PTR [r15+r12]
-        vmovdqu	ymm3, YMMWORD PTR [r15+rbx]
-        vmovdqu	ymm4, YMMWORD PTR [r15+r13]
-        vmovdqu	ymm5, YMMWORD PTR [r15+r14]
+        vmovdqu	xmm2, OWORD PTR [r15+r12]
+        vmovdqu	xmm3, OWORD PTR [r15+rbx]
+        vmovdqu	xmm4, OWORD PTR [r15+r13]
+        vmovdqu	xmm5, OWORD PTR [r15+r14]
         vinserti128	ymm2, ymm2, xmm4, 1
         vinserti128	ymm3, ymm3, xmm5, 1
         vpshufb	ymm0, ymm0, ymm2
@@ -22402,8 +22402,8 @@ L_mldsa_extract_coeffs_eta2_start_one_ymm:
         and	r13d, 255
         shl	r12d, 4
         shl	r13d, 4
-        vmovdqu	ymm2, YMMWORD PTR [r15+r12]
-        vmovdqu	ymm4, YMMWORD PTR [r15+r13]
+        vmovdqu	xmm2, OWORD PTR [r15+r12]
+        vmovdqu	xmm4, OWORD PTR [r15+r13]
         vinserti128	ymm2, ymm2, xmm4, 1
         vpshufb	ymm0, ymm0, ymm2
         popcnt	r12d, r12d

@@ -61,4 +61,12 @@
 
 #include <wolfssl/wolfcrypt/settings.h>
 
+/* Annotations for Fil-C's SaRCAsm assembler (signatures, stack buffers);
+ * other assemblers would reject them. */
+#ifdef __FILC__
+    #define WC_ASM_FILC(a) ;! a
+#else
+    #define WC_ASM_FILC(a) /* null expansion */
+#endif
+
 #endif /* LIBWOLFSSL_SOURCES_ASM_H */

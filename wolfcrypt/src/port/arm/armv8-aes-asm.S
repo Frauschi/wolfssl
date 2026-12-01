@@ -43,7 +43,7 @@
 WC_ASM_ATT_HIDDEN(AES_set_key_AARCH64)
 .type	AES_set_key_AARCH64,@function
 .align	2
-AES_set_key_AARCH64:
+AES_set_key_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_set_key_AARCH64
@@ -596,7 +596,7 @@ L_aes_set_key_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_encrypt_AARCH64)
 .type	AES_encrypt_AARCH64,@function
 .align	2
-AES_encrypt_AARCH64:
+AES_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_encrypt_AARCH64
@@ -658,7 +658,7 @@ L_aes_encrypt_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_decrypt_AARCH64)
 .type	AES_decrypt_AARCH64,@function
 .align	2
-AES_decrypt_AARCH64:
+AES_decrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_decrypt_AARCH64
@@ -720,7 +720,7 @@ L_aes_decrypt_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_encrypt_blocks_AARCH64)
 .type	AES_encrypt_blocks_AARCH64,@function
 .align	2
-AES_encrypt_blocks_AARCH64:
+AES_encrypt_blocks_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_encrypt_blocks_AARCH64
@@ -1932,7 +1932,7 @@ L_aes_encrypt_blocks_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_decrypt_blocks_AARCH64)
 .type	AES_decrypt_blocks_AARCH64,@function
 .align	2
-AES_decrypt_blocks_AARCH64:
+AES_decrypt_blocks_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_decrypt_blocks_AARCH64
@@ -3146,7 +3146,7 @@ L_aes_decrypt_blocks_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt_AARCH64)
 .type	AES_CBC_encrypt_AARCH64,@function
 .align	2
-AES_CBC_encrypt_AARCH64:
+AES_CBC_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt_AARCH64
@@ -3284,7 +3284,7 @@ L_aes_cbc_encrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt_AARCH64)
 .type	AES_CBC_decrypt_AARCH64,@function
 .align	2
-AES_CBC_decrypt_AARCH64:
+AES_CBC_decrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt_AARCH64
@@ -3538,7 +3538,7 @@ L_aes_cbc_decrypt_blocks_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt_AARCH64)
 .type	AES_CTR_encrypt_AARCH64,@function
 .align	2
-AES_CTR_encrypt_AARCH64:
+AES_CTR_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt_AARCH64
@@ -5202,7 +5202,7 @@ L_aes_ctr_encrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_set_key_AARCH64)
 .type	AES_GCM_set_key_AARCH64,@function
 .align	2
-AES_GCM_set_key_AARCH64:
+AES_GCM_set_key_AARCH64: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_set_key_AARCH64
@@ -5262,7 +5262,7 @@ L_aes_gcm_set_key_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_AARCH64)
 .type	AES_GCM_encrypt_AARCH64,@function
 .align	2
-AES_GCM_encrypt_AARCH64:
+AES_GCM_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr, int, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_AARCH64
@@ -5280,12 +5280,12 @@ _AES_GCM_encrypt_AARCH64:
 	stp	d10, d11, [x29, #96]
 	stp	d12, d13, [x29, #112]
 	stp	d14, d15, [x29, #128]
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	v27.16b, #0x87
 	eor	v26.16b, v26.16b, v26.16b
 	ushr	v27.2d, v27.2d, #56
@@ -10065,7 +10065,7 @@ L_aes_gcm_encrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_AARCH64)
 .type	AES_GCM_decrypt_AARCH64,@function
 .align	2
-AES_GCM_decrypt_AARCH64:
+AES_GCM_decrypt_AARCH64: WC_ASM_FILC(int(ptr, ptr, int, ptr, int, ptr, int, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_AARCH64
@@ -10083,12 +10083,12 @@ _AES_GCM_decrypt_AARCH64:
 	stp	d10, d11, [x29, #96]
 	stp	d12, d13, [x29, #112]
 	stp	d14, d15, [x29, #128]
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	v27.16b, #0x87
 	eor	v26.16b, v26.16b, v26.16b
 	ushr	v27.2d, v27.2d, #56
@@ -14921,7 +14921,7 @@ L_aes_gcm_decrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_AARCH64_EOR3)
 .type	AES_GCM_encrypt_AARCH64_EOR3,@function
 .align	2
-AES_GCM_encrypt_AARCH64_EOR3:
+AES_GCM_encrypt_AARCH64_EOR3: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr, int, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_AARCH64_EOR3
@@ -14944,12 +14944,12 @@ _AES_GCM_encrypt_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	v27.16b, #0x87
 	eor	v26.16b, v26.16b, v26.16b
 	ushr	v27.2d, v27.2d, #56
@@ -19620,7 +19620,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_AARCH64_EOR3)
 .type	AES_GCM_decrypt_AARCH64_EOR3,@function
 .align	2
-AES_GCM_decrypt_AARCH64_EOR3:
+AES_GCM_decrypt_AARCH64_EOR3: WC_ASM_FILC(int(ptr, ptr, int, ptr, int, ptr, int, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_AARCH64_EOR3
@@ -19643,12 +19643,12 @@ _AES_GCM_decrypt_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	v27.16b, #0x87
 	eor	v26.16b, v26.16b, v26.16b
 	ushr	v27.2d, v27.2d, #56
@@ -24370,7 +24370,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_init_AARCH64)
 .type	AES_GCM_init_AARCH64,@function
 .align	2
-AES_GCM_init_AARCH64:
+AES_GCM_init_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_init_AARCH64
@@ -24550,7 +24550,7 @@ L_aes_gcm_init_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_ghash_block_AARCH64)
 .type	AES_GCM_ghash_block_AARCH64,@function
 .align	2
-AES_GCM_ghash_block_AARCH64:
+AES_GCM_ghash_block_AARCH64: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_ghash_block_AARCH64
@@ -24597,7 +24597,7 @@ _AES_GCM_ghash_block_AARCH64:
 WC_ASM_ATT_HIDDEN(AES_GCM_aad_update_AARCH64)
 .type	AES_GCM_aad_update_AARCH64,@function
 .align	2
-AES_GCM_aad_update_AARCH64:
+AES_GCM_aad_update_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_aad_update_AARCH64
@@ -24953,7 +24953,7 @@ L_aes_gcm_aad_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_block_AARCH64)
 .type	AES_GCM_encrypt_block_AARCH64,@function
 .align	2
-AES_GCM_encrypt_block_AARCH64:
+AES_GCM_encrypt_block_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_block_AARCH64
@@ -25020,7 +25020,7 @@ L_aes_gcm_encrypt_block_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_update_AARCH64)
 .type	AES_GCM_encrypt_update_AARCH64,@function
 .align	2
-AES_GCM_encrypt_update_AARCH64:
+AES_GCM_encrypt_update_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_update_AARCH64
@@ -28832,7 +28832,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_final_AARCH64)
 .type	AES_GCM_encrypt_final_AARCH64,@function
 .align	2
-AES_GCM_encrypt_final_AARCH64:
+AES_GCM_encrypt_final_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_final_AARCH64
@@ -28910,7 +28910,7 @@ L_aes_gcm_encrypt_final_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_update_AARCH64)
 .type	AES_GCM_decrypt_update_AARCH64,@function
 .align	2
-AES_GCM_decrypt_update_AARCH64:
+AES_GCM_decrypt_update_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_update_AARCH64
@@ -32723,7 +32723,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_final_AARCH64)
 .type	AES_GCM_decrypt_final_AARCH64,@function
 .align	2
-AES_GCM_decrypt_final_AARCH64:
+AES_GCM_decrypt_final_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_final_AARCH64
@@ -32830,7 +32830,7 @@ L_aes_gcm_decrypt_final_arm64_crypto_tag_loaded:
 WC_ASM_ATT_HIDDEN(AES_GCM_init_AARCH64_EOR3)
 .type	AES_GCM_init_AARCH64_EOR3,@function
 .align	2
-AES_GCM_init_AARCH64_EOR3:
+AES_GCM_init_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_init_AARCH64_EOR3
@@ -33012,7 +33012,7 @@ L_aes_gcm_init_arm64_crypto_eor3_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_ghash_block_AARCH64_EOR3)
 .type	AES_GCM_ghash_block_AARCH64_EOR3,@function
 .align	2
-AES_GCM_ghash_block_AARCH64_EOR3:
+AES_GCM_ghash_block_AARCH64_EOR3: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_ghash_block_AARCH64_EOR3
@@ -33063,7 +33063,7 @@ _AES_GCM_ghash_block_AARCH64_EOR3:
 WC_ASM_ATT_HIDDEN(AES_GCM_aad_update_AARCH64_EOR3)
 .type	AES_GCM_aad_update_AARCH64_EOR3,@function
 .align	2
-AES_GCM_aad_update_AARCH64_EOR3:
+AES_GCM_aad_update_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_aad_update_AARCH64_EOR3
@@ -33406,7 +33406,7 @@ L_aes_gcm_aad_update_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_block_AARCH64_EOR3)
 .type	AES_GCM_encrypt_block_AARCH64_EOR3,@function
 .align	2
-AES_GCM_encrypt_block_AARCH64_EOR3:
+AES_GCM_encrypt_block_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_block_AARCH64_EOR3
@@ -33478,7 +33478,7 @@ L_aes_gcm_encrypt_block_arm64_crypto_eor3_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_update_AARCH64_EOR3)
 .type	AES_GCM_encrypt_update_AARCH64_EOR3,@function
 .align	2
-AES_GCM_encrypt_update_AARCH64_EOR3:
+AES_GCM_encrypt_update_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_update_AARCH64_EOR3
@@ -37211,7 +37211,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_final_AARCH64_EOR3)
 .type	AES_GCM_encrypt_final_AARCH64_EOR3,@function
 .align	2
-AES_GCM_encrypt_final_AARCH64_EOR3:
+AES_GCM_encrypt_final_AARCH64_EOR3: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_final_AARCH64_EOR3
@@ -37293,7 +37293,7 @@ L_aes_gcm_encrypt_final_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_update_AARCH64_EOR3)
 .type	AES_GCM_decrypt_update_AARCH64_EOR3,@function
 .align	2
-AES_GCM_decrypt_update_AARCH64_EOR3:
+AES_GCM_decrypt_update_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_update_AARCH64_EOR3
@@ -41027,7 +41027,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_final_AARCH64_EOR3)
 .type	AES_GCM_decrypt_final_AARCH64_EOR3,@function
 .align	2
-AES_GCM_decrypt_final_AARCH64_EOR3:
+AES_GCM_decrypt_final_AARCH64_EOR3: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_final_AARCH64_EOR3
@@ -41138,7 +41138,7 @@ L_aes_gcm_decrypt_final_arm64_crypto_eor3_tag_loaded:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_AARCH64)
 .type	AES_XTS_encrypt_AARCH64,@function
 .align	2
-AES_XTS_encrypt_AARCH64:
+AES_XTS_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_AARCH64
@@ -42150,7 +42150,7 @@ L_aes_xts_encrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_AARCH64)
 .type	AES_XTS_decrypt_AARCH64,@function
 .align	2
-AES_XTS_decrypt_AARCH64:
+AES_XTS_decrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_AARCH64
@@ -43258,7 +43258,7 @@ L_aes_xts_decrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_update_AARCH64)
 .type	AES_XTS_encrypt_update_AARCH64,@function
 .align	2
-AES_XTS_encrypt_update_AARCH64:
+AES_XTS_encrypt_update_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_update_AARCH64
@@ -44186,7 +44186,7 @@ L_aes_xts_encrypt_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_update_AARCH64)
 .type	AES_XTS_decrypt_update_AARCH64,@function
 .align	2
-AES_XTS_decrypt_update_AARCH64:
+AES_XTS_decrypt_update_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_update_AARCH64
@@ -45212,7 +45212,7 @@ L_aes_xts_decrypt_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_pmull)
 .type	AES_GCMSIV_polyval_pmull,@function
 .align	2
-AES_GCMSIV_polyval_pmull:
+AES_GCMSIV_polyval_pmull: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_pmull
@@ -45753,7 +45753,7 @@ L_AES_GCMSIV_polyval_pmull_done:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_aarch64)
 .type	AES_GCMSIV_ctr_aarch64,@function
 .align	2
-AES_GCMSIV_ctr_aarch64:
+AES_GCMSIV_ctr_aarch64: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_aarch64
@@ -46351,7 +46351,7 @@ L_AES_ARM64_NEON_shift_rows_shuffle:
 WC_ASM_ATT_HIDDEN(AES_invert_key_NEON)
 .type	AES_invert_key_NEON,@function
 .align	2
-AES_invert_key_NEON:
+AES_invert_key_NEON: WC_ASM_FILC(void(ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_invert_key_NEON
@@ -46432,7 +46432,7 @@ L_AES_ARM64_NEON_rcon:
 WC_ASM_ATT_HIDDEN(AES_set_encrypt_key_NEON)
 .type	AES_set_encrypt_key_NEON,@function
 .align	2
-AES_set_encrypt_key_NEON:
+AES_set_encrypt_key_NEON: WC_ASM_FILC(void(ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_set_encrypt_key_NEON
@@ -46681,7 +46681,7 @@ L_AES_set_encrypt_key_NEON_end:
 WC_ASM_ATT_HIDDEN(AES_ECB_encrypt_NEON)
 .type	AES_ECB_encrypt_NEON,@function
 .align	2
-AES_ECB_encrypt_NEON:
+AES_ECB_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_encrypt_NEON
@@ -47463,7 +47463,7 @@ L_AES_ECB_encrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt_NEON)
 .type	AES_CBC_encrypt_NEON,@function
 .align	2
-AES_CBC_encrypt_NEON:
+AES_CBC_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt_NEON
@@ -47630,7 +47630,7 @@ L_AES_CBC_encrypt_NEON_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt_NEON)
 .type	AES_CTR_encrypt_NEON,@function
 .align	2
-AES_CTR_encrypt_NEON:
+AES_CTR_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt_NEON
@@ -48526,7 +48526,7 @@ L_AES_ARM64_NEON_shift_rows_invshuffle:
 WC_ASM_ATT_HIDDEN(AES_ECB_decrypt_NEON)
 .type	AES_ECB_decrypt_NEON,@function
 .align	2
-AES_ECB_decrypt_NEON:
+AES_ECB_decrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_decrypt_NEON
@@ -49578,7 +49578,7 @@ L_AES_ECB_decrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt_NEON)
 .type	AES_CBC_decrypt_NEON,@function
 .align	2
-AES_CBC_decrypt_NEON:
+AES_CBC_decrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt_NEON
@@ -50653,7 +50653,7 @@ L_AES_CBC_decrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(GCM_gmult_len_NEON)
 .type	GCM_gmult_len_NEON,@function
 .align	2
-GCM_gmult_len_NEON:
+GCM_gmult_len_NEON: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_GCM_gmult_len_NEON
@@ -50997,7 +50997,7 @@ L_GCM_gmult_len_NEON_start_block:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_NEON)
 .type	AES_GCM_encrypt_NEON,@function
 .align	2
-AES_GCM_encrypt_NEON:
+AES_GCM_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_NEON
@@ -51805,7 +51805,7 @@ L_AES_GCM_encrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_NEON)
 .type	AES_XTS_encrypt_NEON,@function
 .align	2
-AES_XTS_encrypt_NEON:
+AES_XTS_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_NEON
@@ -52889,7 +52889,7 @@ L_AES_XTS_encrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_NEON)
 .type	AES_XTS_decrypt_NEON,@function
 .align	2
-AES_XTS_decrypt_NEON:
+AES_XTS_decrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_NEON
@@ -54453,7 +54453,7 @@ L_AES_XTS_decrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_neon)
 .type	AES_GCMSIV_polyval_neon,@function
 .align	2
-AES_GCMSIV_polyval_neon:
+AES_GCMSIV_polyval_neon: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_neon
@@ -54865,7 +54865,7 @@ L_AES_GCMSIV_ctr_neon_shuffle:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_neon)
 .type	AES_GCMSIV_ctr_neon,@function
 .align	2
-AES_GCMSIV_ctr_neon:
+AES_GCMSIV_ctr_neon: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_neon
@@ -55841,7 +55841,7 @@ L_AES_ARM64_te:
 WC_ASM_ATT_HIDDEN(AES_invert_key)
 .type	AES_invert_key,@function
 .align	2
-AES_invert_key:
+AES_invert_key: WC_ASM_FILC(void(ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_invert_key
@@ -55994,7 +55994,7 @@ L_AES_ARM64_rcon:
 WC_ASM_ATT_HIDDEN(AES_set_encrypt_key)
 .type	AES_set_encrypt_key,@function
 .align	2
-AES_set_encrypt_key:
+AES_set_encrypt_key: WC_ASM_FILC(void(ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_set_encrypt_key
@@ -56253,7 +56253,7 @@ L_AES_set_encrypt_key_end:
 WC_ASM_ATT_HIDDEN(AES_ECB_encrypt)
 .type	AES_ECB_encrypt,@function
 .align	2
-AES_ECB_encrypt:
+AES_ECB_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_encrypt
@@ -56587,7 +56587,7 @@ L_AES_ECB_encrypt_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt)
 .type	AES_CBC_encrypt,@function
 .align	2
-AES_CBC_encrypt:
+AES_CBC_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt
@@ -56925,7 +56925,7 @@ L_AES_CBC_encrypt_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt)
 .type	AES_CTR_encrypt,@function
 .align	2
-AES_CTR_encrypt:
+AES_CTR_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt
@@ -57322,7 +57322,7 @@ L_AES_ARM64_td4:
 WC_ASM_ATT_HIDDEN(AES_ECB_decrypt)
 .type	AES_ECB_decrypt,@function
 .align	2
-AES_ECB_decrypt:
+AES_ECB_decrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_decrypt
@@ -57635,7 +57635,7 @@ L_AES_ECB_decrypt_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt)
 .type	AES_CBC_decrypt,@function
 .align	2
-AES_CBC_decrypt:
+AES_CBC_decrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt
@@ -58262,7 +58262,7 @@ L_GCM_gmult_len_r:
 WC_ASM_ATT_HIDDEN(GCM_gmult_len)
 .type	GCM_gmult_len,@function
 .align	2
-GCM_gmult_len:
+GCM_gmult_len: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_GCM_gmult_len
@@ -58768,7 +58768,7 @@ L_GCM_gmult_len_r:
 WC_ASM_ATT_HIDDEN(GCM_gmult_len)
 .type	GCM_gmult_len,@function
 .align	2
-GCM_gmult_len:
+GCM_gmult_len: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_GCM_gmult_len
@@ -59070,7 +59070,7 @@ L_GCM_gmult_len_start_block:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt)
 .type	AES_GCM_encrypt,@function
 .align	2
-AES_GCM_encrypt:
+AES_GCM_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt
@@ -59415,7 +59415,7 @@ L_AES_GCM_encrypt_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt)
 .type	AES_XTS_encrypt,@function
 .align	2
-AES_XTS_encrypt:
+AES_XTS_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt
@@ -60372,7 +60372,7 @@ L_AES_XTS_encrypt_done_data:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt)
 .type	AES_XTS_decrypt,@function
 .align	2
-AES_XTS_decrypt:
+AES_XTS_decrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt
@@ -61592,7 +61592,7 @@ L_AES_GCMSIV_polyval_base_r:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_base)
 .type	AES_GCMSIV_polyval_base,@function
 .align	2
-AES_GCMSIV_polyval_base:
+AES_GCMSIV_polyval_base: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_base
@@ -62059,7 +62059,7 @@ L_AES_GCMSIV_ctr_base_te:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_base)
 .type	AES_GCMSIV_ctr_base,@function
 .align	2
-AES_GCMSIV_ctr_base:
+AES_GCMSIV_ctr_base: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_base

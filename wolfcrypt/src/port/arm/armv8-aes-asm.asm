@@ -5151,12 +5151,12 @@ AES_GCM_encrypt_AARCH64 PROC
 	stp	D10, D11, [x29, #96]
 	stp	D12, D13, [x29, #112]
 	stp	D14, D15, [x29, #128]
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	V27.16B, #0x87
 	eor	V26.16B, V26.16B, V26.16B
 	ushr	V27.2D, V27.2D, #56
@@ -9942,12 +9942,12 @@ AES_GCM_decrypt_AARCH64 PROC
 	stp	D10, D11, [x29, #96]
 	stp	D12, D13, [x29, #112]
 	stp	D14, D15, [x29, #128]
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	V27.16B, #0x87
 	eor	V26.16B, V26.16B, V26.16B
 	ushr	V27.2D, V27.2D, #56
@@ -14785,12 +14785,12 @@ AES_GCM_encrypt_AARCH64_EOR3 PROC
 	stp	D12, D13, [x29, #112]
 	stp	D14, D15, [x29, #128]
 ; .arch_extension sha3
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	V27.16B, #0x87
 	eor	V26.16B, V26.16B, V26.16B
 	ushr	V27.2D, V27.2D, #56
@@ -19468,12 +19468,12 @@ AES_GCM_decrypt_AARCH64_EOR3 PROC
 	stp	D12, D13, [x29, #112]
 	stp	D14, D15, [x29, #128]
 ; .arch_extension sha3
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	V27.16B, #0x87
 	eor	V26.16B, V26.16B, V26.16B
 	ushr	V27.2D, V27.2D, #56

@@ -4024,10 +4024,10 @@ sp_2048_mul_32 PROC
         push	rdi
         push	rsi
         sub	rsp, 808
-        mov	QWORD PTR [rsp+768], rcx
-        mov	QWORD PTR [rsp+776], rdx
-        mov	QWORD PTR [rsp+784], r8
-        lea	r12, QWORD PTR [rsp+512]
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
+        mov	QWORD PTR [rsp+16], r8
+        lea	r12, QWORD PTR [rsp+552]
         lea	r14, QWORD PTR [rdx+128]
         ; Add
         mov	rax, QWORD PTR [rdx]
@@ -4080,8 +4080,8 @@ sp_2048_mul_32 PROC
         adc	rax, QWORD PTR [r14+120]
         mov	QWORD PTR [r12+120], rax
         adc	r15, 0
-        mov	QWORD PTR [rsp+792], r15
-        lea	r13, QWORD PTR [rsp+640]
+        mov	QWORD PTR [rsp+24], r15
+        lea	r13, QWORD PTR [rsp+680]
         lea	r14, QWORD PTR [r8+128]
         ; Add
         mov	rax, QWORD PTR [r8]
@@ -4134,38 +4134,38 @@ sp_2048_mul_32 PROC
         adc	rax, QWORD PTR [r14+120]
         mov	QWORD PTR [r13+120], rax
         adc	rdi, 0
-        mov	QWORD PTR [rsp+800], rdi
+        mov	QWORD PTR [rsp+32], rdi
         mov	r8, r13
         mov	rdx, r12
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+40]
         sub	rsp, 32
         call	sp_2048_mul_16
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+784]
-        mov	rdx, QWORD PTR [rsp+776]
-        lea	rcx, QWORD PTR [rsp+256]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        lea	rcx, QWORD PTR [rsp+296]
         add	r8, 128
         add	rdx, 128
         sub	rsp, 32
         call	sp_2048_mul_16
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+784]
-        mov	rdx, QWORD PTR [rsp+776]
-        mov	rcx, QWORD PTR [rsp+768]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_2048_mul_16
         add	rsp, 32
 IFDEF _WIN64
-        mov	r8, QWORD PTR [rsp+784]
-        mov	rdx, QWORD PTR [rsp+776]
-        mov	rcx, QWORD PTR [rsp+768]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	r15, QWORD PTR [rsp+792]
-        mov	rdi, QWORD PTR [rsp+800]
-        mov	rsi, QWORD PTR [rsp+768]
+        mov	r15, QWORD PTR [rsp+24]
+        mov	rdi, QWORD PTR [rsp+32]
+        mov	rsi, QWORD PTR [rsp]
         mov	r11, r15
-        lea	r12, QWORD PTR [rsp+512]
-        lea	r13, QWORD PTR [rsp+640]
+        lea	r12, QWORD PTR [rsp+552]
+        lea	r13, QWORD PTR [rsp+680]
         and	r11, rdi
         neg	r15
         neg	rdi
@@ -4315,8 +4315,8 @@ ENDIF
         adc	rax, QWORD PTR [r13+120]
         mov	QWORD PTR [rsi+120], rax
         adc	r11, 0
-        lea	r13, QWORD PTR [rsp+256]
-        mov	r12, rsp
+        lea	r13, QWORD PTR [rsp+296]
+        lea	r12, QWORD PTR [rsp+40]
         mov	rax, QWORD PTR [r12]
         sub	rax, QWORD PTR [r13]
         mov	r9, QWORD PTR [r12+8]
@@ -4736,10 +4736,10 @@ sp_2048_mul_avx2_32 PROC
         push	rdi
         push	rsi
         sub	rsp, 808
-        mov	QWORD PTR [rsp+768], rcx
-        mov	QWORD PTR [rsp+776], rdx
-        mov	QWORD PTR [rsp+784], r8
-        lea	r12, QWORD PTR [rsp+512]
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
+        mov	QWORD PTR [rsp+16], r8
+        lea	r12, QWORD PTR [rsp+552]
         lea	r14, QWORD PTR [rdx+128]
         ; Add
         mov	rax, QWORD PTR [rdx]
@@ -4792,8 +4792,8 @@ sp_2048_mul_avx2_32 PROC
         adc	rax, QWORD PTR [r14+120]
         mov	QWORD PTR [r12+120], rax
         adc	r15, 0
-        mov	QWORD PTR [rsp+792], r15
-        lea	r13, QWORD PTR [rsp+640]
+        mov	QWORD PTR [rsp+24], r15
+        lea	r13, QWORD PTR [rsp+680]
         lea	r14, QWORD PTR [r8+128]
         ; Add
         mov	rax, QWORD PTR [r8]
@@ -4846,38 +4846,38 @@ sp_2048_mul_avx2_32 PROC
         adc	rax, QWORD PTR [r14+120]
         mov	QWORD PTR [r13+120], rax
         adc	rdi, 0
-        mov	QWORD PTR [rsp+800], rdi
+        mov	QWORD PTR [rsp+32], rdi
         mov	r8, r13
         mov	rdx, r12
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+40]
         sub	rsp, 32
         call	sp_2048_mul_avx2_16
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+784]
-        mov	rdx, QWORD PTR [rsp+776]
-        lea	rcx, QWORD PTR [rsp+256]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        lea	rcx, QWORD PTR [rsp+296]
         add	r8, 128
         add	rdx, 128
         sub	rsp, 32
         call	sp_2048_mul_avx2_16
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+784]
-        mov	rdx, QWORD PTR [rsp+776]
-        mov	rcx, QWORD PTR [rsp+768]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_2048_mul_avx2_16
         add	rsp, 32
 IFDEF _WIN64
-        mov	r8, QWORD PTR [rsp+784]
-        mov	rdx, QWORD PTR [rsp+776]
-        mov	rcx, QWORD PTR [rsp+768]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	r15, QWORD PTR [rsp+792]
-        mov	rdi, QWORD PTR [rsp+800]
-        mov	rsi, QWORD PTR [rsp+768]
+        mov	r15, QWORD PTR [rsp+24]
+        mov	rdi, QWORD PTR [rsp+32]
+        mov	rsi, QWORD PTR [rsp]
         mov	r11, r15
-        lea	r12, QWORD PTR [rsp+512]
-        lea	r13, QWORD PTR [rsp+640]
+        lea	r12, QWORD PTR [rsp+552]
+        lea	r13, QWORD PTR [rsp+680]
         and	r11, rdi
         neg	r15
         neg	rdi
@@ -4979,8 +4979,8 @@ ENDIF
         adc	rax, r9
         mov	QWORD PTR [rsi+120], rax
         adc	r11, 0
-        lea	r13, QWORD PTR [rsp+256]
-        mov	r12, rsp
+        lea	r13, QWORD PTR [rsp+296]
+        lea	r12, QWORD PTR [rsp+40]
         mov	rax, QWORD PTR [r12]
         sub	rax, QWORD PTR [r13]
         mov	r9, QWORD PTR [r12+8]
@@ -7549,10 +7549,10 @@ ENDIF
 _TEXT SEGMENT READONLY PARA
 sp_2048_sqr_32 PROC
         sub	rsp, 280
-        mov	QWORD PTR [rsp+256], rcx
-        mov	QWORD PTR [rsp+264], rdx
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
         xor	r9, r9
-        mov	r10, rsp
+        lea	r10, QWORD PTR [rsp+16]
         lea	r11, QWORD PTR [rdx+128]
         mov	rax, QWORD PTR [rdx]
         sub	rax, QWORD PTR [r11]
@@ -7686,28 +7686,28 @@ sp_2048_sqr_32 PROC
         add	r8, r11
         mov	QWORD PTR [r10+120], r8
         mov	rdx, r10
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+16]
         sub	rsp, 32
         call	sp_2048_sqr_16
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+264]
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rdx, 128
         add	rcx, 256
         sub	rsp, 32
         call	sp_2048_sqr_16
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+264]
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_2048_sqr_16
         add	rsp, 32
 IFDEF _WIN64
-        mov	rdx, QWORD PTR [rsp+264]
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	rdx, QWORD PTR [rsp+256]
-        lea	r10, QWORD PTR [rsp+128]
+        mov	rdx, QWORD PTR [rsp]
+        lea	r10, QWORD PTR [rsp+144]
         add	rdx, 384
         xor	r9, r9
         mov	r8, QWORD PTR [r10+-128]
@@ -7905,7 +7905,7 @@ ENDIF
         sbb	rax, QWORD PTR [rdx+120]
         mov	QWORD PTR [r10+120], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rcx, QWORD PTR [rsp]
         neg	r9
         add	rcx, 256
         mov	r8, QWORD PTR [rcx+-128]
@@ -8005,7 +8005,7 @@ ENDIF
         sbb	rax, QWORD PTR [r10+120]
         mov	QWORD PTR [rcx+120], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rcx, QWORD PTR [rsp]
         add	rcx, 384
         ; Add in word
         mov	r8, QWORD PTR [rcx]
@@ -8056,8 +8056,8 @@ ENDIF
         mov	QWORD PTR [rcx+112], r8
         adc	rax, 0
         mov	QWORD PTR [rcx+120], rax
-        mov	rdx, QWORD PTR [rsp+264]
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rsp, 280
         ret
 sp_2048_sqr_32 ENDP
@@ -8073,10 +8073,10 @@ IFDEF HAVE_INTEL_AVX2
 _TEXT SEGMENT READONLY PARA
 sp_2048_sqr_avx2_32 PROC
         sub	rsp, 280
-        mov	QWORD PTR [rsp+256], rcx
-        mov	QWORD PTR [rsp+264], rdx
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
         xor	r9, r9
-        mov	r10, rsp
+        lea	r10, QWORD PTR [rsp+16]
         lea	r11, QWORD PTR [rdx+128]
         mov	rax, QWORD PTR [rdx]
         sub	rax, QWORD PTR [r11]
@@ -8210,28 +8210,28 @@ sp_2048_sqr_avx2_32 PROC
         add	r8, r11
         mov	QWORD PTR [r10+120], r8
         mov	rdx, r10
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+16]
         sub	rsp, 32
         call	sp_2048_sqr_avx2_16
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+264]
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rdx, 128
         add	rcx, 256
         sub	rsp, 32
         call	sp_2048_sqr_avx2_16
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+264]
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_2048_sqr_avx2_16
         add	rsp, 32
 IFDEF _WIN64
-        mov	rdx, QWORD PTR [rsp+264]
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	rdx, QWORD PTR [rsp+256]
-        lea	r10, QWORD PTR [rsp+128]
+        mov	rdx, QWORD PTR [rsp]
+        lea	r10, QWORD PTR [rsp+144]
         add	rdx, 384
         xor	r9, r9
         mov	r8, QWORD PTR [r10+-128]
@@ -8429,7 +8429,7 @@ ENDIF
         sbb	rax, QWORD PTR [rdx+120]
         mov	QWORD PTR [r10+120], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rcx, QWORD PTR [rsp]
         neg	r9
         add	rcx, 256
         mov	r8, QWORD PTR [rcx+-128]
@@ -8529,7 +8529,7 @@ ENDIF
         sbb	rax, QWORD PTR [r10+120]
         mov	QWORD PTR [rcx+120], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rcx, QWORD PTR [rsp]
         add	rcx, 384
         ; Add in word
         mov	r8, QWORD PTR [rcx]
@@ -8580,8 +8580,8 @@ ENDIF
         mov	QWORD PTR [rcx+112], r8
         adc	rax, 0
         mov	QWORD PTR [rcx+120], rax
-        mov	rdx, QWORD PTR [rsp+264]
-        mov	rcx, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rsp, 280
         ret
 sp_2048_sqr_avx2_32 ENDP
@@ -17580,10 +17580,10 @@ sp_3072_mul_24 PROC
         push	rdi
         push	rsi
         sub	rsp, 616
-        mov	QWORD PTR [rsp+576], rcx
-        mov	QWORD PTR [rsp+584], rdx
-        mov	QWORD PTR [rsp+592], r8
-        lea	r12, QWORD PTR [rsp+384]
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
+        mov	QWORD PTR [rsp+16], r8
+        lea	r12, QWORD PTR [rsp+424]
         lea	r14, QWORD PTR [rdx+96]
         ; Add
         mov	rax, QWORD PTR [rdx]
@@ -17624,8 +17624,8 @@ sp_3072_mul_24 PROC
         adc	r10, QWORD PTR [r14+88]
         mov	QWORD PTR [r12+88], r10
         adc	r15, 0
-        mov	QWORD PTR [rsp+600], r15
-        lea	r13, QWORD PTR [rsp+480]
+        mov	QWORD PTR [rsp+24], r15
+        lea	r13, QWORD PTR [rsp+520]
         lea	r14, QWORD PTR [r8+96]
         ; Add
         mov	rax, QWORD PTR [r8]
@@ -17666,38 +17666,38 @@ sp_3072_mul_24 PROC
         adc	r10, QWORD PTR [r14+88]
         mov	QWORD PTR [r13+88], r10
         adc	rdi, 0
-        mov	QWORD PTR [rsp+608], rdi
+        mov	QWORD PTR [rsp+32], rdi
         mov	r8, r13
         mov	rdx, r12
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+40]
         sub	rsp, 32
         call	sp_3072_mul_12
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+592]
-        mov	rdx, QWORD PTR [rsp+584]
-        lea	rcx, QWORD PTR [rsp+192]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        lea	rcx, QWORD PTR [rsp+232]
         add	r8, 96
         add	rdx, 96
         sub	rsp, 32
         call	sp_3072_mul_12
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+592]
-        mov	rdx, QWORD PTR [rsp+584]
-        mov	rcx, QWORD PTR [rsp+576]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_3072_mul_12
         add	rsp, 32
 IFDEF _WIN64
-        mov	r8, QWORD PTR [rsp+592]
-        mov	rdx, QWORD PTR [rsp+584]
-        mov	rcx, QWORD PTR [rsp+576]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	r15, QWORD PTR [rsp+600]
-        mov	rdi, QWORD PTR [rsp+608]
-        mov	rsi, QWORD PTR [rsp+576]
+        mov	r15, QWORD PTR [rsp+24]
+        mov	rdi, QWORD PTR [rsp+32]
+        mov	rsi, QWORD PTR [rsp]
         mov	r11, r15
-        lea	r12, QWORD PTR [rsp+384]
-        lea	r13, QWORD PTR [rsp+480]
+        lea	r12, QWORD PTR [rsp+424]
+        lea	r13, QWORD PTR [rsp+520]
         and	r11, rdi
         neg	r15
         neg	rdi
@@ -17811,8 +17811,8 @@ ENDIF
         adc	r10, QWORD PTR [r13+88]
         mov	QWORD PTR [rsi+88], r10
         adc	r11, 0
-        lea	r13, QWORD PTR [rsp+192]
-        mov	r12, rsp
+        lea	r13, QWORD PTR [rsp+232]
+        lea	r12, QWORD PTR [rsp+40]
         mov	rax, QWORD PTR [r12]
         sub	rax, QWORD PTR [r13]
         mov	r9, QWORD PTR [r12+8]
@@ -18136,10 +18136,10 @@ sp_3072_mul_avx2_24 PROC
         push	rdi
         push	rsi
         sub	rsp, 616
-        mov	QWORD PTR [rsp+576], rcx
-        mov	QWORD PTR [rsp+584], rdx
-        mov	QWORD PTR [rsp+592], r8
-        lea	r12, QWORD PTR [rsp+384]
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
+        mov	QWORD PTR [rsp+16], r8
+        lea	r12, QWORD PTR [rsp+424]
         lea	r14, QWORD PTR [rdx+96]
         ; Add
         mov	rax, QWORD PTR [rdx]
@@ -18180,8 +18180,8 @@ sp_3072_mul_avx2_24 PROC
         adc	r10, QWORD PTR [r14+88]
         mov	QWORD PTR [r12+88], r10
         adc	r15, 0
-        mov	QWORD PTR [rsp+600], r15
-        lea	r13, QWORD PTR [rsp+480]
+        mov	QWORD PTR [rsp+24], r15
+        lea	r13, QWORD PTR [rsp+520]
         lea	r14, QWORD PTR [r8+96]
         ; Add
         mov	rax, QWORD PTR [r8]
@@ -18222,38 +18222,38 @@ sp_3072_mul_avx2_24 PROC
         adc	r10, QWORD PTR [r14+88]
         mov	QWORD PTR [r13+88], r10
         adc	rdi, 0
-        mov	QWORD PTR [rsp+608], rdi
+        mov	QWORD PTR [rsp+32], rdi
         mov	r8, r13
         mov	rdx, r12
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+40]
         sub	rsp, 32
         call	sp_3072_mul_avx2_12
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+592]
-        mov	rdx, QWORD PTR [rsp+584]
-        lea	rcx, QWORD PTR [rsp+192]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        lea	rcx, QWORD PTR [rsp+232]
         add	r8, 96
         add	rdx, 96
         sub	rsp, 32
         call	sp_3072_mul_avx2_12
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+592]
-        mov	rdx, QWORD PTR [rsp+584]
-        mov	rcx, QWORD PTR [rsp+576]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_3072_mul_avx2_12
         add	rsp, 32
 IFDEF _WIN64
-        mov	r8, QWORD PTR [rsp+592]
-        mov	rdx, QWORD PTR [rsp+584]
-        mov	rcx, QWORD PTR [rsp+576]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	r15, QWORD PTR [rsp+600]
-        mov	rdi, QWORD PTR [rsp+608]
-        mov	rsi, QWORD PTR [rsp+576]
+        mov	r15, QWORD PTR [rsp+24]
+        mov	rdi, QWORD PTR [rsp+32]
+        mov	rsi, QWORD PTR [rsp]
         mov	r11, r15
-        lea	r12, QWORD PTR [rsp+384]
-        lea	r13, QWORD PTR [rsp+480]
+        lea	r12, QWORD PTR [rsp+424]
+        lea	r13, QWORD PTR [rsp+520]
         and	r11, rdi
         neg	r15
         neg	rdi
@@ -18331,8 +18331,8 @@ ENDIF
         adc	r10, rax
         mov	QWORD PTR [rsi+88], r10
         adc	r11, 0
-        lea	r13, QWORD PTR [rsp+192]
-        mov	r12, rsp
+        lea	r13, QWORD PTR [rsp+232]
+        lea	r12, QWORD PTR [rsp+40]
         mov	rax, QWORD PTR [r12]
         sub	rax, QWORD PTR [r13]
         mov	r9, QWORD PTR [r12+8]
@@ -18969,10 +18969,10 @@ sp_3072_mul_48 PROC
         push	rdi
         push	rsi
         sub	rsp, 1192
-        mov	QWORD PTR [rsp+1152], rcx
-        mov	QWORD PTR [rsp+1160], rdx
-        mov	QWORD PTR [rsp+1168], r8
-        lea	r12, QWORD PTR [rsp+768]
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
+        mov	QWORD PTR [rsp+16], r8
+        lea	r12, QWORD PTR [rsp+808]
         lea	r14, QWORD PTR [rdx+192]
         ; Add
         mov	rax, QWORD PTR [rdx]
@@ -19049,8 +19049,8 @@ sp_3072_mul_48 PROC
         adc	r10, QWORD PTR [r14+184]
         mov	QWORD PTR [r12+184], r10
         adc	r15, 0
-        mov	QWORD PTR [rsp+1176], r15
-        lea	r13, QWORD PTR [rsp+960]
+        mov	QWORD PTR [rsp+24], r15
+        lea	r13, QWORD PTR [rsp+1000]
         lea	r14, QWORD PTR [r8+192]
         ; Add
         mov	rax, QWORD PTR [r8]
@@ -19127,38 +19127,38 @@ sp_3072_mul_48 PROC
         adc	r10, QWORD PTR [r14+184]
         mov	QWORD PTR [r13+184], r10
         adc	rdi, 0
-        mov	QWORD PTR [rsp+1184], rdi
+        mov	QWORD PTR [rsp+32], rdi
         mov	r8, r13
         mov	rdx, r12
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+40]
         sub	rsp, 32
         call	sp_3072_mul_24
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+1168]
-        mov	rdx, QWORD PTR [rsp+1160]
-        lea	rcx, QWORD PTR [rsp+384]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        lea	rcx, QWORD PTR [rsp+424]
         add	r8, 192
         add	rdx, 192
         sub	rsp, 32
         call	sp_3072_mul_24
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+1168]
-        mov	rdx, QWORD PTR [rsp+1160]
-        mov	rcx, QWORD PTR [rsp+1152]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_3072_mul_24
         add	rsp, 32
 IFDEF _WIN64
-        mov	r8, QWORD PTR [rsp+1168]
-        mov	rdx, QWORD PTR [rsp+1160]
-        mov	rcx, QWORD PTR [rsp+1152]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	r15, QWORD PTR [rsp+1176]
-        mov	rdi, QWORD PTR [rsp+1184]
-        mov	rsi, QWORD PTR [rsp+1152]
+        mov	r15, QWORD PTR [rsp+24]
+        mov	rdi, QWORD PTR [rsp+32]
+        mov	rsi, QWORD PTR [rsp]
         mov	r11, r15
-        lea	r12, QWORD PTR [rsp+768]
-        lea	r13, QWORD PTR [rsp+960]
+        lea	r12, QWORD PTR [rsp+808]
+        lea	r13, QWORD PTR [rsp+1000]
         and	r11, rdi
         neg	r15
         neg	rdi
@@ -19380,8 +19380,8 @@ ENDIF
         adc	r10, QWORD PTR [r13+184]
         mov	QWORD PTR [rsi+184], r10
         adc	r11, 0
-        lea	r13, QWORD PTR [rsp+384]
-        mov	r12, rsp
+        lea	r13, QWORD PTR [rsp+424]
+        lea	r12, QWORD PTR [rsp+40]
         mov	rax, QWORD PTR [r12]
         sub	rax, QWORD PTR [r13]
         mov	r9, QWORD PTR [r12+8]
@@ -19993,10 +19993,10 @@ sp_3072_mul_avx2_48 PROC
         push	rdi
         push	rsi
         sub	rsp, 1192
-        mov	QWORD PTR [rsp+1152], rcx
-        mov	QWORD PTR [rsp+1160], rdx
-        mov	QWORD PTR [rsp+1168], r8
-        lea	r12, QWORD PTR [rsp+768]
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
+        mov	QWORD PTR [rsp+16], r8
+        lea	r12, QWORD PTR [rsp+808]
         lea	r14, QWORD PTR [rdx+192]
         ; Add
         mov	rax, QWORD PTR [rdx]
@@ -20073,8 +20073,8 @@ sp_3072_mul_avx2_48 PROC
         adc	r10, QWORD PTR [r14+184]
         mov	QWORD PTR [r12+184], r10
         adc	r15, 0
-        mov	QWORD PTR [rsp+1176], r15
-        lea	r13, QWORD PTR [rsp+960]
+        mov	QWORD PTR [rsp+24], r15
+        lea	r13, QWORD PTR [rsp+1000]
         lea	r14, QWORD PTR [r8+192]
         ; Add
         mov	rax, QWORD PTR [r8]
@@ -20151,38 +20151,38 @@ sp_3072_mul_avx2_48 PROC
         adc	r10, QWORD PTR [r14+184]
         mov	QWORD PTR [r13+184], r10
         adc	rdi, 0
-        mov	QWORD PTR [rsp+1184], rdi
+        mov	QWORD PTR [rsp+32], rdi
         mov	r8, r13
         mov	rdx, r12
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+40]
         sub	rsp, 32
         call	sp_3072_mul_avx2_24
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+1168]
-        mov	rdx, QWORD PTR [rsp+1160]
-        lea	rcx, QWORD PTR [rsp+384]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        lea	rcx, QWORD PTR [rsp+424]
         add	r8, 192
         add	rdx, 192
         sub	rsp, 32
         call	sp_3072_mul_avx2_24
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+1168]
-        mov	rdx, QWORD PTR [rsp+1160]
-        mov	rcx, QWORD PTR [rsp+1152]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_3072_mul_avx2_24
         add	rsp, 32
 IFDEF _WIN64
-        mov	r8, QWORD PTR [rsp+1168]
-        mov	rdx, QWORD PTR [rsp+1160]
-        mov	rcx, QWORD PTR [rsp+1152]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	r15, QWORD PTR [rsp+1176]
-        mov	rdi, QWORD PTR [rsp+1184]
-        mov	rsi, QWORD PTR [rsp+1152]
+        mov	r15, QWORD PTR [rsp+24]
+        mov	rdi, QWORD PTR [rsp+32]
+        mov	rsi, QWORD PTR [rsp]
         mov	r11, r15
-        lea	r12, QWORD PTR [rsp+768]
-        lea	r13, QWORD PTR [rsp+960]
+        lea	r12, QWORD PTR [rsp+808]
+        lea	r13, QWORD PTR [rsp+1000]
         and	r11, rdi
         neg	r15
         neg	rdi
@@ -20332,8 +20332,8 @@ ENDIF
         adc	r10, rax
         mov	QWORD PTR [rsi+184], r10
         adc	r11, 0
-        lea	r13, QWORD PTR [rsp+384]
-        mov	r12, rsp
+        lea	r13, QWORD PTR [rsp+424]
+        lea	r12, QWORD PTR [rsp+40]
         mov	rax, QWORD PTR [r12]
         sub	rax, QWORD PTR [r13]
         mov	r9, QWORD PTR [r12+8]
@@ -22257,10 +22257,10 @@ ENDIF
 _TEXT SEGMENT READONLY PARA
 sp_3072_sqr_24 PROC
         sub	rsp, 216
-        mov	QWORD PTR [rsp+192], rcx
-        mov	QWORD PTR [rsp+200], rdx
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
         xor	r9, r9
-        mov	r10, rsp
+        lea	r10, QWORD PTR [rsp+16]
         lea	r11, QWORD PTR [rdx+96]
         mov	rax, QWORD PTR [rdx]
         sub	rax, QWORD PTR [r11]
@@ -22362,28 +22362,28 @@ sp_3072_sqr_24 PROC
         add	r8, r11
         mov	QWORD PTR [r10+88], r8
         mov	rdx, r10
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+16]
         sub	rsp, 32
         call	sp_3072_sqr_12
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+200]
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rdx, 96
         add	rcx, 192
         sub	rsp, 32
         call	sp_3072_sqr_12
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+200]
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_3072_sqr_12
         add	rsp, 32
 IFDEF _WIN64
-        mov	rdx, QWORD PTR [rsp+200]
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	rdx, QWORD PTR [rsp+192]
-        lea	r10, QWORD PTR [rsp+96]
+        mov	rdx, QWORD PTR [rsp]
+        lea	r10, QWORD PTR [rsp+112]
         add	rdx, 288
         xor	r9, r9
         mov	r8, QWORD PTR [r10+-96]
@@ -22533,7 +22533,7 @@ ENDIF
         sbb	rax, QWORD PTR [rdx+88]
         mov	QWORD PTR [r10+88], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rcx, QWORD PTR [rsp]
         neg	r9
         add	rcx, 192
         mov	r8, QWORD PTR [rcx+-96]
@@ -22609,7 +22609,7 @@ ENDIF
         sbb	rax, QWORD PTR [r10+88]
         mov	QWORD PTR [rcx+88], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rcx, QWORD PTR [rsp]
         add	rcx, 288
         ; Add in word
         mov	r8, QWORD PTR [rcx]
@@ -22648,8 +22648,8 @@ ENDIF
         mov	QWORD PTR [rcx+80], r8
         adc	rax, 0
         mov	QWORD PTR [rcx+88], rax
-        mov	rdx, QWORD PTR [rsp+200]
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rsp, 216
         ret
 sp_3072_sqr_24 ENDP
@@ -22665,10 +22665,10 @@ IFDEF HAVE_INTEL_AVX2
 _TEXT SEGMENT READONLY PARA
 sp_3072_sqr_avx2_24 PROC
         sub	rsp, 216
-        mov	QWORD PTR [rsp+192], rcx
-        mov	QWORD PTR [rsp+200], rdx
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
         xor	r9, r9
-        mov	r10, rsp
+        lea	r10, QWORD PTR [rsp+16]
         lea	r11, QWORD PTR [rdx+96]
         mov	rax, QWORD PTR [rdx]
         sub	rax, QWORD PTR [r11]
@@ -22770,28 +22770,28 @@ sp_3072_sqr_avx2_24 PROC
         add	r8, r11
         mov	QWORD PTR [r10+88], r8
         mov	rdx, r10
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+16]
         sub	rsp, 32
         call	sp_3072_sqr_avx2_12
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+200]
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rdx, 96
         add	rcx, 192
         sub	rsp, 32
         call	sp_3072_sqr_avx2_12
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+200]
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_3072_sqr_avx2_12
         add	rsp, 32
 IFDEF _WIN64
-        mov	rdx, QWORD PTR [rsp+200]
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	rdx, QWORD PTR [rsp+192]
-        lea	r10, QWORD PTR [rsp+96]
+        mov	rdx, QWORD PTR [rsp]
+        lea	r10, QWORD PTR [rsp+112]
         add	rdx, 288
         xor	r9, r9
         mov	r8, QWORD PTR [r10+-96]
@@ -22941,7 +22941,7 @@ ENDIF
         sbb	rax, QWORD PTR [rdx+88]
         mov	QWORD PTR [r10+88], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rcx, QWORD PTR [rsp]
         neg	r9
         add	rcx, 192
         mov	r8, QWORD PTR [rcx+-96]
@@ -23017,7 +23017,7 @@ ENDIF
         sbb	rax, QWORD PTR [r10+88]
         mov	QWORD PTR [rcx+88], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rcx, QWORD PTR [rsp]
         add	rcx, 288
         ; Add in word
         mov	r8, QWORD PTR [rcx]
@@ -23056,8 +23056,8 @@ ENDIF
         mov	QWORD PTR [rcx+80], r8
         adc	rax, 0
         mov	QWORD PTR [rcx+88], rax
-        mov	rdx, QWORD PTR [rsp+200]
-        mov	rcx, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rsp, 216
         ret
 sp_3072_sqr_avx2_24 ENDP
@@ -23073,10 +23073,10 @@ ENDIF
 _TEXT SEGMENT READONLY PARA
 sp_3072_sqr_48 PROC
         sub	rsp, 408
-        mov	QWORD PTR [rsp+384], rcx
-        mov	QWORD PTR [rsp+392], rdx
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
         xor	r9, r9
-        mov	r10, rsp
+        lea	r10, QWORD PTR [rsp+16]
         lea	r11, QWORD PTR [rdx+192]
         mov	rax, QWORD PTR [rdx]
         sub	rax, QWORD PTR [r11]
@@ -23274,28 +23274,28 @@ sp_3072_sqr_48 PROC
         add	r8, r11
         mov	QWORD PTR [r10+184], r8
         mov	rdx, r10
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+16]
         sub	rsp, 32
         call	sp_3072_sqr_24
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+392]
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rdx, 192
         add	rcx, 384
         sub	rsp, 32
         call	sp_3072_sqr_24
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+392]
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_3072_sqr_24
         add	rsp, 32
 IFDEF _WIN64
-        mov	rdx, QWORD PTR [rsp+392]
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	rdx, QWORD PTR [rsp+384]
-        lea	r10, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp]
+        lea	r10, QWORD PTR [rsp+208]
         add	rdx, 576
         xor	r9, r9
         mov	r8, QWORD PTR [r10+-192]
@@ -23589,7 +23589,7 @@ ENDIF
         sbb	rax, QWORD PTR [rdx+184]
         mov	QWORD PTR [r10+184], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rcx, QWORD PTR [rsp]
         neg	r9
         add	rcx, 384
         mov	r8, QWORD PTR [rcx+-192]
@@ -23737,7 +23737,7 @@ ENDIF
         sbb	rax, QWORD PTR [r10+184]
         mov	QWORD PTR [rcx+184], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rcx, QWORD PTR [rsp]
         add	rcx, 576
         ; Add in word
         mov	r8, QWORD PTR [rcx]
@@ -23812,8 +23812,8 @@ ENDIF
         mov	QWORD PTR [rcx+176], r8
         adc	rax, 0
         mov	QWORD PTR [rcx+184], rax
-        mov	rdx, QWORD PTR [rsp+392]
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rsp, 408
         ret
 sp_3072_sqr_48 ENDP
@@ -23829,10 +23829,10 @@ IFDEF HAVE_INTEL_AVX2
 _TEXT SEGMENT READONLY PARA
 sp_3072_sqr_avx2_48 PROC
         sub	rsp, 408
-        mov	QWORD PTR [rsp+384], rcx
-        mov	QWORD PTR [rsp+392], rdx
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
         xor	r9, r9
-        mov	r10, rsp
+        lea	r10, QWORD PTR [rsp+16]
         lea	r11, QWORD PTR [rdx+192]
         mov	rax, QWORD PTR [rdx]
         sub	rax, QWORD PTR [r11]
@@ -24030,28 +24030,28 @@ sp_3072_sqr_avx2_48 PROC
         add	r8, r11
         mov	QWORD PTR [r10+184], r8
         mov	rdx, r10
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+16]
         sub	rsp, 32
         call	sp_3072_sqr_avx2_24
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+392]
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rdx, 192
         add	rcx, 384
         sub	rsp, 32
         call	sp_3072_sqr_avx2_24
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+392]
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_3072_sqr_avx2_24
         add	rsp, 32
 IFDEF _WIN64
-        mov	rdx, QWORD PTR [rsp+392]
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	rdx, QWORD PTR [rsp+384]
-        lea	r10, QWORD PTR [rsp+192]
+        mov	rdx, QWORD PTR [rsp]
+        lea	r10, QWORD PTR [rsp+208]
         add	rdx, 576
         xor	r9, r9
         mov	r8, QWORD PTR [r10+-192]
@@ -24345,7 +24345,7 @@ ENDIF
         sbb	rax, QWORD PTR [rdx+184]
         mov	QWORD PTR [r10+184], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rcx, QWORD PTR [rsp]
         neg	r9
         add	rcx, 384
         mov	r8, QWORD PTR [rcx+-192]
@@ -24493,7 +24493,7 @@ ENDIF
         sbb	rax, QWORD PTR [r10+184]
         mov	QWORD PTR [rcx+184], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rcx, QWORD PTR [rsp]
         add	rcx, 576
         ; Add in word
         mov	r8, QWORD PTR [rcx]
@@ -24568,8 +24568,8 @@ ENDIF
         mov	QWORD PTR [rcx+176], r8
         adc	rax, 0
         mov	QWORD PTR [rcx+184], rax
-        mov	rdx, QWORD PTR [rsp+392]
-        mov	rcx, QWORD PTR [rsp+384]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rsp, 408
         ret
 sp_3072_sqr_avx2_48 ENDP
@@ -32319,10 +32319,10 @@ sp_4096_mul_64 PROC
         push	rdi
         push	rsi
         sub	rsp, 1576
-        mov	QWORD PTR [rsp+1536], rcx
-        mov	QWORD PTR [rsp+1544], rdx
-        mov	QWORD PTR [rsp+1552], r8
-        lea	r12, QWORD PTR [rsp+1024]
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
+        mov	QWORD PTR [rsp+16], r8
+        lea	r12, QWORD PTR [rsp+1064]
         lea	r14, QWORD PTR [rdx+256]
         ; Add
         mov	rax, QWORD PTR [rdx]
@@ -32423,8 +32423,8 @@ sp_4096_mul_64 PROC
         adc	r9, QWORD PTR [r14+248]
         mov	QWORD PTR [r12+248], r9
         adc	r15, 0
-        mov	QWORD PTR [rsp+1560], r15
-        lea	r13, QWORD PTR [rsp+1280]
+        mov	QWORD PTR [rsp+24], r15
+        lea	r13, QWORD PTR [rsp+1320]
         lea	r14, QWORD PTR [r8+256]
         ; Add
         mov	rax, QWORD PTR [r8]
@@ -32525,38 +32525,38 @@ sp_4096_mul_64 PROC
         adc	r9, QWORD PTR [r14+248]
         mov	QWORD PTR [r13+248], r9
         adc	rdi, 0
-        mov	QWORD PTR [rsp+1568], rdi
+        mov	QWORD PTR [rsp+32], rdi
         mov	r8, r13
         mov	rdx, r12
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+40]
         sub	rsp, 32
         call	sp_2048_mul_32
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+1552]
-        mov	rdx, QWORD PTR [rsp+1544]
-        lea	rcx, QWORD PTR [rsp+512]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        lea	rcx, QWORD PTR [rsp+552]
         add	r8, 256
         add	rdx, 256
         sub	rsp, 32
         call	sp_2048_mul_32
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+1552]
-        mov	rdx, QWORD PTR [rsp+1544]
-        mov	rcx, QWORD PTR [rsp+1536]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_2048_mul_32
         add	rsp, 32
 IFDEF _WIN64
-        mov	r8, QWORD PTR [rsp+1552]
-        mov	rdx, QWORD PTR [rsp+1544]
-        mov	rcx, QWORD PTR [rsp+1536]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	r15, QWORD PTR [rsp+1560]
-        mov	rdi, QWORD PTR [rsp+1568]
-        mov	rsi, QWORD PTR [rsp+1536]
+        mov	r15, QWORD PTR [rsp+24]
+        mov	rdi, QWORD PTR [rsp+32]
+        mov	rsi, QWORD PTR [rsp]
         mov	r11, r15
-        lea	r12, QWORD PTR [rsp+1024]
-        lea	r13, QWORD PTR [rsp+1280]
+        lea	r12, QWORD PTR [rsp+1064]
+        lea	r13, QWORD PTR [rsp+1320]
         and	r11, rdi
         neg	r15
         neg	rdi
@@ -32850,8 +32850,8 @@ ENDIF
         adc	r9, QWORD PTR [r13+248]
         mov	QWORD PTR [rsi+248], r9
         adc	r11, 0
-        lea	r13, QWORD PTR [rsp+512]
-        mov	r12, rsp
+        lea	r13, QWORD PTR [rsp+552]
+        lea	r12, QWORD PTR [rsp+40]
         mov	rax, QWORD PTR [r12]
         sub	rax, QWORD PTR [r13]
         mov	r9, QWORD PTR [r12+8]
@@ -33655,10 +33655,10 @@ sp_4096_mul_avx2_64 PROC
         push	rdi
         push	rsi
         sub	rsp, 1576
-        mov	QWORD PTR [rsp+1536], rcx
-        mov	QWORD PTR [rsp+1544], rdx
-        mov	QWORD PTR [rsp+1552], r8
-        lea	r12, QWORD PTR [rsp+1024]
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
+        mov	QWORD PTR [rsp+16], r8
+        lea	r12, QWORD PTR [rsp+1064]
         lea	r14, QWORD PTR [rdx+256]
         ; Add
         mov	rax, QWORD PTR [rdx]
@@ -33759,8 +33759,8 @@ sp_4096_mul_avx2_64 PROC
         adc	r9, QWORD PTR [r14+248]
         mov	QWORD PTR [r12+248], r9
         adc	r15, 0
-        mov	QWORD PTR [rsp+1560], r15
-        lea	r13, QWORD PTR [rsp+1280]
+        mov	QWORD PTR [rsp+24], r15
+        lea	r13, QWORD PTR [rsp+1320]
         lea	r14, QWORD PTR [r8+256]
         ; Add
         mov	rax, QWORD PTR [r8]
@@ -33861,38 +33861,38 @@ sp_4096_mul_avx2_64 PROC
         adc	r9, QWORD PTR [r14+248]
         mov	QWORD PTR [r13+248], r9
         adc	rdi, 0
-        mov	QWORD PTR [rsp+1568], rdi
+        mov	QWORD PTR [rsp+32], rdi
         mov	r8, r13
         mov	rdx, r12
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+40]
         sub	rsp, 32
         call	sp_2048_mul_avx2_32
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+1552]
-        mov	rdx, QWORD PTR [rsp+1544]
-        lea	rcx, QWORD PTR [rsp+512]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        lea	rcx, QWORD PTR [rsp+552]
         add	r8, 256
         add	rdx, 256
         sub	rsp, 32
         call	sp_2048_mul_avx2_32
         add	rsp, 32
-        mov	r8, QWORD PTR [rsp+1552]
-        mov	rdx, QWORD PTR [rsp+1544]
-        mov	rcx, QWORD PTR [rsp+1536]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_2048_mul_avx2_32
         add	rsp, 32
 IFDEF _WIN64
-        mov	r8, QWORD PTR [rsp+1552]
-        mov	rdx, QWORD PTR [rsp+1544]
-        mov	rcx, QWORD PTR [rsp+1536]
+        mov	r8, QWORD PTR [rsp+16]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	r15, QWORD PTR [rsp+1560]
-        mov	rdi, QWORD PTR [rsp+1568]
-        mov	rsi, QWORD PTR [rsp+1536]
+        mov	r15, QWORD PTR [rsp+24]
+        mov	rdi, QWORD PTR [rsp+32]
+        mov	rsi, QWORD PTR [rsp]
         mov	r11, r15
-        lea	r12, QWORD PTR [rsp+1024]
-        lea	r13, QWORD PTR [rsp+1280]
+        lea	r12, QWORD PTR [rsp+1064]
+        lea	r13, QWORD PTR [rsp+1320]
         and	r11, rdi
         neg	r15
         neg	rdi
@@ -34090,8 +34090,8 @@ ENDIF
         adc	r9, r10
         mov	QWORD PTR [rsi+248], r9
         adc	r11, 0
-        lea	r13, QWORD PTR [rsp+512]
-        mov	r12, rsp
+        lea	r13, QWORD PTR [rsp+552]
+        lea	r12, QWORD PTR [rsp+40]
         mov	rax, QWORD PTR [r12]
         sub	rax, QWORD PTR [r13]
         mov	r9, QWORD PTR [r12+8]
@@ -34890,10 +34890,10 @@ ENDIF
 _TEXT SEGMENT READONLY PARA
 sp_4096_sqr_64 PROC
         sub	rsp, 536
-        mov	QWORD PTR [rsp+512], rcx
-        mov	QWORD PTR [rsp+520], rdx
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
         xor	r9, r9
-        mov	r10, rsp
+        lea	r10, QWORD PTR [rsp+16]
         lea	r11, QWORD PTR [rdx+256]
         mov	rax, QWORD PTR [rdx]
         sub	rax, QWORD PTR [r11]
@@ -35155,28 +35155,28 @@ sp_4096_sqr_64 PROC
         add	r8, r11
         mov	QWORD PTR [r10+248], r8
         mov	rdx, r10
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+16]
         sub	rsp, 32
         call	sp_2048_sqr_32
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+520]
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rdx, 256
         add	rcx, 512
         sub	rsp, 32
         call	sp_2048_sqr_32
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+520]
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_2048_sqr_32
         add	rsp, 32
 IFDEF _WIN64
-        mov	rdx, QWORD PTR [rsp+520]
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	rdx, QWORD PTR [rsp+512]
-        lea	r10, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp]
+        lea	r10, QWORD PTR [rsp+272]
         add	rdx, 768
         xor	r9, r9
         mov	r8, QWORD PTR [r10+-256]
@@ -35566,7 +35566,7 @@ ENDIF
         sbb	rax, QWORD PTR [rdx+248]
         mov	QWORD PTR [r10+248], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rcx, QWORD PTR [rsp]
         neg	r9
         add	rcx, 512
         mov	r8, QWORD PTR [rcx+-256]
@@ -35762,7 +35762,7 @@ ENDIF
         sbb	rax, QWORD PTR [r10+248]
         mov	QWORD PTR [rcx+248], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rcx, QWORD PTR [rsp]
         add	rcx, 768
         ; Add in word
         mov	r8, QWORD PTR [rcx]
@@ -35861,8 +35861,8 @@ ENDIF
         mov	QWORD PTR [rcx+240], r8
         adc	rax, 0
         mov	QWORD PTR [rcx+248], rax
-        mov	rdx, QWORD PTR [rsp+520]
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rsp, 536
         ret
 sp_4096_sqr_64 ENDP
@@ -35878,10 +35878,10 @@ IFDEF HAVE_INTEL_AVX2
 _TEXT SEGMENT READONLY PARA
 sp_4096_sqr_avx2_64 PROC
         sub	rsp, 536
-        mov	QWORD PTR [rsp+512], rcx
-        mov	QWORD PTR [rsp+520], rdx
+        mov	QWORD PTR [rsp], rcx
+        mov	QWORD PTR [rsp+8], rdx
         xor	r9, r9
-        mov	r10, rsp
+        lea	r10, QWORD PTR [rsp+16]
         lea	r11, QWORD PTR [rdx+256]
         mov	rax, QWORD PTR [rdx]
         sub	rax, QWORD PTR [r11]
@@ -36143,28 +36143,28 @@ sp_4096_sqr_avx2_64 PROC
         add	r8, r11
         mov	QWORD PTR [r10+248], r8
         mov	rdx, r10
-        mov	rcx, rsp
+        lea	rcx, QWORD PTR [rsp+16]
         sub	rsp, 32
         call	sp_2048_sqr_avx2_32
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+520]
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rdx, 256
         add	rcx, 512
         sub	rsp, 32
         call	sp_2048_sqr_avx2_32
         add	rsp, 32
-        mov	rdx, QWORD PTR [rsp+520]
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         sub	rsp, 32
         call	sp_2048_sqr_avx2_32
         add	rsp, 32
 IFDEF _WIN64
-        mov	rdx, QWORD PTR [rsp+520]
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
 ENDIF
-        mov	rdx, QWORD PTR [rsp+512]
-        lea	r10, QWORD PTR [rsp+256]
+        mov	rdx, QWORD PTR [rsp]
+        lea	r10, QWORD PTR [rsp+272]
         add	rdx, 768
         xor	r9, r9
         mov	r8, QWORD PTR [r10+-256]
@@ -36554,7 +36554,7 @@ ENDIF
         sbb	rax, QWORD PTR [rdx+248]
         mov	QWORD PTR [r10+248], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rcx, QWORD PTR [rsp]
         neg	r9
         add	rcx, 512
         mov	r8, QWORD PTR [rcx+-256]
@@ -36750,7 +36750,7 @@ ENDIF
         sbb	rax, QWORD PTR [r10+248]
         mov	QWORD PTR [rcx+248], rax
         sbb	r9, 0
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rcx, QWORD PTR [rsp]
         add	rcx, 768
         ; Add in word
         mov	r8, QWORD PTR [rcx]
@@ -36849,8 +36849,8 @@ ENDIF
         mov	QWORD PTR [rcx+240], r8
         adc	rax, 0
         mov	QWORD PTR [rcx+248], rax
-        mov	rdx, QWORD PTR [rsp+520]
-        mov	rcx, QWORD PTR [rsp+512]
+        mov	rdx, QWORD PTR [rsp+8]
+        mov	rcx, QWORD PTR [rsp]
         add	rsp, 536
         ret
 sp_4096_sqr_avx2_64 ENDP

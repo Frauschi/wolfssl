@@ -435,7 +435,7 @@ L_mldsa_aarch64_zetas_inv_qinv:
 WC_ASM_ATT_HIDDEN(mldsa_ntt_neon)
 .type	mldsa_ntt_neon,@function
 .align	2
-mldsa_ntt_neon:
+mldsa_ntt_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_ntt_neon
@@ -2782,7 +2782,7 @@ _mldsa_ntt_neon:
 WC_ASM_ATT_HIDDEN(mldsa_ntt_full_neon)
 .type	mldsa_ntt_full_neon,@function
 .align	2
-mldsa_ntt_full_neon:
+mldsa_ntt_full_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_ntt_full_neon
@@ -5257,7 +5257,7 @@ _mldsa_ntt_full_neon:
 WC_ASM_ATT_HIDDEN(mldsa_invntt_neon)
 .type	mldsa_invntt_neon,@function
 .align	2
-mldsa_invntt_neon:
+mldsa_invntt_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_invntt_neon
@@ -7764,7 +7764,7 @@ _mldsa_invntt_neon:
 WC_ASM_ATT_HIDDEN(mldsa_invntt_full_neon)
 .type	mldsa_invntt_full_neon,@function
 .align	2
-mldsa_invntt_full_neon:
+mldsa_invntt_full_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_invntt_full_neon
@@ -10399,7 +10399,7 @@ _mldsa_invntt_full_neon:
 WC_ASM_ATT_HIDDEN(mldsa_mul_neon)
 .type	mldsa_mul_neon,@function
 .align	2
-mldsa_mul_neon:
+mldsa_mul_neon: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_mul_neon
@@ -11013,7 +11013,7 @@ _mldsa_mul_neon:
 WC_ASM_ATT_HIDDEN(mldsa_ntt_sqrdmlsh_neon)
 .type	mldsa_ntt_sqrdmlsh_neon,@function
 .align	2
-mldsa_ntt_sqrdmlsh_neon:
+mldsa_ntt_sqrdmlsh_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_ntt_sqrdmlsh_neon
@@ -13104,7 +13104,7 @@ _mldsa_ntt_sqrdmlsh_neon:
 WC_ASM_ATT_HIDDEN(mldsa_ntt_full_sqrdmlsh_neon)
 .type	mldsa_ntt_full_sqrdmlsh_neon,@function
 .align	2
-mldsa_ntt_full_sqrdmlsh_neon:
+mldsa_ntt_full_sqrdmlsh_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_ntt_full_sqrdmlsh_neon
@@ -15323,7 +15323,7 @@ _mldsa_ntt_full_sqrdmlsh_neon:
 WC_ASM_ATT_HIDDEN(mldsa_invntt_sqrdmlsh_neon)
 .type	mldsa_invntt_sqrdmlsh_neon,@function
 .align	2
-mldsa_invntt_sqrdmlsh_neon:
+mldsa_invntt_sqrdmlsh_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_invntt_sqrdmlsh_neon
@@ -17542,7 +17542,7 @@ _mldsa_invntt_sqrdmlsh_neon:
 WC_ASM_ATT_HIDDEN(mldsa_invntt_full_sqrdmlsh_neon)
 .type	mldsa_invntt_full_sqrdmlsh_neon,@function
 .align	2
-mldsa_invntt_full_sqrdmlsh_neon:
+mldsa_invntt_full_sqrdmlsh_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_invntt_full_sqrdmlsh_neon
@@ -19889,7 +19889,7 @@ _mldsa_invntt_full_sqrdmlsh_neon:
 WC_ASM_ATT_HIDDEN(mldsa_mul_sqrdmlsh_neon)
 .type	mldsa_mul_sqrdmlsh_neon,@function
 .align	2
-mldsa_mul_sqrdmlsh_neon:
+mldsa_mul_sqrdmlsh_neon: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_mul_sqrdmlsh_neon
@@ -20460,7 +20460,7 @@ L_mldsa_decompose_q88_consts:
 WC_ASM_ATT_HIDDEN(mldsa_decompose_q88_neon)
 .type	mldsa_decompose_q88_neon,@function
 .align	2
-mldsa_decompose_q88_neon:
+mldsa_decompose_q88_neon: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_decompose_q88_neon
@@ -20604,7 +20604,7 @@ L_mldsa_decompose_q32_consts:
 WC_ASM_ATT_HIDDEN(mldsa_decompose_q32_neon)
 .type	mldsa_decompose_q32_neon,@function
 .align	2
-mldsa_decompose_q32_neon:
+mldsa_decompose_q32_neon: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_decompose_q32_neon
@@ -20728,7 +20728,7 @@ L_mldsa_use_hint_q88_consts:
 WC_ASM_ATT_HIDDEN(mldsa_use_hint_q88_neon)
 .type	mldsa_use_hint_q88_neon,@function
 .align	2
-mldsa_use_hint_q88_neon:
+mldsa_use_hint_q88_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_use_hint_q88_neon
@@ -20879,7 +20879,7 @@ L_mldsa_use_hint_q32_consts:
 WC_ASM_ATT_HIDDEN(mldsa_use_hint_q32_neon)
 .type	mldsa_use_hint_q32_neon,@function
 .align	2
-mldsa_use_hint_q32_neon:
+mldsa_use_hint_q32_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_use_hint_q32_neon
@@ -21008,7 +21008,7 @@ L_mldsa_make_hint_bits:
 WC_ASM_ATT_HIDDEN(mldsa_make_hint_neon)
 .type	mldsa_make_hint_neon,@function
 .align	2
-mldsa_make_hint_neon:
+mldsa_make_hint_neon: WC_ASM_FILC(int(ptr, ptr, ptr, int, int, int))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_make_hint_neon
@@ -21121,7 +21121,7 @@ L_mldsa_make_hint_done:
 WC_ASM_ATT_HIDDEN(mldsa_mul_vec_4_neon)
 .type	mldsa_mul_vec_4_neon,@function
 .align	2
-mldsa_mul_vec_4_neon:
+mldsa_mul_vec_4_neon: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_mul_vec_4_neon
@@ -22683,7 +22683,7 @@ _mldsa_mul_vec_4_neon:
 WC_ASM_ATT_HIDDEN(mldsa_mul_vec_5_neon)
 .type	mldsa_mul_vec_5_neon,@function
 .align	2
-mldsa_mul_vec_5_neon:
+mldsa_mul_vec_5_neon: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_mul_vec_5_neon
@@ -24501,7 +24501,7 @@ _mldsa_mul_vec_5_neon:
 WC_ASM_ATT_HIDDEN(mldsa_mul_vec_7_neon)
 .type	mldsa_mul_vec_7_neon,@function
 .align	2
-mldsa_mul_vec_7_neon:
+mldsa_mul_vec_7_neon: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_mul_vec_7_neon
@@ -26935,7 +26935,7 @@ L_mldsa_decode_eta_2_neon_konst:
 WC_ASM_ATT_HIDDEN(mldsa_decode_eta_2_neon)
 .type	mldsa_decode_eta_2_neon,@function
 .align	2
-mldsa_decode_eta_2_neon:
+mldsa_decode_eta_2_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_decode_eta_2_neon
@@ -27154,7 +27154,7 @@ L_mldsa_decode_eta_4_neon_konst:
 WC_ASM_ATT_HIDDEN(mldsa_decode_eta_4_neon)
 .type	mldsa_decode_eta_4_neon,@function
 .align	2
-mldsa_decode_eta_4_neon:
+mldsa_decode_eta_4_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_decode_eta_4_neon
@@ -27321,7 +27321,7 @@ L_mldsa_decode_t1_neon_mask:
 WC_ASM_ATT_HIDDEN(mldsa_decode_t1_neon)
 .type	mldsa_decode_t1_neon,@function
 .align	2
-mldsa_decode_t1_neon:
+mldsa_decode_t1_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_decode_t1_neon
@@ -27469,7 +27469,7 @@ L_mldsa_decode_t0_neon_konst:
 WC_ASM_ATT_HIDDEN(mldsa_decode_t0_neon)
 .type	mldsa_decode_t0_neon,@function
 .align	2
-mldsa_decode_t0_neon:
+mldsa_decode_t0_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_decode_t0_neon
@@ -27624,7 +27624,7 @@ L_mldsa_decode_gamma1_17_neon_konst:
 WC_ASM_ATT_HIDDEN(mldsa_decode_gamma1_17_neon)
 .type	mldsa_decode_gamma1_17_neon,@function
 .align	2
-mldsa_decode_gamma1_17_neon:
+mldsa_decode_gamma1_17_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_decode_gamma1_17_neon
@@ -27761,7 +27761,7 @@ L_mldsa_decode_gamma1_19_neon_konst:
 WC_ASM_ATT_HIDDEN(mldsa_decode_gamma1_19_neon)
 .type	mldsa_decode_gamma1_19_neon,@function
 .align	2
-mldsa_decode_gamma1_19_neon:
+mldsa_decode_gamma1_19_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_decode_gamma1_19_neon
@@ -27848,7 +27848,7 @@ L_mldsa_encode_w1_88_neon_idx:
 WC_ASM_ATT_HIDDEN(mldsa_encode_w1_88_neon)
 .type	mldsa_encode_w1_88_neon,@function
 .align	2
-mldsa_encode_w1_88_neon:
+mldsa_encode_w1_88_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_encode_w1_88_neon
@@ -27919,7 +27919,7 @@ L_mldsa_encode_w1_32_neon_idx:
 WC_ASM_ATT_HIDDEN(mldsa_encode_w1_32_neon)
 .type	mldsa_encode_w1_32_neon,@function
 .align	2
-mldsa_encode_w1_32_neon:
+mldsa_encode_w1_32_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_encode_w1_32_neon
@@ -28019,7 +28019,7 @@ L_mldsa_encode_gamma1_17_neon_gam:
 WC_ASM_ATT_HIDDEN(mldsa_encode_gamma1_17_neon)
 .type	mldsa_encode_gamma1_17_neon,@function
 .align	2
-mldsa_encode_gamma1_17_neon:
+mldsa_encode_gamma1_17_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_encode_gamma1_17_neon
@@ -28128,7 +28128,7 @@ L_mldsa_encode_gamma1_19_neon_gam:
 WC_ASM_ATT_HIDDEN(mldsa_encode_gamma1_19_neon)
 .type	mldsa_encode_gamma1_19_neon,@function
 .align	2
-mldsa_encode_gamma1_19_neon:
+mldsa_encode_gamma1_19_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_encode_gamma1_19_neon
@@ -28186,7 +28186,7 @@ L_mldsa_encode_gamma1_19_neon_loop:
 WC_ASM_ATT_HIDDEN(mldsa_vec_check_low_neon)
 .type	mldsa_vec_check_low_neon,@function
 .align	2
-mldsa_vec_check_low_neon:
+mldsa_vec_check_low_neon: WC_ASM_FILC(int(ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_vec_check_low_neon
@@ -28250,7 +28250,7 @@ L_mldsa_vec_check_low_inner:
 WC_ASM_ATT_HIDDEN(mldsa_poly_add_neon)
 .type	mldsa_poly_add_neon,@function
 .align	2
-mldsa_poly_add_neon:
+mldsa_poly_add_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_poly_add_neon
@@ -28290,7 +28290,7 @@ L_mldsa_poly_add_neon_loop:
 WC_ASM_ATT_HIDDEN(mldsa_poly_sub_neon)
 .type	mldsa_poly_sub_neon,@function
 .align	2
-mldsa_poly_sub_neon:
+mldsa_poly_sub_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_poly_sub_neon
@@ -28346,7 +28346,7 @@ L_mldsa_poly_make_pos_neon_q:
 WC_ASM_ATT_HIDDEN(mldsa_poly_make_pos_neon)
 .type	mldsa_poly_make_pos_neon,@function
 .align	2
-mldsa_poly_make_pos_neon:
+mldsa_poly_make_pos_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_poly_make_pos_neon
@@ -28415,7 +28415,7 @@ L_mldsa_poly_red_neon_q:
 WC_ASM_ATT_HIDDEN(mldsa_poly_red_neon)
 .type	mldsa_poly_red_neon,@function
 .align	2
-mldsa_poly_red_neon:
+mldsa_poly_red_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_poly_red_neon
@@ -28569,7 +28569,7 @@ L_mldsa_extract_coeffs_eta2_neon_idx:
 WC_ASM_ATT_HIDDEN(mldsa_extract_coeffs_eta2_neon)
 .type	mldsa_extract_coeffs_eta2_neon,@function
 .align	2
-mldsa_extract_coeffs_eta2_neon:
+mldsa_extract_coeffs_eta2_neon: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_extract_coeffs_eta2_neon
@@ -28832,7 +28832,7 @@ L_mldsa_extract_coeffs_eta4_neon_idx:
 WC_ASM_ATT_HIDDEN(mldsa_extract_coeffs_eta4_neon)
 .type	mldsa_extract_coeffs_eta4_neon,@function
 .align	2
-mldsa_extract_coeffs_eta4_neon:
+mldsa_extract_coeffs_eta4_neon: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_extract_coeffs_eta4_neon
@@ -29111,7 +29111,7 @@ L_mldsa_rej_uniform_indices:
 WC_ASM_ATT_HIDDEN(mldsa_rej_uniform_neon)
 .type	mldsa_rej_uniform_neon,@function
 .align	2
-mldsa_rej_uniform_neon:
+mldsa_rej_uniform_neon: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mldsa_rej_uniform_neon
