@@ -26,9 +26,360 @@
 
 #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
 
+#include <wolfssl/wolfcrypt/random.h>
+#include <wolfssl/wolfcrypt/hash.h>
+#include <wolfssl/wolfcrypt/dilithium.h>
+#ifndef NO_RSA
+    #include <wolfssl/wolfcrypt/rsa.h>
+#endif
+#ifdef HAVE_ECC
+    #include <wolfssl/wolfcrypt/ecc.h>
+#endif
+#ifdef HAVE_ED25519
+    #include <wolfssl/wolfcrypt/ed25519.h>
+#endif
+#ifdef HAVE_ED448
+    #include <wolfssl/wolfcrypt/ed448.h>
+#endif
+
 #ifdef __cplusplus
     extern "C" {
 #endif
+
+/* Values are stable; 11 and 14 are reserved for the brainpool rows. */
+enum wc_CompositeType {
+    WC_COMPOSITE_NONE                          = 0,
+    WC_COMPOSITE_MLDSA44_RSA2048_PSS_SHA256    = 1,
+    WC_COMPOSITE_MLDSA44_RSA2048_PKCS15_SHA256 = 2,
+    WC_COMPOSITE_MLDSA44_ED25519_SHA512        = 3,
+    WC_COMPOSITE_MLDSA44_ECDSA_P256_SHA256     = 4,
+    WC_COMPOSITE_MLDSA65_RSA3072_PSS_SHA512    = 5,
+    WC_COMPOSITE_MLDSA65_RSA3072_PKCS15_SHA512 = 6,
+    WC_COMPOSITE_MLDSA65_RSA4096_PSS_SHA512    = 7,
+    WC_COMPOSITE_MLDSA65_RSA4096_PKCS15_SHA512 = 8,
+    WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512     = 9,
+    WC_COMPOSITE_MLDSA65_ECDSA_P384_SHA512     = 10,
+    WC_COMPOSITE_MLDSA65_ED25519_SHA512        = 12,
+    WC_COMPOSITE_MLDSA87_ECDSA_P384_SHA512     = 13,
+    WC_COMPOSITE_MLDSA87_ED448_SHAKE256        = 15,
+    WC_COMPOSITE_MLDSA87_RSA3072_PSS_SHA512    = 16,
+    WC_COMPOSITE_MLDSA87_RSA4096_PSS_SHA512    = 17,
+    WC_COMPOSITE_MLDSA87_ECDSA_P521_SHA512     = 18,
+    WC_COMPOSITE_TYPE_MAX                      = 18
+};
+
+/* Component algorithms, as reported by wc_CompositeTypeGetInfo(). */
+enum wc_CompositeAlgo {
+    WC_COMPOSITE_ALGO_NONE        = 0,
+    WC_COMPOSITE_ALGO_MLDSA       = 1,
+    WC_COMPOSITE_ALGO_RSA_PSS     = 2,
+    WC_COMPOSITE_ALGO_RSA_PKCS15  = 3,
+    WC_COMPOSITE_ALGO_ECDSA       = 4,
+    WC_COMPOSITE_ALGO_ED25519     = 5,
+    WC_COMPOSITE_ALGO_ED448       = 6
+};
+
+#define WC_COMPOSITE_MAX_CTX_SZ     255
+
+#if !defined(WOLFSSL_MLDSA_NO_SIGN) && !defined(WOLFSSL_MLDSA_VERIFY_ONLY)
+    #define WC_COMPOSITE_SIGN
+#endif
+#ifndef WOLFSSL_MLDSA_NO_VERIFY
+    #define WC_COMPOSITE_VERIFY
+#endif
+/* After dilithium.h, which maps the legacy WOLFSSL_DILITHIUM_* names. */
+#ifdef WOLFSSL_MLDSA_FIPS204_DRAFT
+    #error "WOLFSSL_HAVE_COMPOSITE_SIG requires FIPS 204 ML-DSA"
+#endif
+#if defined(WC_COMPOSITE_SIGN) && defined(WOLFSSL_MLDSA_NO_MAKE_KEY)
+    #error "WOLFSSL_HAVE_COMPOSITE_SIG signing requires ML-DSA keygen"
+#endif
+#if !defined(WC_COMPOSITE_VERIFY) && !defined(WOLFCRYPT_ONLY)
+    #error "WOLFSSL_HAVE_COMPOSITE_SIG with TLS requires ML-DSA verification"
+#endif
+
+/* Traditional components compiled in. */
+#ifndef NO_RSA
+    #if RSA_MIN_SIZE <= 2048 && RSA_MAX_SIZE >= 2048
+        #define WC_COMPOSITE_RSA2048
+    #endif
+    #if RSA_MIN_SIZE <= 3072 && RSA_MAX_SIZE >= 3072
+        #define WC_COMPOSITE_RSA3072
+    #endif
+    #if RSA_MIN_SIZE <= 4096 && RSA_MAX_SIZE >= 4096
+        #define WC_COMPOSITE_RSA4096
+    #endif
+#endif
+#if defined(HAVE_ECC) && defined(HAVE_ECC_SIGN) && \
+    defined(HAVE_ECC_VERIFY) && defined(HAVE_ECC_KEY_IMPORT) && \
+    defined(HAVE_ECC_KEY_EXPORT)
+    #if (!defined(NO_ECC256) || defined(HAVE_ALL_CURVES)) && \
+        ECC_MIN_KEY_SZ <= 256 && !defined(NO_SHA256)
+        #define WC_COMPOSITE_P256
+    #endif
+    #if (defined(HAVE_ECC384) || defined(HAVE_ALL_CURVES)) && \
+        ECC_MIN_KEY_SZ <= 384 && defined(WOLFSSL_SHA384)
+        #define WC_COMPOSITE_P384
+    #endif
+    #if (defined(HAVE_ECC521) || defined(HAVE_ALL_CURVES)) && \
+        ECC_MIN_KEY_SZ <= 521
+        #define WC_COMPOSITE_P521
+    #endif
+#endif
+#if defined(HAVE_ED25519) && defined(HAVE_ED25519_SIGN) && \
+    defined(HAVE_ED25519_VERIFY) && defined(HAVE_ED25519_KEY_IMPORT) && \
+    defined(HAVE_ED25519_KEY_EXPORT) && defined(HAVE_ED25519_MAKE_KEY)
+    #define WC_COMPOSITE_ED25519
+#endif
+#if defined(HAVE_ED448) && defined(HAVE_ED448_SIGN) && \
+    defined(HAVE_ED448_VERIFY) && defined(HAVE_ED448_KEY_IMPORT) && \
+    defined(HAVE_ED448_KEY_EXPORT) && defined(WOLFSSL_SHAKE256)
+    #define WC_COMPOSITE_ED448
+#endif
+
+/* Composite algorithms compiled in. */
+#if !defined(WOLFSSL_NO_ML_DSA_44) && !defined(NO_SHA256)
+    #if defined(WC_COMPOSITE_RSA2048) && defined(WC_RSA_PSS)
+        #define WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PSS_SHA256
+    #endif
+    #ifdef WC_COMPOSITE_RSA2048
+        #define WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256
+    #endif
+    #ifdef WC_COMPOSITE_ED25519
+        #define WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512
+    #endif
+    #ifdef WC_COMPOSITE_P256
+        #define WC_COMPOSITE_HAVE_MLDSA44_ECDSA_P256_SHA256
+    #endif
+#endif
+#ifndef WOLFSSL_NO_ML_DSA_65
+    #if defined(WC_COMPOSITE_RSA3072) && defined(WC_RSA_PSS) && \
+        !defined(NO_SHA256)
+        #define WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PSS_SHA512
+    #endif
+    #if defined(WC_COMPOSITE_RSA3072) && !defined(NO_SHA256)
+        #define WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PKCS15_SHA512
+    #endif
+    #if defined(WC_COMPOSITE_RSA4096) && defined(WC_RSA_PSS) && \
+        defined(WOLFSSL_SHA384)
+        #define WC_COMPOSITE_HAVE_MLDSA65_RSA4096_PSS_SHA512
+    #endif
+    #if defined(WC_COMPOSITE_RSA4096) && defined(WOLFSSL_SHA384)
+        #define WC_COMPOSITE_HAVE_MLDSA65_RSA4096_PKCS15_SHA512
+    #endif
+    #ifdef WC_COMPOSITE_P256
+        #define WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512
+    #endif
+    #ifdef WC_COMPOSITE_P384
+        #define WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P384_SHA512
+    #endif
+    #ifdef WC_COMPOSITE_ED25519
+        #define WC_COMPOSITE_HAVE_MLDSA65_ED25519_SHA512
+    #endif
+#endif
+#ifndef WOLFSSL_NO_ML_DSA_87
+    #ifdef WC_COMPOSITE_P384
+        #define WC_COMPOSITE_HAVE_MLDSA87_ECDSA_P384_SHA512
+    #endif
+    #ifdef WC_COMPOSITE_ED448
+        #define WC_COMPOSITE_HAVE_MLDSA87_ED448_SHAKE256
+    #endif
+    #if defined(WC_COMPOSITE_RSA3072) && defined(WC_RSA_PSS) && \
+        !defined(NO_SHA256)
+        #define WC_COMPOSITE_HAVE_MLDSA87_RSA3072_PSS_SHA512
+    #endif
+    #if defined(WC_COMPOSITE_RSA4096) && defined(WC_RSA_PSS) && \
+        defined(WOLFSSL_SHA384)
+        #define WC_COMPOSITE_HAVE_MLDSA87_RSA4096_PSS_SHA512
+    #endif
+    #ifdef WC_COMPOSITE_P521
+        #define WC_COMPOSITE_HAVE_MLDSA87_ECDSA_P521_SHA512
+    #endif
+#endif
+
+/* Traditional component families used by a compiled algorithm. */
+#if defined(WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PSS_SHA256) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PSS_SHA512) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PKCS15_SHA512) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_RSA4096_PSS_SHA512) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_RSA4096_PKCS15_SHA512) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA87_RSA3072_PSS_SHA512) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA87_RSA4096_PSS_SHA512)
+    #define WC_COMPOSITE_USE_RSA
+#endif
+#if defined(WC_COMPOSITE_HAVE_MLDSA44_ECDSA_P256_SHA256) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P384_SHA512) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA87_ECDSA_P384_SHA512) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA87_ECDSA_P521_SHA512)
+    #define WC_COMPOSITE_USE_ECC
+#endif
+#if defined(WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512) || \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ED25519_SHA512)
+    #define WC_COMPOSITE_USE_ED25519
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA87_ED448_SHAKE256
+    #define WC_COMPOSITE_USE_ED448
+#endif
+
+#if !defined(WC_COMPOSITE_USE_RSA) && !defined(WC_COMPOSITE_USE_ECC) && \
+    !defined(WC_COMPOSITE_USE_ED25519) && !defined(WC_COMPOSITE_USE_ED448)
+    #error "WOLFSSL_HAVE_COMPOSITE_SIG: no algorithm has its components"
+#endif
+
+/* Largest component sizes among the compiled components. */
+#define WC_COMPOSITE_MAX2(a, b)     (((a) > (b)) ? (a) : (b))
+#if defined(WC_COMPOSITE_USE_RSA) && defined(WC_COMPOSITE_RSA4096)
+    #define WC_COMPOSITE_RSA_MAX_BYTES  512
+#elif defined(WC_COMPOSITE_USE_RSA) && defined(WC_COMPOSITE_RSA3072)
+    #define WC_COMPOSITE_RSA_MAX_BYTES  384
+#elif defined(WC_COMPOSITE_USE_RSA)
+    #define WC_COMPOSITE_RSA_MAX_BYTES  256
+#else
+    #define WC_COMPOSITE_RSA_MAX_BYTES  0
+#endif
+#if defined(WC_COMPOSITE_USE_ECC) && defined(WC_COMPOSITE_P521)
+    #define WC_COMPOSITE_ECC_MAX_BYTES  66
+#elif defined(WC_COMPOSITE_USE_ECC) && defined(WC_COMPOSITE_P384)
+    #define WC_COMPOSITE_ECC_MAX_BYTES  48
+#elif defined(WC_COMPOSITE_USE_ECC)
+    #define WC_COMPOSITE_ECC_MAX_BYTES  32
+#else
+    #define WC_COMPOSITE_ECC_MAX_BYTES  0
+#endif
+#ifdef WC_COMPOSITE_USE_ECC
+    #define WC_COMPOSITE_ECC_SIG_EXTRA  (SIG_HEADER_SZ + ECC_MAX_PAD_SZ)
+#else
+    #define WC_COMPOSITE_ECC_SIG_EXTRA  0
+#endif
+#ifdef WC_COMPOSITE_USE_ED25519
+    #define WC_COMPOSITE_ED25519_MAX_SZ ED25519_SIG_SIZE
+#else
+    #define WC_COMPOSITE_ED25519_MAX_SZ 0
+#endif
+#ifdef WC_COMPOSITE_USE_ED448
+    #define WC_COMPOSITE_ED448_MAX_SZ   ED448_SIG_SIZE
+#else
+    #define WC_COMPOSITE_ED448_MAX_SZ   0
+#endif
+/* Bounds hold for any RSA exponent and prime split and an ECPrivateKey
+ * that carries its public key. */
+#define WC_COMPOSITE_SECOND_MAX_SZ(rsa, ecc) \
+    WC_COMPOSITE_MAX2(rsa, WC_COMPOSITE_MAX2(ecc, \
+        WC_COMPOSITE_MAX2(WC_COMPOSITE_ED25519_MAX_SZ, \
+            WC_COMPOSITE_ED448_MAX_SZ)))
+
+#define WC_COMPOSITE_MAX_SIG_SZ     (MLDSA_MAX_SIG_SIZE + \
+    WC_COMPOSITE_SECOND_MAX_SZ(WC_COMPOSITE_RSA_MAX_BYTES, \
+        2 * WC_COMPOSITE_ECC_MAX_BYTES + WC_COMPOSITE_ECC_SIG_EXTRA))
+#define WC_COMPOSITE_MAX_PUB_SZ     (MLDSA_MAX_PUB_KEY_SIZE + \
+    WC_COMPOSITE_SECOND_MAX_SZ(2 * WC_COMPOSITE_RSA_MAX_BYTES + 16, \
+        2 * WC_COMPOSITE_ECC_MAX_BYTES + 1))
+#define WC_COMPOSITE_MAX_PRIV_SZ    (MLDSA_SEED_SZ + \
+    WC_COMPOSITE_SECOND_MAX_SZ(6 * WC_COMPOSITE_RSA_MAX_BYTES + 64, \
+        3 * WC_COMPOSITE_ECC_MAX_BYTES + 32))
+
+typedef struct wc_CompositeParams wc_CompositeParams;
+
+/* What a composite type is made of. */
+typedef struct wc_CompositeInfo {
+    int    firstAlgo;   /* enum wc_CompositeAlgo */
+    int    firstParam;  /* ML-DSA level */
+    int    secondAlgo;  /* enum wc_CompositeAlgo */
+    int    secondParam; /* RSA modulus bits, ECC curve id, or 0 */
+    int    phType;      /* enum wc_HashType of PH(M) */
+    word32 maxSigSz;
+    /* In bytes: WC_MLDSA_xx_KEY_SIZE, and the RSA modulus, ECC curve or
+     * EdDSA key size. */
+    word32 firstKeySz;
+    word32 secondKeySz;
+} wc_CompositeInfo;
+
+typedef struct wc_CompositeMlDsa {
+    wc_MlDsaKey key;
+    byte        seed[MLDSA_SEED_SZ];
+} wc_CompositeMlDsa;
+
+typedef struct wc_CompositeKey {
+    union {
+        wc_CompositeMlDsa mldsa;
+    } first;
+    union {
+    #ifdef WC_COMPOSITE_USE_RSA
+        RsaKey rsa;
+    #endif
+    #ifdef WC_COMPOSITE_USE_ECC
+        ecc_key ecc;
+    #endif
+    #ifdef WC_COMPOSITE_USE_ED25519
+        ed25519_key ed25519;
+    #endif
+    #ifdef WC_COMPOSITE_USE_ED448
+        ed448_key ed448;
+    #endif
+    } second;
+    const wc_CompositeParams* params;
+    void* heap;
+    int   devId;
+    byte  compInit;
+    byte  pubSet;
+    byte  privSet;
+} wc_CompositeKey;
+
+WOLFSSL_API int  wc_CompositeKey_Init(wc_CompositeKey* key, void* heap,
+    int devId);
+WOLFSSL_API int  wc_CompositeKey_SetType(wc_CompositeKey* key, int type);
+WOLFSSL_API void wc_CompositeKey_Free(wc_CompositeKey* key);
+#ifndef WC_NO_CONSTRUCTORS
+WOLFSSL_API wc_CompositeKey* wc_CompositeKey_New(void* heap, int devId);
+WOLFSSL_API int  wc_CompositeKey_Delete(wc_CompositeKey* key,
+    wc_CompositeKey** key_p);
+#endif
+WOLFSSL_API int  wc_CompositeKey_GetType(const wc_CompositeKey* key);
+
+#ifdef WC_COMPOSITE_SIGN
+WOLFSSL_API int  wc_CompositeKey_MakeKey(wc_CompositeKey* key, WC_RNG* rng);
+WOLFSSL_API int  wc_CompositeKey_Sign(wc_CompositeKey* key, const byte* ctx,
+    byte ctxSz, byte* sig, word32* sigSz, const byte* msg, word32 msgSz,
+    WC_RNG* rng);
+WOLFSSL_API int  wc_CompositeKey_SignPreHash(wc_CompositeKey* key,
+    const byte* ctx, byte ctxSz, byte* sig, word32* sigSz, const byte* ph,
+    word32 phSz, WC_RNG* rng);
+WOLFSSL_API int  wc_CompositeKey_ImportPrivate(wc_CompositeKey* key,
+    const byte* in, word32 inSz);
+WOLFSSL_API int  wc_CompositeKey_ExportPrivate(wc_CompositeKey* key,
+    byte* out, word32* outSz);
+WOLFSSL_API int  wc_CompositeKey_GetPrivLen(wc_CompositeKey* key,
+    word32* len);
+WOLFSSL_API int  wc_CompositeKey_CheckKey(wc_CompositeKey* key);
+#endif
+#ifdef WC_COMPOSITE_VERIFY
+/* res is 1 only when both components verify; an error return also rejects. */
+WOLFSSL_API int  wc_CompositeKey_Verify(wc_CompositeKey* key, const byte* sig,
+    word32 sigSz, const byte* ctx, byte ctxSz, const byte* msg, word32 msgSz,
+    int* res);
+WOLFSSL_API int  wc_CompositeKey_VerifyPreHash(wc_CompositeKey* key,
+    const byte* sig, word32 sigSz, const byte* ctx, byte ctxSz,
+    const byte* ph, word32 phSz, int* res);
+#endif
+WOLFSSL_API int  wc_CompositeKey_ImportPublic(wc_CompositeKey* key,
+    const byte* in, word32 inSz);
+WOLFSSL_API int  wc_CompositeKey_ExportPublic(wc_CompositeKey* key,
+    byte* out, word32* outSz);
+WOLFSSL_API int  wc_CompositeKey_GetPubLen(wc_CompositeKey* key, word32* len);
+WOLFSSL_API int  wc_CompositeKey_GetSigLen(const wc_CompositeKey* key,
+    word32* len);
+
+WOLFSSL_API const char* wc_CompositeTypeToName(int type);
+WOLFSSL_API int  wc_CompositeTypeFromName(const char* name);
+/* Next compiled type after type, starting from and ending with NONE. */
+WOLFSSL_API int  wc_CompositeTypeNext(int type);
+WOLFSSL_API int  wc_CompositeTypeGetInfo(int type, wc_CompositeInfo* info);
+/* PH(M) of type, as Sign and Verify compute it. *phSz is the buffer size on
+ * entry and the digest size on return, also with BUFFER_E. */
+WOLFSSL_API int  wc_CompositeTypePreHash(int type, const byte* msg,
+    word32 msgSz, byte* ph, word32* phSz, void* heap, int devId);
 
 #ifdef __cplusplus
     } /* extern "C" */

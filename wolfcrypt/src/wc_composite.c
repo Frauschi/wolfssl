@@ -24,5 +24,1716 @@
 #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
 
 #include <wolfssl/wolfcrypt/wc_composite.h>
+#include <wolfssl/wolfcrypt/asn.h>
+#include <wolfssl/wolfcrypt/error-crypt.h>
+#ifdef NO_INLINE
+    #include <wolfssl/wolfcrypt/misc.h>
+#else
+    #define WOLFSSL_MISC_INCLUDED
+    #include <wolfcrypt/src/misc.c>
+#endif
+
+#define COMP_PREFIX_SZ          32
+#define COMP_LABEL_TAG_SZ       8   /* "COMPSIG-" */
+#define COMP_LABEL_MAX_SZ       48
+#define COMP_PH_MAX_SZ          64
+#define COMP_MPRIME_MAX_SZ      (COMP_PREFIX_SZ + COMP_LABEL_MAX_SZ + 1 + \
+                                 WC_COMPOSITE_MAX_CTX_SZ + COMP_PH_MAX_SZ)
+
+#define COMP_MLDSA_KEY(slot)    (&((wc_CompositeMlDsa*)(slot))->key)
+#define COMP_MLDSA_SEED(slot)   (((wc_CompositeMlDsa*)(slot))->seed)
+
+typedef struct wc_CompSigOps wc_CompSigOps;
+
+/* One component algorithm of a composite. */
+typedef struct wc_CompSigComp {
+    const wc_CompSigOps* ops;
+    byte   algo;    /* enum wc_CompositeAlgo */
+    int    param;   /* ML-DSA level, ECC curve id or RSA modulus bits */
+    word16 pubSz;   /* 0 when variable */
+    word16 privSz;  /* 0 when variable */
+    word16 sigSz;   /* exact, or the maximum when variable */
+    word16 keySz;   /* as wc_CompositeInfo firstKeySz and secondKeySz */
+    byte   hash;    /* hash of M' for a traditional signature */
+    byte   mgf;     /* MGF1 for RSA-PSS, 0 for PKCS #1 v1.5 */
+} wc_CompSigComp;
+
+/* With out NULL, export sets *outSz to the size it needs. */
+struct wc_CompSigOps {
+    int  (*init)(void* slot, const wc_CompSigComp* c, void* heap,
+        int devId);
+    void (*free)(void* slot);
+    int  (*importPub)(void* slot, const wc_CompSigComp* c,
+        const byte* in, word32 inSz);
+    int  (*exportPub)(void* slot, const wc_CompSigComp* c,
+        byte* out, word32* outSz);
+#ifdef WC_COMPOSITE_SIGN
+    int  (*makeKey)(void* slot, const wc_CompSigComp* c, WC_RNG* rng);
+    int  (*importPriv)(void* slot, const wc_CompSigComp* c,
+        const byte* in, word32 inSz);
+    int  (*exportPriv)(void* slot, const wc_CompSigComp* c,
+        byte* out, word32* outSz);
+    int  (*check)(void* slot, const wc_CompSigComp* c);
+    int  (*sign)(void* slot, const wc_CompSigComp* c,
+        const byte* label, byte labelSz, const byte* m, word32 mSz,
+        byte* sig, word32* sigSz, WC_RNG* rng);
+#endif
+#ifdef WC_COMPOSITE_VERIFY
+    int  (*verify)(void* slot, const wc_CompSigComp* c,
+        const byte* label, byte labelSz, const byte* m, word32 mSz,
+        const byte* sig, word32 sigSz, int* res);
+#endif
+};
+
+struct wc_CompositeParams {
+    const char*    prefix;
+    const char*    label;
+    byte           labelSz;
+    wc_CompSigComp first;
+    wc_CompSigComp second;
+    int            type;
+    byte           phType;
+};
+
+#ifdef WC_COMPOSITE_SIGN
+    #define COMP_SIGN_OPS(mk, ip, ep, ck, sg)   mk, ip, ep, ck, sg,
+#else
+    #define COMP_SIGN_OPS(mk, ip, ep, ck, sg) /* null expansion */
+#endif
+#ifdef WC_COMPOSITE_VERIFY
+    #define COMP_VERIFY_OPS(vf)                 vf
+#else
+    #define COMP_VERIFY_OPS(vf) /* null expansion */
+#endif
+
+/* *outSz is the size of out on entry and the digest size on return. */
+static int compHash(int hashType, const byte* m, word32 mSz, byte* out,
+    word32* outSz, void* heap, int devId)
+{
+    word32 bufSz = *outSz;
+    int ret = wc_HashGetDigestSize((enum wc_HashType)hashType);
+
+    if (ret > 0) {
+        *outSz = (word32)ret;
+        if (bufSz < *outSz) {
+            ret = BUFFER_E;
+        }
+        else {
+            ret = wc_Hash_ex((enum wc_HashType)hashType, m, mSz, out, *outSz,
+                heap, devId);
+        }
+    }
+    return ret;
+}
+
+#if defined(WC_COMPOSITE_USE_RSA) || \
+    (defined(WC_COMPOSITE_USE_ECC) && defined(WC_COMPOSITE_SIGN))
+/* Match the tags of the first two fields, rejecting a PKCS #8 or
+ * SubjectPublicKeyInfo wrapper around a component key. */
+static int compCheckDer(const byte* in, word32 inSz, byte tag1, byte tag2)
+{
+    word32 idx = 0;
+    int len = 0;
+    byte tag = 0;
+    int ret = GetSequence(in, &idx, &len, inSz);
+
+    if (ret >= 0) {
+        ret = GetASNTag(in, &idx, &tag, inSz);
+    }
+    if ((ret == 0) && (tag == tag1)) {
+        ret = GetLength(in, &idx, &len, inSz);
+    }
+    else if (ret == 0) {
+        ret = ASN_PARSE_E;
+    }
+    if (ret >= 0) {
+        idx += (word32)len;
+        ret = GetASNTag(in, &idx, &tag, inSz);
+    }
+    if ((ret == 0) && (tag != tag2)) {
+        ret = ASN_PARSE_E;
+    }
+    return (ret < 0) ? ret : 0;
+}
+#endif
+
+/* ML-DSA. The private key is the 32-byte seed, kept next to the key. */
+
+static int compMlDsaInit(void* slot, const wc_CompSigComp* c, void* heap,
+    int devId)
+{
+    int ret = wc_MlDsaKey_Init(COMP_MLDSA_KEY(slot), heap, devId);
+
+    if (ret == 0) {
+        ret = wc_MlDsaKey_SetParams(COMP_MLDSA_KEY(slot), (byte)c->param);
+        if (ret != 0) {
+            wc_MlDsaKey_Free(COMP_MLDSA_KEY(slot));
+        }
+    }
+    return ret;
+}
+
+static void compMlDsaFree(void* slot)
+{
+    wc_MlDsaKey_Free(COMP_MLDSA_KEY(slot));
+    ForceZero(COMP_MLDSA_SEED(slot), MLDSA_SEED_SZ);
+}
+
+static int compMlDsaImportPub(void* slot, const wc_CompSigComp* c,
+    const byte* in, word32 inSz)
+{
+    (void)c;
+    return wc_MlDsaKey_ImportPubRaw(COMP_MLDSA_KEY(slot), in, inSz);
+}
+
+static int compMlDsaExportPub(void* slot, const wc_CompSigComp* c,
+    byte* out, word32* outSz)
+{
+    int ret = 0;
+
+    if (out == NULL) {
+        *outSz = c->pubSz;
+    }
+    else {
+        ret = wc_MlDsaKey_ExportPubRaw(COMP_MLDSA_KEY(slot), out, outSz);
+    }
+    return ret;
+}
+
+#ifdef WC_COMPOSITE_SIGN
+static int compMlDsaMakeKey(void* slot, const wc_CompSigComp* c,
+    WC_RNG* rng)
+{
+    int ret = wc_RNG_GenerateBlock(rng, COMP_MLDSA_SEED(slot), c->privSz);
+
+    if (ret == 0) {
+        ret = wc_MlDsaKey_MakeKeyFromSeed(COMP_MLDSA_KEY(slot),
+            COMP_MLDSA_SEED(slot));
+    }
+    return ret;
+}
+
+static int compMlDsaImportPriv(void* slot, const wc_CompSigComp* c,
+    const byte* in, word32 inSz)
+{
+    (void)c;
+    XMEMCPY(COMP_MLDSA_SEED(slot), in, inSz);
+    return wc_MlDsaKey_MakeKeyFromSeed(COMP_MLDSA_KEY(slot),
+        COMP_MLDSA_SEED(slot));
+}
+
+static int compMlDsaExportPriv(void* slot, const wc_CompSigComp* c,
+    byte* out, word32* outSz)
+{
+    if (out != NULL) {
+        XMEMCPY(out, COMP_MLDSA_SEED(slot), c->privSz);
+    }
+    *outSz = c->privSz;
+    return 0;
+}
+
+static int compMlDsaCheck(void* slot, const wc_CompSigComp* c)
+{
+    (void)c;
+#ifdef WOLFSSL_MLDSA_CHECK_KEY
+    return wc_MlDsaKey_CheckKey(COMP_MLDSA_KEY(slot));
+#else
+    (void)slot;
+    return NOT_COMPILED_IN;
+#endif
+}
+
+static int compMlDsaSign(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
+    word32* sigSz, WC_RNG* rng)
+{
+    (void)c;
+    return wc_MlDsaKey_SignCtx(COMP_MLDSA_KEY(slot), label, labelSz, sig, sigSz,
+        m, mSz, rng);
+}
+#endif /* WC_COMPOSITE_SIGN */
+
+#ifdef WC_COMPOSITE_VERIFY
+static int compMlDsaVerify(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz,
+    const byte* sig, word32 sigSz, int* res)
+{
+    (void)c;
+    return wc_MlDsaKey_VerifyCtx(COMP_MLDSA_KEY(slot), sig, sigSz, label,
+        labelSz, m, mSz, res);
+}
+#endif
+
+static const wc_CompSigOps compMlDsaOps = {
+    compMlDsaInit, compMlDsaFree, compMlDsaImportPub, compMlDsaExportPub,
+    COMP_SIGN_OPS(compMlDsaMakeKey, compMlDsaImportPriv, compMlDsaExportPriv,
+        compMlDsaCheck, compMlDsaSign)
+    COMP_VERIFY_OPS(compMlDsaVerify)
+};
+
+#ifdef WC_COMPOSITE_USE_ECC
+/* ECDSA. Public key is an uncompressed point, private key an ECPrivateKey. */
+
+static int compEccInit(void* slot, const wc_CompSigComp* c, void* heap,
+    int devId)
+{
+    (void)c;
+    return wc_ecc_init_ex((ecc_key*)slot, heap, devId);
+}
+
+static void compEccFree(void* slot)
+{
+    (void)wc_ecc_free((ecc_key*)slot);
+}
+
+static int compEccImportPub(void* slot, const wc_CompSigComp* c,
+    const byte* in, word32 inSz)
+{
+    int ret = 0;
+
+    if (in[0] != ECC_POINT_UNCOMP) {
+        ret = ECC_BAD_ARG_E;
+    }
+    if (ret == 0) {
+        ret = wc_ecc_import_x963_ex(in, inSz, (ecc_key*)slot, c->param);
+    }
+    return ret;
+}
+
+static int compEccExportPub(void* slot, const wc_CompSigComp* c,
+    byte* out, word32* outSz)
+{
+    int ret = 0;
+
+    if (out == NULL) {
+        *outSz = c->pubSz;
+    }
+    else {
+        ret = wc_ecc_export_x963((ecc_key*)slot, out, outSz);
+    }
+    return ret;
+}
+
+#ifdef WC_COMPOSITE_SIGN
+static int compEccMakeKey(void* slot, const wc_CompSigComp* c,
+    WC_RNG* rng)
+{
+    int ret = wc_ecc_get_curve_size_from_id(c->param);
+
+    if (ret > 0) {
+        ret = wc_ecc_make_key_ex(rng, ret, (ecc_key*)slot, c->param);
+    }
+    return ret;
+}
+
+static int compEccImportPriv(void* slot, const wc_CompSigComp* c,
+    const byte* in, word32 inSz)
+{
+    word32 idx = 0;
+    WC_RNG* rng = NULL;
+#if defined(ECC_TIMING_RESISTANT) && !defined(WC_NO_RNG)
+    WC_RNG localRng;
+    int rngInit = 0;
+#endif
+    int ret = compCheckDer(in, inSz, ASN_INTEGER, ASN_OCTET_STRING);
+
+    if (ret == 0) {
+        ret = wc_EccPrivateKeyDecode(in, &idx, (ecc_key*)slot, inSz);
+    }
+    if ((ret == 0) && (idx != inSz)) {
+        ret = ASN_PARSE_E;
+    }
+    if ((ret == 0) && ((((ecc_key*)slot)->dp == NULL) ||
+            (((ecc_key*)slot)->dp->id != c->param))) {
+        ret = ECC_CURVE_OID_E;
+    }
+#if defined(ECC_TIMING_RESISTANT) && !defined(WC_NO_RNG)
+    /* Blinds the public point derivation in builds without SP ECC. */
+    if (ret == 0) {
+        ret = wc_InitRng_ex(&localRng, ((ecc_key*)slot)->heap,
+            INVALID_DEVID);
+    }
+    if (ret == 0) {
+        rngInit = 1;
+        rng = &localRng;
+    }
+#endif
+    if (ret == 0) {
+        ret = wc_ecc_make_pub_ex((ecc_key*)slot, NULL, rng);
+    }
+#if defined(ECC_TIMING_RESISTANT) && !defined(WC_NO_RNG)
+    if (rngInit) {
+        wc_FreeRng(&localRng);
+    }
+#endif
+    return ret;
+}
+
+static int compEccExportPriv(void* slot, const wc_CompSigComp* c,
+    byte* out, word32* outSz)
+{
+    int ret = wc_EccPrivateKeyToDer((ecc_key*)slot, out,
+        (out == NULL) ? 0 : *outSz);
+
+    (void)c;
+    if (ret > 0) {
+        *outSz = (word32)ret;
+        ret = 0;
+    }
+    return ret;
+}
+
+static int compEccCheck(void* slot, const wc_CompSigComp* c)
+{
+    (void)c;
+    return wc_ecc_check_key((ecc_key*)slot);
+}
+
+static int compEccSign(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
+    word32* sigSz, WC_RNG* rng)
+{
+    byte digest[WC_MAX_DIGEST_SIZE];
+    word32 digestSz = sizeof(digest);
+    int ret = compHash(c->hash, m, mSz, digest, &digestSz, NULL,
+        INVALID_DEVID);
+
+    (void)label;
+    (void)labelSz;
+    if (ret == 0) {
+        ret = wc_ecc_sign_hash(digest, digestSz, sig, sigSz, rng,
+            (ecc_key*)slot);
+    }
+    return ret;
+}
+#endif /* WC_COMPOSITE_SIGN */
+
+#ifdef WC_COMPOSITE_VERIFY
+static int compEccVerify(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz,
+    const byte* sig, word32 sigSz, int* res)
+{
+    byte digest[WC_MAX_DIGEST_SIZE];
+    word32 digestSz = sizeof(digest);
+    int ret = compHash(c->hash, m, mSz, digest, &digestSz, NULL,
+        INVALID_DEVID);
+
+    (void)label;
+    (void)labelSz;
+    if (ret == 0) {
+        ret = wc_ecc_verify_hash(sig, sigSz, digest, digestSz, res,
+            (ecc_key*)slot);
+    }
+    return ret;
+}
+#endif
+
+static const wc_CompSigOps compEccOps = {
+    compEccInit, compEccFree, compEccImportPub, compEccExportPub,
+    COMP_SIGN_OPS(compEccMakeKey, compEccImportPriv, compEccExportPriv,
+        compEccCheck, compEccSign)
+    COMP_VERIFY_OPS(compEccVerify)
+};
+#endif /* WC_COMPOSITE_USE_ECC */
+
+#ifdef WC_COMPOSITE_USE_RSA
+/* RSA. Public key is an RSAPublicKey, private key an RSAPrivateKey. */
+
+#if !defined(WOLFSSL_RSA_PUBLIC_ONLY) && !defined(WOLFSSL_RSA_VERIFY_ONLY)
+    #define COMP_RSA_PRIVATE
+#endif
+
+static int compRsaInit(void* slot, const wc_CompSigComp* c, void* heap,
+    int devId)
+{
+    (void)c;
+    return wc_InitRsaKey_ex((RsaKey*)slot, heap, devId);
+}
+
+static void compRsaFree(void* slot)
+{
+    (void)wc_FreeRsaKey((RsaKey*)slot);
+}
+
+static int compRsaCheckSize(void* slot, const wc_CompSigComp* c)
+{
+    int ret = 0;
+
+    if (mp_count_bits(&((RsaKey*)slot)->n) != c->param) {
+        ret = WC_KEY_SIZE_E;
+    }
+    return ret;
+}
+
+static int compRsaImportPub(void* slot, const wc_CompSigComp* c,
+    const byte* in, word32 inSz)
+{
+    word32 idx = 0;
+    int ret = compCheckDer(in, inSz, ASN_INTEGER, ASN_INTEGER);
+
+    if (ret == 0) {
+        ret = wc_RsaPublicKeyDecode(in, &idx, (RsaKey*)slot, inSz);
+    }
+    if ((ret == 0) && (idx != inSz)) {
+        ret = ASN_PARSE_E;
+    }
+    if (ret == 0) {
+        ret = compRsaCheckSize(slot, c);
+    }
+    return ret;
+}
+
+static int compRsaExportPub(void* slot, const wc_CompSigComp* c,
+    byte* out, word32* outSz)
+{
+#ifdef WOLFSSL_KEY_TO_DER
+    int ret;
+
+    (void)c;
+    if (out == NULL) {
+        ret = wc_RsaPublicKeyDerSize((RsaKey*)slot, 0);
+    }
+    else {
+        ret = wc_RsaKeyToPublicDer_ex((RsaKey*)slot, out, *outSz, 0);
+    }
+    if (ret > 0) {
+        *outSz = (word32)ret;
+        ret = 0;
+    }
+    return ret;
+#else
+    (void)slot;
+    (void)c;
+    (void)out;
+    (void)outSz;
+    return NOT_COMPILED_IN;
+#endif
+}
+
+#ifdef WC_COMPOSITE_SIGN
+static int compRsaMakeKey(void* slot, const wc_CompSigComp* c,
+    WC_RNG* rng)
+{
+#if defined(WOLFSSL_KEY_GEN) && defined(COMP_RSA_PRIVATE)
+    return wc_MakeRsaKey((RsaKey*)slot, c->param, WC_RSA_EXPONENT, rng);
+#else
+    (void)slot;
+    (void)c;
+    (void)rng;
+    return NOT_COMPILED_IN;
+#endif
+}
+
+static int compRsaImportPriv(void* slot, const wc_CompSigComp* c,
+    const byte* in, word32 inSz)
+{
+#ifdef COMP_RSA_PRIVATE
+    word32 idx = 0;
+    int ret = compCheckDer(in, inSz, ASN_INTEGER, ASN_INTEGER);
+
+    if (ret == 0) {
+        ret = wc_RsaPrivateKeyDecode(in, &idx, (RsaKey*)slot, inSz);
+    }
+    if ((ret == 0) && (idx != inSz)) {
+        ret = ASN_PARSE_E;
+    }
+    if (ret == 0) {
+        ret = compRsaCheckSize(slot, c);
+    }
+    return ret;
+#else
+    (void)slot;
+    (void)c;
+    (void)in;
+    (void)inSz;
+    return NOT_COMPILED_IN;
+#endif
+}
+
+static int compRsaExportPriv(void* slot, const wc_CompSigComp* c,
+    byte* out, word32* outSz)
+{
+#if defined(WOLFSSL_KEY_TO_DER) && defined(COMP_RSA_PRIVATE)
+    int ret = wc_RsaKeyToDer((RsaKey*)slot, out,
+        (out == NULL) ? 0 : *outSz);
+
+    (void)c;
+    if (ret > 0) {
+        *outSz = (word32)ret;
+        ret = 0;
+    }
+    return ret;
+#else
+    (void)slot;
+    (void)c;
+    (void)out;
+    (void)outSz;
+    return NOT_COMPILED_IN;
+#endif
+}
+
+static int compRsaCheck(void* slot, const wc_CompSigComp* c)
+{
+    (void)c;
+#ifdef WOLFSSL_RSA_KEY_CHECK
+    return wc_CheckRsaKey((RsaKey*)slot);
+#else
+    (void)slot;
+    return NOT_COMPILED_IN;
+#endif
+}
+
+static int compRsaSign(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
+    word32* sigSz, WC_RNG* rng)
+{
+#ifdef COMP_RSA_PRIVATE
+    byte digest[WC_MAX_DIGEST_SIZE];
+    byte enc[MAX_DER_DIGEST_SZ];
+    word32 digestSz = sizeof(digest);
+    word32 encSz;
+    int ret = compHash(c->hash, m, mSz, digest, &digestSz, NULL,
+        INVALID_DEVID);
+
+    (void)label;
+    (void)labelSz;
+    if ((ret == 0) && (c->mgf != 0)) {
+    #ifdef WC_RSA_PSS
+        ret = wc_RsaPSS_Sign_ex(digest, digestSz, sig, *sigSz,
+            (enum wc_HashType)c->hash, c->mgf, (int)digestSz,
+            (RsaKey*)slot, rng);
+    #else
+        ret = NOT_COMPILED_IN;
+    #endif
+    }
+    else if (ret == 0) {
+        encSz = wc_EncodeSignature(enc, digest, digestSz,
+            wc_HashGetOID((enum wc_HashType)c->hash));
+        if (encSz == 0) {
+            ret = BAD_FUNC_ARG;
+        }
+        else {
+            ret = wc_RsaSSL_Sign(enc, encSz, sig, *sigSz, (RsaKey*)slot,
+                rng);
+        }
+    }
+    if (ret > 0) {
+        *sigSz = (word32)ret;
+        ret = 0;
+    }
+    return ret;
+#else
+    (void)slot;
+    (void)c;
+    (void)label;
+    (void)labelSz;
+    (void)m;
+    (void)mSz;
+    (void)sig;
+    (void)sigSz;
+    (void)rng;
+    return NOT_COMPILED_IN;
+#endif
+}
+#endif /* WC_COMPOSITE_SIGN */
+
+#ifdef WC_COMPOSITE_VERIFY
+static int compRsaVerify(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz,
+    const byte* sig, word32 sigSz, int* res)
+{
+    byte digest[WC_MAX_DIGEST_SIZE];
+    byte enc[MAX_DER_DIGEST_SZ];
+    word32 digestSz = sizeof(digest);
+    word32 encSz;
+    byte* dec = NULL;
+    int ret = 0;
+    WC_DECLARE_VAR(buf, byte, WC_COMPOSITE_RSA_MAX_BYTES,
+        ((RsaKey*)slot)->heap);
+
+    (void)label;
+    (void)labelSz;
+    if (sigSz != (word32)c->param / 8) {
+        ret = BUFFER_E;
+    }
+    if (ret == 0) {
+        ret = compHash(c->hash, m, mSz, digest, &digestSz, NULL,
+            INVALID_DEVID);
+    }
+    if (ret == 0) {
+        WC_ALLOC_VAR_EX(buf, byte, WC_COMPOSITE_RSA_MAX_BYTES,
+            ((RsaKey*)slot)->heap, DYNAMIC_TYPE_TMP_BUFFER, ret = MEMORY_E);
+    }
+    if (ret == 0) {
+        XMEMCPY(buf, sig, sigSz);
+        if (c->mgf != 0) {
+        #ifdef WC_RSA_PSS
+            ret = wc_RsaPSS_VerifyCheckInline(buf, sigSz, &dec, digest,
+                digestSz, (enum wc_HashType)c->hash, c->mgf,
+                (RsaKey*)slot);
+            if (ret > 0) {
+                *res = 1;
+                ret = 0;
+            }
+        #else
+            ret = NOT_COMPILED_IN;
+        #endif
+        }
+        else {
+            ret = wc_RsaSSL_VerifyInline(buf, sigSz, &dec, (RsaKey*)slot);
+            if (ret > 0) {
+                encSz = wc_EncodeSignature(enc, digest, digestSz,
+                    wc_HashGetOID((enum wc_HashType)c->hash));
+                *res = ((word32)ret == encSz) && (encSz != 0) &&
+                    (XMEMCMP(dec, enc, encSz) == 0);
+                ret = 0;
+            }
+        }
+    }
+
+    WC_FREE_VAR_EX(buf, ((RsaKey*)slot)->heap, DYNAMIC_TYPE_TMP_BUFFER);
+    return ret;
+}
+#endif /* WC_COMPOSITE_VERIFY */
+
+static const wc_CompSigOps compRsaOps = {
+    compRsaInit, compRsaFree, compRsaImportPub, compRsaExportPub,
+    COMP_SIGN_OPS(compRsaMakeKey, compRsaImportPriv, compRsaExportPriv,
+        compRsaCheck, compRsaSign)
+    COMP_VERIFY_OPS(compRsaVerify)
+};
+#endif /* WC_COMPOSITE_USE_RSA */
+
+#ifdef WC_COMPOSITE_USE_ED25519
+/* Ed25519. Raw keys; signs M' as the message with no context. */
+
+static int compEd25519Init(void* slot, const wc_CompSigComp* c, void* heap,
+    int devId)
+{
+    (void)c;
+    return wc_ed25519_init_ex((ed25519_key*)slot, heap, devId);
+}
+
+static void compEd25519Free(void* slot)
+{
+    wc_ed25519_free((ed25519_key*)slot);
+}
+
+static int compEd25519ImportPub(void* slot,
+    const wc_CompSigComp* c, const byte* in, word32 inSz)
+{
+    (void)c;
+    return wc_ed25519_import_public(in, inSz, (ed25519_key*)slot);
+}
+
+static int compEd25519ExportPub(void* slot,
+    const wc_CompSigComp* c, byte* out, word32* outSz)
+{
+    int ret = 0;
+
+    if (out == NULL) {
+        *outSz = c->pubSz;
+    }
+    else {
+        ret = wc_ed25519_export_public((ed25519_key*)slot, out, outSz);
+    }
+    return ret;
+}
+
+#ifdef WC_COMPOSITE_SIGN
+static int compEd25519MakeKey(void* slot, const wc_CompSigComp* c,
+    WC_RNG* rng)
+{
+    (void)c;
+    return wc_ed25519_make_key(rng, ED25519_KEY_SIZE, (ed25519_key*)slot);
+}
+
+static int compEd25519ImportPriv(void* slot,
+    const wc_CompSigComp* c, const byte* in, word32 inSz)
+{
+    byte pub[ED25519_PUB_KEY_SIZE];
+    int ret = wc_ed25519_import_private_only(in, inSz, (ed25519_key*)slot);
+
+    (void)c;
+    if (ret == 0) {
+        ret = wc_ed25519_make_public((ed25519_key*)slot, pub, sizeof(pub));
+    }
+    return ret;
+}
+
+static int compEd25519ExportPriv(void* slot,
+    const wc_CompSigComp* c, byte* out, word32* outSz)
+{
+    int ret = 0;
+
+    if (out == NULL) {
+        *outSz = c->privSz;
+    }
+    else {
+        ret = wc_ed25519_export_private_only((ed25519_key*)slot, out,
+            outSz);
+    }
+    return ret;
+}
+
+static int compEd25519Check(void* slot, const wc_CompSigComp* c)
+{
+    (void)c;
+    return wc_ed25519_check_key((ed25519_key*)slot);
+}
+
+static int compEd25519Sign(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
+    word32* sigSz, WC_RNG* rng)
+{
+    (void)c;
+    (void)label;
+    (void)labelSz;
+    (void)rng;
+    return wc_ed25519_sign_msg(m, mSz, sig, sigSz, (ed25519_key*)slot);
+}
+#endif /* WC_COMPOSITE_SIGN */
+
+#ifdef WC_COMPOSITE_VERIFY
+static int compEd25519Verify(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz,
+    const byte* sig, word32 sigSz, int* res)
+{
+    (void)c;
+    (void)label;
+    (void)labelSz;
+    return wc_ed25519_verify_msg(sig, sigSz, m, mSz, res,
+        (ed25519_key*)slot);
+}
+#endif
+
+static const wc_CompSigOps compEd25519Ops = {
+    compEd25519Init, compEd25519Free, compEd25519ImportPub,
+    compEd25519ExportPub,
+    COMP_SIGN_OPS(compEd25519MakeKey, compEd25519ImportPriv,
+        compEd25519ExportPriv, compEd25519Check, compEd25519Sign)
+    COMP_VERIFY_OPS(compEd25519Verify)
+};
+#endif /* WC_COMPOSITE_USE_ED25519 */
+
+#ifdef WC_COMPOSITE_USE_ED448
+/* Ed448. Raw keys; signs M' as the message with an empty context. */
+
+static int compEd448Init(void* slot, const wc_CompSigComp* c, void* heap,
+    int devId)
+{
+    (void)c;
+    return wc_ed448_init_ex((ed448_key*)slot, heap, devId);
+}
+
+static void compEd448Free(void* slot)
+{
+    wc_ed448_free((ed448_key*)slot);
+}
+
+static int compEd448ImportPub(void* slot, const wc_CompSigComp* c,
+    const byte* in, word32 inSz)
+{
+    (void)c;
+    return wc_ed448_import_public(in, inSz, (ed448_key*)slot);
+}
+
+static int compEd448ExportPub(void* slot, const wc_CompSigComp* c,
+    byte* out, word32* outSz)
+{
+    int ret = 0;
+
+    if (out == NULL) {
+        *outSz = c->pubSz;
+    }
+    else {
+        ret = wc_ed448_export_public((ed448_key*)slot, out, outSz);
+    }
+    return ret;
+}
+
+#ifdef WC_COMPOSITE_SIGN
+static int compEd448MakeKey(void* slot, const wc_CompSigComp* c,
+    WC_RNG* rng)
+{
+    (void)c;
+    return wc_ed448_make_key(rng, ED448_KEY_SIZE, (ed448_key*)slot);
+}
+
+static int compEd448ImportPriv(void* slot, const wc_CompSigComp* c,
+    const byte* in, word32 inSz)
+{
+    byte pub[ED448_PUB_KEY_SIZE];
+    int ret = wc_ed448_import_private_only(in, inSz, (ed448_key*)slot);
+
+    (void)c;
+    if (ret == 0) {
+        ret = wc_ed448_make_public((ed448_key*)slot, pub, sizeof(pub));
+    }
+    return ret;
+}
+
+static int compEd448ExportPriv(void* slot, const wc_CompSigComp* c,
+    byte* out, word32* outSz)
+{
+    int ret = 0;
+
+    if (out == NULL) {
+        *outSz = c->privSz;
+    }
+    else {
+        ret = wc_ed448_export_private_only((ed448_key*)slot, out, outSz);
+    }
+    return ret;
+}
+
+static int compEd448Check(void* slot, const wc_CompSigComp* c)
+{
+    (void)c;
+    return wc_ed448_check_key((ed448_key*)slot);
+}
+
+static int compEd448Sign(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
+    word32* sigSz, WC_RNG* rng)
+{
+    (void)c;
+    (void)label;
+    (void)labelSz;
+    (void)rng;
+    return wc_ed448_sign_msg(m, mSz, sig, sigSz, (ed448_key*)slot, NULL, 0);
+}
+#endif /* WC_COMPOSITE_SIGN */
+
+#ifdef WC_COMPOSITE_VERIFY
+static int compEd448Verify(void* slot, const wc_CompSigComp* c,
+    const byte* label, byte labelSz, const byte* m, word32 mSz,
+    const byte* sig, word32 sigSz, int* res)
+{
+    (void)c;
+    (void)label;
+    (void)labelSz;
+    return wc_ed448_verify_msg(sig, sigSz, m, mSz, res, (ed448_key*)slot,
+        NULL, 0);
+}
+#endif
+
+static const wc_CompSigOps compEd448Ops = {
+    compEd448Init, compEd448Free, compEd448ImportPub, compEd448ExportPub,
+    COMP_SIGN_OPS(compEd448MakeKey, compEd448ImportPriv, compEd448ExportPriv,
+        compEd448Check, compEd448Sign)
+    COMP_VERIFY_OPS(compEd448Verify)
+};
+#endif /* WC_COMPOSITE_USE_ED448 */
+
+#define COMP_MLDSA(level, pubSz, sigSz, keySz) \
+    { &compMlDsaOps, WC_COMPOSITE_ALGO_MLDSA, level, pubSz, MLDSA_SEED_SZ, \
+      sigSz, keySz, 0, 0 }
+#define COMP_MLDSA44 \
+    COMP_MLDSA(WC_ML_DSA_44, WC_MLDSA_44_PUB_KEY_SIZE, WC_MLDSA_44_SIG_SIZE, \
+        WC_MLDSA_44_KEY_SIZE)
+#define COMP_MLDSA65 \
+    COMP_MLDSA(WC_ML_DSA_65, WC_MLDSA_65_PUB_KEY_SIZE, WC_MLDSA_65_SIG_SIZE, \
+        WC_MLDSA_65_KEY_SIZE)
+#define COMP_MLDSA87 \
+    COMP_MLDSA(WC_ML_DSA_87, WC_MLDSA_87_PUB_KEY_SIZE, WC_MLDSA_87_SIG_SIZE, \
+        WC_MLDSA_87_KEY_SIZE)
+#define COMP_RSA_PSS(bits, hash, mgf) \
+    { &compRsaOps, WC_COMPOSITE_ALGO_RSA_PSS, bits, 0, 0, (bits) / 8, \
+      (bits) / 8, hash, mgf }
+#define COMP_RSA_PKCS15(bits, hash) \
+    { &compRsaOps, WC_COMPOSITE_ALGO_RSA_PKCS15, bits, 0, 0, (bits) / 8, \
+      (bits) / 8, hash, 0 }
+/* pubSz is an uncompressed point, so the curve size is (pubSz - 1) / 2. */
+#define COMP_ECDSA(curve, pubSz, sigSz, hash) \
+    { &compEccOps, WC_COMPOSITE_ALGO_ECDSA, curve, pubSz, 0, sigSz, \
+      ((pubSz) - 1) / 2, hash, 0 }
+#define COMP_ED25519 \
+    { &compEd25519Ops, WC_COMPOSITE_ALGO_ED25519, 0, ED25519_PUB_KEY_SIZE, \
+      ED25519_KEY_SIZE, ED25519_SIG_SIZE, ED25519_KEY_SIZE, 0, 0 }
+#define COMP_ED448 \
+    { &compEd448Ops, WC_COMPOSITE_ALGO_ED448, 0, ED448_PUB_KEY_SIZE, \
+      ED448_KEY_SIZE, ED448_SIG_SIZE, ED448_KEY_SIZE, 0, 0 }
+
+static const char compPrefix2025[] = "CompositeAlgorithmSignatures2025";
+
+/* The size fails to compile for a label longer than COMP_LABEL_MAX_SZ. */
+#define COMP_LABEL(s) \
+    compPrefix2025, s, (byte)(sizeof(char[(sizeof(s) <= \
+        COMP_LABEL_MAX_SZ + 1) ? (int)sizeof(s) : -1]) - 1)
+
+/* The ECDSA maximum is wc_ecc_sig_size_calc() of the curve size. */
+static const wc_CompositeParams compParams[] = {
+#ifdef WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PSS_SHA256
+    { COMP_LABEL("COMPSIG-MLDSA44-RSA2048-PSS-SHA256"), COMP_MLDSA44,
+      COMP_RSA_PSS(2048, WC_HASH_TYPE_SHA256, WC_MGF1SHA256),
+      WC_COMPOSITE_MLDSA44_RSA2048_PSS_SHA256, WC_HASH_TYPE_SHA256 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256
+    { COMP_LABEL("COMPSIG-MLDSA44-RSA2048-PKCS15-SHA256"), COMP_MLDSA44,
+      COMP_RSA_PKCS15(2048, WC_HASH_TYPE_SHA256),
+      WC_COMPOSITE_MLDSA44_RSA2048_PKCS15_SHA256, WC_HASH_TYPE_SHA256 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA44-Ed25519-SHA512"), COMP_MLDSA44, COMP_ED25519,
+      WC_COMPOSITE_MLDSA44_ED25519_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA44_ECDSA_P256_SHA256
+    { COMP_LABEL("COMPSIG-MLDSA44-ECDSA-P256-SHA256"), COMP_MLDSA44,
+      COMP_ECDSA(ECC_SECP256R1, 65, 72, WC_HASH_TYPE_SHA256),
+      WC_COMPOSITE_MLDSA44_ECDSA_P256_SHA256, WC_HASH_TYPE_SHA256 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PSS_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA65-RSA3072-PSS-SHA512"), COMP_MLDSA65,
+      COMP_RSA_PSS(3072, WC_HASH_TYPE_SHA256, WC_MGF1SHA256),
+      WC_COMPOSITE_MLDSA65_RSA3072_PSS_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PKCS15_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA65-RSA3072-PKCS15-SHA512"), COMP_MLDSA65,
+      COMP_RSA_PKCS15(3072, WC_HASH_TYPE_SHA256),
+      WC_COMPOSITE_MLDSA65_RSA3072_PKCS15_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA4096_PSS_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA65-RSA4096-PSS-SHA512"), COMP_MLDSA65,
+      COMP_RSA_PSS(4096, WC_HASH_TYPE_SHA384, WC_MGF1SHA384),
+      WC_COMPOSITE_MLDSA65_RSA4096_PSS_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA4096_PKCS15_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA65-RSA4096-PKCS15-SHA512"), COMP_MLDSA65,
+      COMP_RSA_PKCS15(4096, WC_HASH_TYPE_SHA384),
+      WC_COMPOSITE_MLDSA65_RSA4096_PKCS15_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA65-ECDSA-P256-SHA512"), COMP_MLDSA65,
+      COMP_ECDSA(ECC_SECP256R1, 65, 72, WC_HASH_TYPE_SHA256),
+      WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P384_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA65-ECDSA-P384-SHA512"), COMP_MLDSA65,
+      COMP_ECDSA(ECC_SECP384R1, 97, 104, WC_HASH_TYPE_SHA384),
+      WC_COMPOSITE_MLDSA65_ECDSA_P384_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_ED25519_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA65-Ed25519-SHA512"), COMP_MLDSA65, COMP_ED25519,
+      WC_COMPOSITE_MLDSA65_ED25519_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA87_ECDSA_P384_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA87-ECDSA-P384-SHA512"), COMP_MLDSA87,
+      COMP_ECDSA(ECC_SECP384R1, 97, 104, WC_HASH_TYPE_SHA384),
+      WC_COMPOSITE_MLDSA87_ECDSA_P384_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA87_ED448_SHAKE256
+    { COMP_LABEL("COMPSIG-MLDSA87-Ed448-SHAKE256"), COMP_MLDSA87, COMP_ED448,
+      WC_COMPOSITE_MLDSA87_ED448_SHAKE256, WC_HASH_TYPE_SHAKE256 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA87_RSA3072_PSS_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA87-RSA3072-PSS-SHA512"), COMP_MLDSA87,
+      COMP_RSA_PSS(3072, WC_HASH_TYPE_SHA256, WC_MGF1SHA256),
+      WC_COMPOSITE_MLDSA87_RSA3072_PSS_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA87_RSA4096_PSS_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA87-RSA4096-PSS-SHA512"), COMP_MLDSA87,
+      COMP_RSA_PSS(4096, WC_HASH_TYPE_SHA384, WC_MGF1SHA384),
+      WC_COMPOSITE_MLDSA87_RSA4096_PSS_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA87_ECDSA_P521_SHA512
+    { COMP_LABEL("COMPSIG-MLDSA87-ECDSA-P521-SHA512"), COMP_MLDSA87,
+      COMP_ECDSA(ECC_SECP521R1, 133, 141, WC_HASH_TYPE_SHA512),
+      WC_COMPOSITE_MLDSA87_ECDSA_P521_SHA512, WC_HASH_TYPE_SHA512 },
+#endif
+    { NULL, NULL, 0, { NULL, 0, 0, 0, 0, 0, 0, 0, 0 },
+      { NULL, 0, 0, 0, 0, 0, 0, 0, 0 }, WC_COMPOSITE_NONE, 0 }
+};
+
+static const wc_CompositeParams* compParamsGet(int type)
+{
+    const wc_CompositeParams* p = compParams;
+
+    while ((p->label != NULL) && (p->type != type)) {
+        p++;
+    }
+    return (p->label != NULL) ? p : NULL;
+}
+
+static int compDevId(const wc_CompositeKey* key)
+{
+#ifdef WOLFSSL_ASYNC_CRYPT
+    /* No resume after WC_PENDING_E yet, so keep components synchronous. */
+    (void)key;
+    return INVALID_DEVID;
+#else
+    return key->devId;
+#endif
+}
+
+static int compInitComponents(wc_CompositeKey* key)
+{
+    const wc_CompositeParams* p = key->params;
+    int devId = compDevId(key);
+    int ret = p->first.ops->init(&key->first, &p->first, key->heap, devId);
+
+    if (ret == 0) {
+        ret = p->second.ops->init(&key->second, &p->second, key->heap,
+            devId);
+        if (ret != 0) {
+            p->first.ops->free(&key->first);
+        }
+    }
+    if (ret == 0) {
+        key->compInit = 1;
+    }
+    return ret;
+}
+
+static void compFreeComponents(wc_CompositeKey* key)
+{
+    if (key->compInit) {
+        key->params->second.ops->free(&key->second);
+        key->params->first.ops->free(&key->first);
+        key->compInit = 0;
+    }
+    key->pubSet = 0;
+    key->privSet = 0;
+}
+
+/* Empty the key, keeping its type. */
+static int compReset(wc_CompositeKey* key)
+{
+    compFreeComponents(key);
+    return compInitComponents(key);
+}
+
+static void compBuildMPrime(const wc_CompositeParams* p, const byte* ctx,
+    byte ctxSz, const byte* ph, word32 phSz, byte* out, word32* outSz)
+{
+    word32 i = 0;
+
+    XMEMCPY(out, p->prefix, COMP_PREFIX_SZ);
+    i += COMP_PREFIX_SZ;
+    XMEMCPY(out + i, p->label, p->labelSz);
+    i += p->labelSz;
+    out[i++] = ctxSz;
+    if (ctxSz > 0) {
+        XMEMCPY(out + i, ctx, ctxSz);
+        i += ctxSz;
+    }
+    XMEMCPY(out + i, ph, phSz);
+    *outSz = i + phSz;
+}
+
+int wc_CompositeKey_Init(wc_CompositeKey* key, void* heap, int devId)
+{
+    if (key == NULL) {
+        return BAD_FUNC_ARG;
+    }
+    XMEMSET(key, 0, sizeof(*key));
+    key->heap = heap;
+    key->devId = devId;
+    return 0;
+}
+
+int wc_CompositeKey_SetType(wc_CompositeKey* key, int type)
+{
+    const wc_CompositeParams* p = compParamsGet(type);
+    int ret = 0;
+
+    if ((key == NULL) || (p == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if (ret == 0) {
+        if (key->params != NULL) {
+            compFreeComponents(key);
+        }
+        key->params = p;
+        ret = compInitComponents(key);
+        if (ret != 0) {
+            key->params = NULL;
+        }
+    }
+    return ret;
+}
+
+void wc_CompositeKey_Free(wc_CompositeKey* key)
+{
+    if ((key != NULL) && (key->params != NULL)) {
+        compFreeComponents(key);
+        key->params = NULL;
+    }
+}
+
+#ifndef WC_NO_CONSTRUCTORS
+wc_CompositeKey* wc_CompositeKey_New(void* heap, int devId)
+{
+    wc_CompositeKey* key = (wc_CompositeKey*)XMALLOC(sizeof(wc_CompositeKey),
+        heap, DYNAMIC_TYPE_COMPOSITE);
+
+    if (key != NULL) {
+        (void)wc_CompositeKey_Init(key, heap, devId);
+    }
+    return key;
+}
+
+int wc_CompositeKey_Delete(wc_CompositeKey* key, wc_CompositeKey** key_p)
+{
+    void* heap;
+
+    if (key == NULL) {
+        return BAD_FUNC_ARG;
+    }
+    heap = key->heap;
+    wc_CompositeKey_Free(key);
+    XFREE(key, heap, DYNAMIC_TYPE_COMPOSITE);
+    if (key_p != NULL) {
+        *key_p = NULL;
+    }
+    return 0;
+}
+#endif /* !WC_NO_CONSTRUCTORS */
+
+int wc_CompositeKey_GetType(const wc_CompositeKey* key)
+{
+    if (key == NULL) {
+        return BAD_FUNC_ARG;
+    }
+    return (key->params != NULL) ? key->params->type : WC_COMPOSITE_NONE;
+}
+
+int wc_CompositeKey_GetSigLen(const wc_CompositeKey* key, word32* len)
+{
+    if ((key == NULL) || (key->params == NULL) || (len == NULL)) {
+        return BAD_FUNC_ARG;
+    }
+    *len = (word32)key->params->first.sigSz + key->params->second.sigSz;
+    return 0;
+}
+
+static int compPubLen(wc_CompositeKey* key, word32* firstSz,
+    word32* secondSz)
+{
+    const wc_CompositeParams* p = key->params;
+    int ret = p->first.ops->exportPub(&key->first, &p->first, NULL, firstSz);
+
+    if (ret == 0) {
+        ret = p->second.ops->exportPub(&key->second, &p->second, NULL,
+            secondSz);
+    }
+    return ret;
+}
+
+int wc_CompositeKey_GetPubLen(wc_CompositeKey* key, word32* len)
+{
+    word32 firstSz = 0;
+    word32 secondSz = 0;
+    int ret = 0;
+
+    if ((key == NULL) || (key->params == NULL) || (len == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if ((ret == 0) && (!key->pubSet)) {
+        ret = MISSING_KEY;
+    }
+    if (ret == 0) {
+        ret = compPubLen(key, &firstSz, &secondSz);
+    }
+    if (ret == 0) {
+        *len = firstSz + secondSz;
+    }
+    return ret;
+}
+
+int wc_CompositeKey_ImportPublic(wc_CompositeKey* key, const byte* in,
+    word32 inSz)
+{
+    const wc_CompositeParams* p = NULL;
+    word32 firstSz = 0;
+    int touched = 0;
+    int ret = 0;
+
+    if ((key == NULL) || (key->params == NULL) || (in == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if (ret == 0) {
+        p = key->params;
+        firstSz = p->first.pubSz;
+        if ((inSz <= firstSz) ||
+                ((p->second.pubSz != 0) &&
+                 (inSz - firstSz != p->second.pubSz))) {
+            ret = BUFFER_E;
+        }
+    }
+    if (ret == 0) {
+        ret = compReset(key);
+        touched = (ret == 0);
+    }
+    if (ret == 0) {
+        ret = p->first.ops->importPub(&key->first, &p->first, in, firstSz);
+    }
+    if (ret == 0) {
+        ret = p->second.ops->importPub(&key->second, &p->second, in + firstSz,
+            inSz - firstSz);
+    }
+    if (ret == 0) {
+        key->pubSet = 1;
+    }
+    else if (touched) {
+        (void)compReset(key);
+    }
+    return ret;
+}
+
+int wc_CompositeKey_ExportPublic(wc_CompositeKey* key, byte* out,
+    word32* outSz)
+{
+    const wc_CompositeParams* p = NULL;
+    word32 firstSz = 0;
+    word32 secondSz = 0;
+    int ret = 0;
+
+    if ((key == NULL) || (key->params == NULL) || (out == NULL) ||
+            (outSz == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if ((ret == 0) && (!key->pubSet)) {
+        ret = MISSING_KEY;
+    }
+    if (ret == 0) {
+        p = key->params;
+        ret = compPubLen(key, &firstSz, &secondSz);
+    }
+    if ((ret == 0) && (*outSz < firstSz + secondSz)) {
+        *outSz = firstSz + secondSz;
+        ret = BUFFER_E;
+    }
+    if (ret == 0) {
+        ret = p->first.ops->exportPub(&key->first, &p->first, out, &firstSz);
+    }
+    if (ret == 0) {
+        ret = p->second.ops->exportPub(&key->second, &p->second, out + firstSz,
+            &secondSz);
+    }
+    if (ret == 0) {
+        *outSz = firstSz + secondSz;
+    }
+    return ret;
+}
+
+#ifdef WC_COMPOSITE_SIGN
+static int compPrivLen(wc_CompositeKey* key, word32* firstSz,
+    word32* secondSz)
+{
+    const wc_CompositeParams* p = key->params;
+    int ret = p->first.ops->exportPriv(&key->first, &p->first, NULL, firstSz);
+
+    if (ret == 0) {
+        ret = p->second.ops->exportPriv(&key->second, &p->second, NULL,
+            secondSz);
+    }
+    return ret;
+}
+
+int wc_CompositeKey_GetPrivLen(wc_CompositeKey* key, word32* len)
+{
+    word32 firstSz = 0;
+    word32 secondSz = 0;
+    int ret = 0;
+
+    if ((key == NULL) || (key->params == NULL) || (len == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if ((ret == 0) && (!key->privSet)) {
+        ret = MISSING_KEY;
+    }
+    if (ret == 0) {
+        ret = compPrivLen(key, &firstSz, &secondSz);
+    }
+    if (ret == 0) {
+        *len = firstSz + secondSz;
+    }
+    return ret;
+}
+
+int wc_CompositeKey_MakeKey(wc_CompositeKey* key, WC_RNG* rng)
+{
+    const wc_CompositeParams* p = NULL;
+    int touched = 0;
+    int ret = 0;
+
+    if ((key == NULL) || (key->params == NULL) || (rng == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if (ret == 0) {
+        p = key->params;
+        ret = compReset(key);
+        touched = (ret == 0);
+    }
+    if (ret == 0) {
+        ret = p->first.ops->makeKey(&key->first, &p->first, rng);
+    }
+    if (ret == 0) {
+        ret = p->second.ops->makeKey(&key->second, &p->second, rng);
+    }
+    if (ret == 0) {
+        key->pubSet = 1;
+        key->privSet = 1;
+    }
+    else if (touched) {
+        (void)compReset(key);
+    }
+    return ret;
+}
+
+int wc_CompositeKey_ImportPrivate(wc_CompositeKey* key, const byte* in,
+    word32 inSz)
+{
+    const wc_CompositeParams* p = NULL;
+    word32 firstSz = 0;
+    int touched = 0;
+    int ret = 0;
+
+    if ((key == NULL) || (key->params == NULL) || (in == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if (ret == 0) {
+        p = key->params;
+        firstSz = p->first.privSz;
+        if ((inSz <= firstSz) ||
+                ((p->second.privSz != 0) &&
+                 (inSz - firstSz != p->second.privSz))) {
+            ret = BUFFER_E;
+        }
+    }
+    if (ret == 0) {
+        ret = compReset(key);
+        touched = (ret == 0);
+    }
+    if (ret == 0) {
+        ret = p->first.ops->importPriv(&key->first, &p->first, in, firstSz);
+    }
+    if (ret == 0) {
+        ret = p->second.ops->importPriv(&key->second, &p->second, in + firstSz,
+            inSz - firstSz);
+    }
+    if (ret == 0) {
+        key->pubSet = 1;
+        key->privSet = 1;
+    }
+    else if (touched) {
+        (void)compReset(key);
+    }
+    return ret;
+}
+
+int wc_CompositeKey_ExportPrivate(wc_CompositeKey* key, byte* out,
+    word32* outSz)
+{
+    const wc_CompositeParams* p = NULL;
+    word32 firstSz = 0;
+    word32 secondSz = 0;
+    int ret = 0;
+
+    if ((key == NULL) || (key->params == NULL) || (out == NULL) ||
+            (outSz == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if ((ret == 0) && (!key->privSet)) {
+        ret = MISSING_KEY;
+    }
+    if (ret == 0) {
+        p = key->params;
+        ret = compPrivLen(key, &firstSz, &secondSz);
+    }
+    if ((ret == 0) && (*outSz < firstSz + secondSz)) {
+        *outSz = firstSz + secondSz;
+        ret = BUFFER_E;
+    }
+    if (ret == 0) {
+        ret = p->first.ops->exportPriv(&key->first, &p->first, out, &firstSz);
+        if (ret == 0) {
+            ret = p->second.ops->exportPriv(&key->second, &p->second,
+                out + firstSz, &secondSz);
+        }
+        if (ret == 0) {
+            *outSz = firstSz + secondSz;
+        }
+        else {
+            ForceZero(out, *outSz);
+        }
+    }
+    return ret;
+}
+
+int wc_CompositeKey_CheckKey(wc_CompositeKey* key)
+{
+    const wc_CompositeParams* p = NULL;
+    int ret = 0;
+
+    if ((key == NULL) || (key->params == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if ((ret == 0) && (!key->privSet)) {
+        ret = MISSING_KEY;
+    }
+    if (ret == 0) {
+        p = key->params;
+        ret = p->first.ops->check(&key->first, &p->first);
+    }
+    if (ret == 0) {
+        ret = p->second.ops->check(&key->second, &p->second);
+    }
+    return ret;
+}
+
+static int compSign(wc_CompositeKey* key, const byte* ctx, byte ctxSz,
+    const byte* ph, word32 phSz, byte* sig, word32* sigSz, WC_RNG* rng)
+{
+    const wc_CompositeParams* p = key->params;
+    const byte* label = (const byte*)p->label;
+    byte labelSz = p->labelSz;
+    word32 mpSz = 0;
+    word32 firstSz = p->first.sigSz;
+    word32 secondSz = 0;
+    int ret = 0;
+    WC_DECLARE_VAR(mp, byte, COMP_MPRIME_MAX_SZ, key->heap);
+
+    if (*sigSz < firstSz + p->second.sigSz) {
+        ret = BUFFER_E;
+    }
+    if (ret == 0) {
+        WC_ALLOC_VAR_EX(mp, byte, COMP_MPRIME_MAX_SZ, key->heap,
+            DYNAMIC_TYPE_TMP_BUFFER, ret = MEMORY_E);
+    }
+    if (ret == 0) {
+        compBuildMPrime(p, ctx, ctxSz, ph, phSz, mp, &mpSz);
+        ret = p->first.ops->sign(&key->first, &p->first, label, labelSz, mp,
+            mpSz, sig, &firstSz, rng);
+        if (ret == 0) {
+            secondSz = *sigSz - firstSz;
+            ret = p->second.ops->sign(&key->second, &p->second, label,
+                labelSz, mp, mpSz, sig + firstSz, &secondSz, rng);
+        }
+        if (ret == 0) {
+            *sigSz = firstSz + secondSz;
+        }
+        else {
+            /* Never leave a lone ML-DSA signature behind. */
+            ForceZero(sig, *sigSz);
+        }
+    }
+
+    WC_FREE_VAR_EX(mp, key->heap, DYNAMIC_TYPE_TMP_BUFFER);
+    return ret;
+}
+
+static int compSignArgs(wc_CompositeKey* key, const byte* ctx, byte ctxSz,
+    const byte* sig, const word32* sigSz, const WC_RNG* rng)
+{
+    int ret = 0;
+
+    if ((key == NULL) || (key->params == NULL) ||
+            ((ctx == NULL) && (ctxSz > 0)) || (sig == NULL) ||
+            (sigSz == NULL) || (rng == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if ((ret == 0) && (!key->privSet)) {
+        ret = MISSING_KEY;
+    }
+    return ret;
+}
+
+int wc_CompositeKey_Sign(wc_CompositeKey* key, const byte* ctx, byte ctxSz,
+    byte* sig, word32* sigSz, const byte* msg, word32 msgSz, WC_RNG* rng)
+{
+    byte ph[COMP_PH_MAX_SZ];
+    word32 phSz = sizeof(ph);
+    int ret = compSignArgs(key, ctx, ctxSz, sig, sigSz, rng);
+
+    if (ret == 0) {
+        ret = wc_CompositeTypePreHash(key->params->type, msg, msgSz, ph, &phSz,
+            key->heap, compDevId(key));
+    }
+    if (ret == 0) {
+        ret = compSign(key, ctx, ctxSz, ph, phSz, sig, sigSz, rng);
+    }
+    return ret;
+}
+
+int wc_CompositeKey_SignPreHash(wc_CompositeKey* key, const byte* ctx,
+    byte ctxSz, byte* sig, word32* sigSz, const byte* ph, word32 phSz,
+    WC_RNG* rng)
+{
+    int ret = compSignArgs(key, ctx, ctxSz, sig, sigSz, rng);
+
+    if ((ret == 0) && ((ph == NULL) ||
+            ((int)phSz !=
+             wc_HashGetDigestSize((enum wc_HashType)key->params->phType)))) {
+        ret = BAD_FUNC_ARG;
+    }
+    if (ret == 0) {
+        ret = compSign(key, ctx, ctxSz, ph, phSz, sig, sigSz, rng);
+    }
+    return ret;
+}
+#endif /* WC_COMPOSITE_SIGN */
+
+#ifdef WC_COMPOSITE_VERIFY
+static int compVerify(wc_CompositeKey* key, const byte* sig, word32 sigSz,
+    const byte* ctx, byte ctxSz, const byte* ph, word32 phSz, int* res)
+{
+    const wc_CompositeParams* p = key->params;
+    const byte* label = (const byte*)p->label;
+    byte labelSz = p->labelSz;
+    word32 firstSz = p->first.sigSz;
+    word32 mpSz = 0;
+    int firstRes = 0;
+    int secondRes = 0;
+    int ret = 0;
+    WC_DECLARE_VAR(mp, byte, COMP_MPRIME_MAX_SZ, key->heap);
+
+    if ((sigSz <= firstSz) || (sigSz - firstSz > p->second.sigSz)) {
+        ret = SIG_VERIFY_E;
+    }
+    if (ret == 0) {
+        WC_ALLOC_VAR_EX(mp, byte, COMP_MPRIME_MAX_SZ, key->heap,
+            DYNAMIC_TYPE_TMP_BUFFER, ret = MEMORY_E);
+    }
+    if (ret == 0) {
+        compBuildMPrime(p, ctx, ctxSz, ph, phSz, mp, &mpSz);
+        ret = p->first.ops->verify(&key->first, &p->first, label, labelSz,
+            mp, mpSz, sig, firstSz, &firstRes);
+    }
+    if ((ret == 0) && (firstRes == 1)) {
+        ret = p->second.ops->verify(&key->second, &p->second, label,
+            labelSz, mp, mpSz, sig + firstSz, sigSz - firstSz, &secondRes);
+    }
+    if ((ret == 0) && (firstRes == 1) && (secondRes == 1)) {
+        *res = 1;
+    }
+
+    WC_FREE_VAR_EX(mp, key->heap, DYNAMIC_TYPE_TMP_BUFFER);
+    return ret;
+}
+
+static int compVerifyArgs(wc_CompositeKey* key, const byte* sig,
+    const byte* ctx, byte ctxSz, int* res)
+{
+    int ret = 0;
+
+    if (res != NULL) {
+        *res = 0;
+    }
+    if ((key == NULL) || (key->params == NULL) || (sig == NULL) ||
+            ((ctx == NULL) && (ctxSz > 0)) || (res == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if ((ret == 0) && (!key->pubSet)) {
+        ret = MISSING_KEY;
+    }
+    return ret;
+}
+
+int wc_CompositeKey_Verify(wc_CompositeKey* key, const byte* sig,
+    word32 sigSz, const byte* ctx, byte ctxSz, const byte* msg, word32 msgSz,
+    int* res)
+{
+    byte ph[COMP_PH_MAX_SZ];
+    word32 phSz = sizeof(ph);
+    int ret = compVerifyArgs(key, sig, ctx, ctxSz, res);
+
+    if (ret == 0) {
+        ret = wc_CompositeTypePreHash(key->params->type, msg, msgSz, ph, &phSz,
+            key->heap, compDevId(key));
+    }
+    if (ret == 0) {
+        ret = compVerify(key, sig, sigSz, ctx, ctxSz, ph, phSz, res);
+    }
+    return ret;
+}
+
+int wc_CompositeKey_VerifyPreHash(wc_CompositeKey* key, const byte* sig,
+    word32 sigSz, const byte* ctx, byte ctxSz, const byte* ph, word32 phSz,
+    int* res)
+{
+    int ret = compVerifyArgs(key, sig, ctx, ctxSz, res);
+
+    if ((ret == 0) && ((ph == NULL) ||
+            ((int)phSz !=
+             wc_HashGetDigestSize((enum wc_HashType)key->params->phType)))) {
+        ret = BAD_FUNC_ARG;
+    }
+    if (ret == 0) {
+        ret = compVerify(key, sig, sigSz, ctx, ctxSz, ph, phSz, res);
+    }
+    return ret;
+}
+#endif /* WC_COMPOSITE_VERIFY */
+
+const char* wc_CompositeTypeToName(int type)
+{
+    const wc_CompositeParams* p = compParamsGet(type);
+
+    return (p != NULL) ? p->label + COMP_LABEL_TAG_SZ : NULL;
+}
+
+int wc_CompositeTypeFromName(const char* name)
+{
+    const wc_CompositeParams* p = compParams;
+
+    if (name == NULL) {
+        return WC_COMPOSITE_NONE;
+    }
+    while ((p->label != NULL) &&
+            (XSTRCMP(p->label + COMP_LABEL_TAG_SZ, name) != 0)) {
+        p++;
+    }
+    return p->type;
+}
+
+int wc_CompositeTypeNext(int type)
+{
+    const wc_CompositeParams* p = compParams;
+
+    if (type != WC_COMPOSITE_NONE) {
+        p = compParamsGet(type);
+        if (p == NULL) {
+            return WC_COMPOSITE_NONE;
+        }
+        p++;
+    }
+    return p->type;
+}
+
+int wc_CompositeTypeGetInfo(int type, wc_CompositeInfo* info)
+{
+    const wc_CompositeParams* p = compParamsGet(type);
+
+    if ((p == NULL) || (info == NULL)) {
+        return BAD_FUNC_ARG;
+    }
+    info->firstAlgo = p->first.algo;
+    info->firstParam = p->first.param;
+    info->secondAlgo = p->second.algo;
+    info->secondParam = p->second.param;
+    info->phType = p->phType;
+    info->maxSigSz = (word32)p->first.sigSz + p->second.sigSz;
+    info->firstKeySz = p->first.keySz;
+    info->secondKeySz = p->second.keySz;
+    return 0;
+}
+
+int wc_CompositeTypePreHash(int type, const byte* msg, word32 msgSz,
+    byte* ph, word32* phSz, void* heap, int devId)
+{
+    const wc_CompositeParams* p = compParamsGet(type);
+    int ret = 0;
+
+    if ((p == NULL) || ((msg == NULL) && (msgSz > 0)) || (ph == NULL) ||
+            (phSz == NULL)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if (ret == 0) {
+        ret = compHash(p->phType, msg, msgSz, ph, phSz, heap, devId);
+    }
+    return ret;
+}
 
 #endif /* WOLFSSL_HAVE_COMPOSITE_SIG */

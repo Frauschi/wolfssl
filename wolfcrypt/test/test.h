@@ -418,6 +418,9 @@ extern WOLFSSL_TEST_SUBROUTINE wc_test_ret_t argon2_test(void);
 #if defined(WOLFSSL_HAVE_SLHDSA)
     extern WOLFSSL_TEST_SUBROUTINE wc_test_ret_t  slhdsa_test(void);
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    extern WOLFSSL_TEST_SUBROUTINE wc_test_ret_t  composite_test(void);
+#endif
 #ifdef WOLFCRYPT_HAVE_ECCSI
     extern WOLFSSL_TEST_SUBROUTINE wc_test_ret_t  eccsi_test(void);
 #endif

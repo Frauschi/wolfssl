@@ -258,6 +258,7 @@
 #include <tests/api/test_frodokem.h>
 #include <tests/api/test_mldsa.h>
 #include <tests/api/test_slhdsa.h>
+#include <tests/api/test_composite.h>
 #include <tests/api/test_falcon.h>
 #include <tests/api/test_signature.h>
 #include <tests/api/test_dtls.h>
@@ -49577,6 +49578,7 @@ TEST_CASE testCases[] = {
     TEST_MLDSA_DECLS,
     /* SLH-DSA */
     TEST_SLHDSA_DECLS,
+    TEST_COMPOSITE_DECLS,
     /* Falcon */
     TEST_FALCON_DECLS,
     /* Signature API */

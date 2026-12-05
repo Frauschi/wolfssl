@@ -463,6 +463,9 @@ static const byte const_byte_array[] = "A+Gd\0\0\0";
 #if defined(WOLFSSL_HAVE_SLHDSA)
     #include <wolfssl/wolfcrypt/wc_slhdsa.h>
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    #include <wolfssl/wolfcrypt/wc_composite.h>
+#endif
 #ifdef WOLFCRYPT_HAVE_ECCSI
     #include <wolfssl/wolfcrypt/eccsi.h>
 #endif
@@ -1178,6 +1181,9 @@ WOLFSSL_TEST_SUBROUTINE wc_test_ret_t argon2_test(void);
 #endif
 #if defined(WOLFSSL_HAVE_SLHDSA)
     WOLFSSL_TEST_SUBROUTINE wc_test_ret_t  slhdsa_test(void);
+#endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    WOLFSSL_TEST_SUBROUTINE wc_test_ret_t  composite_test(void);
 #endif
 #ifdef WOLFCRYPT_HAVE_ECCSI
     WOLFSSL_TEST_SUBROUTINE wc_test_ret_t  eccsi_test(void);
@@ -3791,6 +3797,13 @@ options: [-s max_relative_stack_bytes] [-m max_relative_heap_memory_bytes]\n\
         TEST_PASS("SLH-DSA  test passed!\n");
 #endif /* if defined(WOLFSSL_HAVE_SLHDSA) */
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if ( (ret = composite_test()) != 0)
+        TEST_FAIL("COMPOSITE test failed!\n", ret);
+    else
+        TEST_PASS("COMPOSITE test passed!\n");
+#endif
+
 #ifdef WOLFCRYPT_HAVE_ECCSI
     if ( (ret = eccsi_test()) != 0)
         TEST_FAIL("ECCSI    test failed!\n", ret);
@@ -5406,6 +5419,7 @@ WOLFSSL_TEST_SUBROUTINE wc_test_ret_t flags_test(void)
         WCF(DYNAMIC_TYPE_SLHDSA),
         WCF(DYNAMIC_TYPE_OCSP_RESPONSE),
         WCF(DYNAMIC_TYPE_XMSS),
+        WCF(DYNAMIC_TYPE_COMPOSITE),
         WCF(DYNAMIC_TYPE_SNIFFER_SERVER),
         WCF(DYNAMIC_TYPE_SNIFFER_SESSION),
         WCF(DYNAMIC_TYPE_SNIFFER_PB),
@@ -86044,6 +86058,123 @@ out:
     return ret;
 }
 #endif
+
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+    defined(WC_COMPOSITE_VERIFY)
+static wc_test_ret_t composite_test_type(int type, WC_RNG* rng,
+    wc_CompositeKey* key, wc_CompositeKey* vfy, byte* sig, byte* pub)
+{
+    static const byte msg[] = "composite";
+    static const byte ctx[] = "context";
+    word32 sigSz = 0;
+    word32 pubSz = WC_COMPOSITE_MAX_PUB_SZ;
+    int res = 0;
+    wc_test_ret_t ret;
+
+    ret = wc_CompositeKey_Init(key, HEAP_HINT, devId);
+    if (ret == 0)
+        ret = wc_CompositeKey_Init(vfy, HEAP_HINT, devId);
+    if (ret != 0)
+        return WC_TEST_RET_ENC_EC(ret);
+    ret = wc_CompositeKey_SetType(key, type);
+    if (ret == 0)
+        ret = wc_CompositeKey_SetType(vfy, type);
+    if (ret != 0)
+        ERROR_OUT(WC_TEST_RET_ENC_EC(ret), out);
+
+    ret = wc_CompositeKey_MakeKey(key, rng);
+    if (ret == 0)
+        ret = wc_CompositeKey_GetSigLen(key, &sigSz);
+    if (ret == 0)
+        ret = wc_CompositeKey_Sign(key, ctx, sizeof(ctx), sig, &sigSz, msg,
+            sizeof(msg), rng);
+    if (ret == 0)
+        ret = wc_CompositeKey_ExportPublic(key, pub, &pubSz);
+    if (ret == 0)
+        ret = wc_CompositeKey_ImportPublic(vfy, pub, pubSz);
+    if (ret == 0)
+        ret = wc_CompositeKey_Verify(vfy, sig, sigSz, ctx, sizeof(ctx), msg,
+            sizeof(msg), &res);
+    if (ret != 0)
+        ERROR_OUT(WC_TEST_RET_ENC_EC(ret), out);
+    if (res != 1)
+        ERROR_OUT(WC_TEST_RET_ENC_NC, out);
+
+    /* A tampered component signature: res 0, or a component error. */
+    sig[sigSz - 1] ^= 0x80;
+    res = 1;
+    ret = wc_CompositeKey_Verify(vfy, sig, sigSz, ctx, sizeof(ctx), msg,
+        sizeof(msg), &res);
+    if ((res != 0) || (ret > 0) || (ret == WC_NO_ERR_TRACE(MEMORY_E)))
+        ERROR_OUT(WC_TEST_RET_ENC_NC, out);
+    ret = 0;
+
+out:
+    wc_CompositeKey_Free(vfy);
+    wc_CompositeKey_Free(key);
+    return ret;
+}
+
+#endif
+
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/* RSA rows are left to the API tests, which load stored RSA keys. */
+WOLFSSL_TEST_SUBROUTINE wc_test_ret_t composite_test(void)
+{
+    wc_test_ret_t ret = 0;
+#if defined(WC_COMPOSITE_SIGN) && defined(WC_COMPOSITE_VERIFY)
+    WC_RNG rng;
+    wc_CompositeInfo info;
+    int type;
+    WC_DECLARE_VAR(key, wc_CompositeKey, 1, HEAP_HINT);
+    WC_DECLARE_VAR(vfy, wc_CompositeKey, 1, HEAP_HINT);
+    WC_DECLARE_VAR(sig, byte, WC_COMPOSITE_MAX_SIG_SZ, HEAP_HINT);
+    WC_DECLARE_VAR(pub, byte, WC_COMPOSITE_MAX_PUB_SZ, HEAP_HINT);
+
+    WOLFSSL_ENTER("composite_test");
+
+    WC_ALLOC_VAR_EX(key, wc_CompositeKey, 1, HEAP_HINT,
+        DYNAMIC_TYPE_TMP_BUFFER, return WC_TEST_RET_ENC_EC(MEMORY_E));
+    WC_ALLOC_VAR_EX(vfy, wc_CompositeKey, 1, HEAP_HINT,
+        DYNAMIC_TYPE_TMP_BUFFER, ERROR_OUT(WC_TEST_RET_ENC_EC(MEMORY_E),
+        out_free));
+    WC_ALLOC_VAR_EX(sig, byte, WC_COMPOSITE_MAX_SIG_SZ, HEAP_HINT,
+        DYNAMIC_TYPE_TMP_BUFFER, ERROR_OUT(WC_TEST_RET_ENC_EC(MEMORY_E),
+        out_free));
+    WC_ALLOC_VAR_EX(pub, byte, WC_COMPOSITE_MAX_PUB_SZ, HEAP_HINT,
+        DYNAMIC_TYPE_TMP_BUFFER, ERROR_OUT(WC_TEST_RET_ENC_EC(MEMORY_E),
+        out_free));
+
+#ifndef HAVE_FIPS
+    ret = wc_InitRng_ex(&rng, HEAP_HINT, devId);
+#else
+    ret = wc_InitRng(&rng);
+#endif
+    if (ret != 0)
+        ERROR_OUT(WC_TEST_RET_ENC_EC(ret), out_free);
+
+    for (type = wc_CompositeTypeNext(WC_COMPOSITE_NONE);
+            (ret == 0) && (type != WC_COMPOSITE_NONE);
+            type = wc_CompositeTypeNext(type)) {
+        ret = wc_CompositeTypeGetInfo(type, &info);
+        if (ret != 0)
+            ret = WC_TEST_RET_ENC_EC(ret);
+        if ((ret == 0) && (info.secondAlgo != WC_COMPOSITE_ALGO_RSA_PSS) &&
+                (info.secondAlgo != WC_COMPOSITE_ALGO_RSA_PKCS15)) {
+            ret = composite_test_type(type, &rng, key, vfy, sig, pub);
+        }
+    }
+
+    wc_FreeRng(&rng);
+out_free:
+    WC_FREE_VAR_EX(pub, HEAP_HINT, DYNAMIC_TYPE_TMP_BUFFER);
+    WC_FREE_VAR_EX(sig, HEAP_HINT, DYNAMIC_TYPE_TMP_BUFFER);
+    WC_FREE_VAR_EX(vfy, HEAP_HINT, DYNAMIC_TYPE_TMP_BUFFER);
+    WC_FREE_VAR_EX(key, HEAP_HINT, DYNAMIC_TYPE_TMP_BUFFER);
+#endif
+    return ret;
+}
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
 
  /* source code reference point -- see print_fiducials() below. */
 static WC_MAYBE_UNUSED const int fiducial3 = WC_TEST_RET_LN;
