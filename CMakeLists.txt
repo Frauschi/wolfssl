@@ -1638,6 +1638,19 @@ if (WOLFSSL_SLHDSA)
     message(STATUS "Looking for WOLFSSL_SLHDSA - found")
 endif()
 
+# Composite signatures (RFC 10073 composite ML-DSA)
+add_option(WOLFSSL_COMPOSITE_SIGS
+    "Enable composite ML-DSA signatures (RFC 10073) (default: disabled)"
+    "no" "yes;no")
+
+if (WOLFSSL_COMPOSITE_SIGS)
+    if (NOT WOLFSSL_MLDSA AND NOT WOLFSSL_DILITHIUM)
+        message(FATAL_ERROR "WOLFSSL_COMPOSITE_SIGS requires WOLFSSL_MLDSA")
+    endif()
+    list(APPEND WOLFSSL_DEFINITIONS "-DWOLFSSL_HAVE_COMPOSITE_SIG")
+    set_wolfssl_definitions("WOLFSSL_HAVE_COMPOSITE_SIG" RESULT)
+endif()
+
 # TODO: - Lean PSK
 #       - Lean TLS
 #       - Low resource

@@ -6020,6 +6020,22 @@ blinding by defining WC_BLINDING_NO_RNG_ACKNOWLEDGE_WEAKNESS."
     #endif
 #endif
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    #if !defined(WOLFSSL_ASN_TEMPLATE) || defined(NO_ASN_CRYPT)
+        #error "WOLFSSL_HAVE_COMPOSITE_SIG requires the ASN.1 template"
+    #endif
+    #ifndef WOLFSSL_HAVE_MLDSA
+        #error "WOLFSSL_HAVE_COMPOSITE_SIG requires ML-DSA"
+    #endif
+    #ifndef WOLFSSL_SHA512
+        #error "WOLFSSL_HAVE_COMPOSITE_SIG requires WOLFSSL_SHA512"
+    #endif
+    #if !defined(HAVE_ECC) && defined(NO_RSA) && !defined(HAVE_ED25519) && \
+        !defined(HAVE_ED448)
+        #error "WOLFSSL_HAVE_COMPOSITE_SIG requires RSA, ECC, Ed25519 or Ed448"
+    #endif
+#endif
+
 #if defined(OPENSSL_ALL) && defined(OPENSSL_COEXIST)
     #error "OPENSSL_ALL can not be defined with OPENSSL_COEXIST"
 #endif

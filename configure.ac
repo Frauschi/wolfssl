@@ -2556,6 +2556,7 @@ ENABLED_MLDSA_MAKE_KEY=no
 ENABLED_MLDSA_SIGN=no
 ENABLED_MLDSA_VERIFY=no
 ENABLED_MLDSA_NO_CTX=no
+ENABLED_MLDSA_DRAFT=no
 for v in `echo $ENABLED_MLDSA_OPTS | tr "," " "`
 do
   case $v in
@@ -2603,6 +2604,7 @@ do
     ;;
   draft|fips204-draft)
     ENABLED_MLDSA_NO_CTX=yes
+    ENABLED_MLDSA_DRAFT=yes
     AM_CFLAGS="$AM_CFLAGS -DWOLFSSL_MLDSA_FIPS204_DRAFT"
     ;;
   no-ctx)
@@ -13313,6 +13315,35 @@ AS_IF([ test "$ENABLED_DUAL_ALG_CERTS" != "no" && test "$ENABLED_EXPERIMENTAL" !
 
 AS_IF([ test "$ENABLED_DUAL_ALG_CERTS" != "no" && test "$ENABLED_CRYPTONLY" = "yes" ],[ AC_MSG_ERROR([dual-alg-certs is incompatible with --enable-cryptonly.]) ])
 
+# Composite signatures (RFC 10073 composite ML-DSA)
+AC_ARG_ENABLE([composite-sigs],
+    [AS_HELP_STRING([--enable-composite-sigs],[Enable composite ML-DSA signatures (RFC 10073) (default: disabled)])],
+    [ ENABLED_COMPOSITE_SIGS=$enableval ],
+    [ ENABLED_COMPOSITE_SIGS=no ]
+    )
+
+if test "$ENABLED_COMPOSITE_SIGS" = "yes"
+then
+    AS_IF([ test "$ENABLED_MLDSA" = "no" ],
+        [ AC_MSG_ERROR([composite-sigs requires --enable-mldsa.]) ])
+    AS_IF([ test "$ENABLED_MLDSA_DRAFT" = "yes" ],
+        [ AC_MSG_ERROR([composite-sigs requires FIPS 204 ML-DSA, not --enable-mldsa=draft.]) ])
+    AS_IF([ test "$ENABLED_MLDSA_SIGN" != "no" && test "$ENABLED_MLDSA_MAKE_KEY" = "no" ],
+        [ AC_MSG_ERROR([composite-sigs signing requires ML-DSA key generation (--enable-mldsa=make,sign,verify or verify-only).]) ])
+    AS_IF([ test "$ENABLED_MLDSA_VERIFY" = "no" && test "$ENABLED_CRYPTONLY" = "no" ],
+        [ AC_MSG_ERROR([composite-sigs with TLS requires ML-DSA verification (--enable-mldsa=make,sign,verify, or --enable-cryptonly).]) ])
+    AS_IF([ test "$ASN_IMPL" != "template" || test "$ENABLED_ASN" = "nocrypt" ],
+        [ AC_MSG_ERROR([composite-sigs requires the ASN.1 template with crypto (not --enable-asn=original, nocrypt or no).]) ])
+    AS_IF([ test "$ENABLED_SHA512" = "no" ],
+        [ AC_MSG_ERROR([composite-sigs requires SHA-512.]) ])
+    AS_IF([ test "$ENABLED_ECC" = "no" && test "$ENABLED_RSA" = "no" && test "$ENABLED_ED25519" = "no" && test "$ENABLED_ED448" = "no" ],
+        [ AC_MSG_ERROR([composite-sigs requires at least one of RSA, ECC, Ed25519 or Ed448.]) ])
+    AM_CFLAGS="$AM_CFLAGS -DWOLFSSL_HAVE_COMPOSITE_SIG"
+elif test "$ENABLED_COMPOSITE_SIGS" != "no"
+then
+    AC_MSG_ERROR([Invalid choice for composite-sigs: $ENABLED_COMPOSITE_SIGS.])
+fi
+
 # Adds functionality to support Raw Public Key (RPK) RFC7250
 AC_ARG_ENABLE([rpk],
     [AS_HELP_STRING([--enable-rpk],[Enable support for Raw Public Key (RPK) RFC7250 (default: disabled)])],
@@ -14860,6 +14891,7 @@ AM_CONDITIONAL([BUILD_WC_SLHDSA],[test "x$ENABLED_SLHDSA" != "xno" || test "x$EN
 AM_CONDITIONAL([BUILD_WC_MLKEM],[test "x$ENABLED_MLKEM" != "xno" || test "x$ENABLED_USERSETTINGS" = "xyes"])
 AM_CONDITIONAL([BUILD_WC_FRODOKEM],[test "x$ENABLED_FRODOKEM" = "xyes" || test "x$ENABLED_USERSETTINGS" = "xyes"])
 AM_CONDITIONAL([BUILD_MLDSA],[test "x$ENABLED_MLDSA" != "xno" || test "x$ENABLED_USERSETTINGS" = "xyes"])
+AM_CONDITIONAL([BUILD_COMPOSITE_SIG],[test "x$ENABLED_COMPOSITE_SIGS" = "xyes" || test "x$ENABLED_USERSETTINGS" = "xyes"])
 AM_CONDITIONAL([BUILD_FALCON],[test "x$ENABLED_FALCON" != "xno" || test "x$ENABLED_USERSETTINGS" = "xyes"])
 AM_CONDITIONAL([BUILD_FALCON_ASM],[test "x$ENABLED_FALCON_ASM" = "xyes"])
 AM_CONDITIONAL([BUILD_FALCON_AVX2],[test "x$ENABLED_FALCON_AVX2" = "xyes"])
@@ -15726,6 +15758,7 @@ echo "   * Maxim Integrated MAXQ10XX:  $ENABLED_MAXQ10XX"
 echo "   * PSA:                        $ENABLED_PSA"
 echo "   * System CA certs:            $ENABLED_SYS_CA_CERTS"
 echo "   * Dual alg cert support:      $ENABLED_DUAL_ALG_CERTS"
+echo "   * Composite signatures:       $ENABLED_COMPOSITE_SIGS"
 echo "   * FrodoKEM (experimental):    $ENABLED_FRODOKEM"
 echo "   * FrodoKEM SHAKE-128 matrix A: $ENABLED_FRODOKEM_SHAKE"
 echo "   * FrodoKEM AES-128 matrix A:   $ENABLED_FRODOKEM_AES"

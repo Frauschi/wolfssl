@@ -416,6 +416,10 @@
 				>
 			</File>
 			<File
+				RelativePath=".\wolfcrypt\src\wc_composite.c"
+				>
+			</File>
+			<File
 				RelativePath=".\wolfcrypt\src\wc_slhdsa.c"
 				>
 			</File>

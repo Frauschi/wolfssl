@@ -373,6 +373,9 @@ function(generate_build_flags)
     if(WOLFSSL_SLHDSA OR WOLFSSL_USER_SETTINGS)
         set(BUILD_WC_SLHDSA "yes" PARENT_SCOPE)
     endif()
+    if(WOLFSSL_COMPOSITE_SIGS OR WOLFSSL_USER_SETTINGS)
+        set(BUILD_COMPOSITE_SIG "yes" PARENT_SCOPE)
+    endif()
     if(WOLFSSL_ARIA OR WOLFSSL_USER_SETTINGS)
         message(STATUS "ARIA functions.cmake found WOLFSSL_ARIA")
         # we cannot actually build, as we only have pre-compiled bin
@@ -1396,6 +1399,10 @@ function(generate_lib_src_list LIB_SOURCES)
 
         if(BUILD_WC_SLHDSA)
             list(APPEND LIB_SOURCES wolfcrypt/src/wc_slhdsa.c)
+        endif()
+
+        if(BUILD_COMPOSITE_SIG)
+            list(APPEND LIB_SOURCES wolfcrypt/src/wc_composite.c)
         endif()
 
         if(BUILD_LIBZ)
