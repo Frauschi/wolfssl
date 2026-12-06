@@ -2475,11 +2475,11 @@ WOLFSSL_LOCAL int  CheckVersion(WOLFSSL *ssl, ProtocolVersion pv);
 WOLFSSL_LOCAL int  PickHashSigAlgo(WOLFSSL* ssl, const byte* hashSigAlgo,
                                    word32 hashSigAlgoSz, int matchSuites);
 #if defined(WOLF_PRIVATE_KEY_ID) && !defined(NO_CHECK_PRIVATE_KEY)
-/* slhParam is the enum SlhDsaParam for DYNAMIC_TYPE_SLHDSA, whose parameter
- * set cannot be derived from a device-side identifier. Pass -1 otherwise. */
+/* param is the enum SlhDsaParam for DYNAMIC_TYPE_SLHDSA or the composite type
+ * for DYNAMIC_TYPE_COMPOSITE, else -1. */
 WOLFSSL_LOCAL int  CreateDevPrivateKey(void** pkey, byte* data, word32 length,
                                        int hsType, int label, int id,
-                                       void* heap, int devId, int slhParam);
+                                       void* heap, int devId, int param);
 #endif
 #ifdef WOLFSSL_BLIND_PRIVATE_KEY
 WOLFSSL_LOCAL int wolfssl_priv_der_blind(WC_RNG* rng, DerBuffer* key,

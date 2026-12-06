@@ -52,7 +52,10 @@ static int check_cert_key_dev(word32 keyOID, byte* privKey, word32 privSz,
 {
     int ret = 0;
     int type = 0;
-    int slhParam = -1;
+    int param = -1;
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    int compType;
+#endif
     void *pkey = NULL;
 
     if (privKey == NULL) {
@@ -117,17 +120,24 @@ static int check_cert_key_dev(word32 keyOID, byte* privKey, word32 privSz,
             case SLH_DSA_SHAKE_256Sk:
             case SLH_DSA_SHAKE_256Fk:
                 type = DYNAMIC_TYPE_SLHDSA;
-                slhParam = wc_SlhDsaOidToParam((int)keyOID);
-                if (slhParam < 0) {
+                param = wc_SlhDsaOidToParam((int)keyOID);
+                if (param < 0) {
                     ret = ALGO_ID_E;
                 }
                 break;
     #endif
         }
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        compType = wc_CompositeTypeFromOid(keyOID);
+        if (compType != WC_COMPOSITE_NONE) {
+            type = DYNAMIC_TYPE_COMPOSITE;
+            param = compType;
+        }
+    #endif
 
         if (ret == 0) {
             ret = CreateDevPrivateKey(&pkey, privKey, privSz, type, label, id,
-                heap, devId, slhParam);
+                heap, devId, param);
         }
     }
 #ifdef WOLF_CRYPTO_CB
@@ -209,6 +219,17 @@ static int check_cert_key_dev(word32 keyOID, byte* privKey, word32 privSz,
             default:
                 ret = 0;
         }
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        /* A direct call leaves CRYPTOCB_UNAVAILABLE for the caller. */
+        if (type == DYNAMIC_TYPE_COMPOSITE) {
+            ret = wc_CompositeKey_ImportPublic((wc_CompositeKey*)pkey, pubKey,
+                pubSz);
+            if (ret == 0) {
+                ret = wc_CryptoCb_CompositeCheckPrivKey(
+                    (wc_CompositeKey*)pkey);
+            }
+        }
+    #endif
     }
 #else
     /* devId was set, so don't check for now. */
@@ -276,6 +297,11 @@ static int check_cert_key_dev(word32 keyOID, byte* privKey, word32 privSz,
             break;
     #endif
         default:
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (type == DYNAMIC_TYPE_COMPOSITE) {
+                wc_CompositeKey_Free((wc_CompositeKey*)pkey);
+            }
+        #endif
             WC_DO_NOTHING;
     }
     XFREE(pkey, heap, type);

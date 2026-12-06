@@ -37027,16 +37027,18 @@ int PickHashSigAlgo(WOLFSSL* ssl, const byte* hashSigAlgo, word32 hashSigAlgoSz,
  * hsType  Type of the key to create.
  * heap    Custom heap to use for mallocs/frees
  * devId   Id for device.
- * slhParam  SLH-DSA parameter set for DYNAMIC_TYPE_SLHDSA, whose set cannot
- *           be derived from an id or label. Pass -1 for other key types.
+ * param   SLH-DSA parameter set for DYNAMIC_TYPE_SLHDSA, or composite type for
+ *         DYNAMIC_TYPE_COMPOSITE: neither follows from an id or label. Pass -1
+ *         for other key types.
  * return  0 on success.
- * return  ALGO_ID_E if slhParam is not a parameter set for an SLH-DSA key.
+ * return  ALGO_ID_E if param is not a parameter set for an SLH-DSA key.
+ * return  BAD_FUNC_ARG if param is not a composite type for a composite key.
  * return  NOT_COMPILED_IN if algorithm type not supported.
  * return  MEMORY_E on memory allocation failure.
  * return  other internal error
  */
 int CreateDevPrivateKey(void** pkey, byte* data, word32 length, int hsType,
-                        int label, int id, void* heap, int devId, int slhParam)
+                        int label, int id, void* heap, int devId, int param)
 {
     int ret = WC_NO_ERR_TRACE(NOT_COMPILED_IN);
 
@@ -37189,7 +37191,7 @@ int CreateDevPrivateKey(void** pkey, byte* data, word32 length, int hsType,
 
         /* Unlike the other algorithms, the parameter set cannot be derived
          * from a device-side identifier, so the caller supplies it. */
-        if (slhParam < 0) {
+        if (param < 0) {
             return ALGO_ID_E;
         }
 
@@ -37200,11 +37202,11 @@ int CreateDevPrivateKey(void** pkey, byte* data, word32 length, int hsType,
         }
 
         if (label) {
-            ret = wc_SlhDsaKey_Init_label(slhKey, (enum SlhDsaParam)slhParam,
+            ret = wc_SlhDsaKey_Init_label(slhKey, (enum SlhDsaParam)param,
                                           (char*)data, heap, devId);
         }
         else if (id) {
-            ret = wc_SlhDsaKey_Init_id(slhKey, (enum SlhDsaParam)slhParam,
+            ret = wc_SlhDsaKey_Init_id(slhKey, (enum SlhDsaParam)param,
                                        data, (int)length, heap, devId);
         }
         if (ret == 0) {
@@ -37215,8 +37217,34 @@ int CreateDevPrivateKey(void** pkey, byte* data, word32 length, int hsType,
         }
 #endif
     }
+    else if (hsType == DYNAMIC_TYPE_COMPOSITE) {
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG)
+        wc_CompositeKey* compKey;
 
-    (void)slhParam;
+        compKey = (wc_CompositeKey*)XMALLOC(sizeof(wc_CompositeKey), heap,
+                                            DYNAMIC_TYPE_COMPOSITE);
+        if (compKey == NULL) {
+            return MEMORY_E;
+        }
+
+        if (label) {
+            ret = wc_CompositeKey_InitLabel(compKey, param, (char*)data, heap,
+                                            devId);
+        }
+        else if (id) {
+            ret = wc_CompositeKey_InitId(compKey, param, data, (int)length,
+                                         heap, devId);
+        }
+        if (ret == 0) {
+            *pkey = (void*)compKey;
+        }
+        else {
+            XFREE(compKey, heap, DYNAMIC_TYPE_COMPOSITE);
+        }
+#endif
+    }
+
+    (void)param;
     return ret;
 }
 #endif /* WOLF_PRIVATE_KEY_ID && !NO_CHECK_PRIVATE_KEY */
@@ -37245,7 +37273,7 @@ static int DecodePrivateKey_ex(WOLFSSL *ssl, byte keyType, const DerBuffer* key,
     int      keySzDecoded;
     word32   idx;
 #if defined(WOLF_PRIVATE_KEY_ID) && !defined(NO_CHECK_PRIVATE_KEY)
-    int      devSlhParam = -1;
+    int      devParam = -1;
 #endif
 
     /* Every reader below sits under an algorithm guard. */
@@ -37295,10 +37323,16 @@ static int DecodePrivateKey_ex(WOLFSSL *ssl, byte keyType, const DerBuffer* key,
             /* The parameter set is not recoverable from a device-side
              * identifier, so take it from the algorithm the key was loaded
              * as. */
-            devSlhParam = SlhDsaTypeToParam(keyType);
-            if (devSlhParam < 0) {
+            devParam = SlhDsaTypeToParam(keyType);
+            if (devParam < 0) {
                 ERROR_OUT(ALGO_ID_E, exit_dpk);
             }
+        }
+#endif
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+        else if (IS_COMPOSITE_SA_ALGO(keyType)) {
+            *hsType = DYNAMIC_TYPE_COMPOSITE;
+            devParam = COMPOSITE_SA_TYPE(keyType);
         }
 #endif
 
@@ -37306,7 +37340,7 @@ static int DecodePrivateKey_ex(WOLFSSL *ssl, byte keyType, const DerBuffer* key,
         ret = CreateDevPrivateKey(hsKey, key->buffer,
                                   key->length, *hsType,
                                   keyLabelSet, keyIdSet, ssl->heap,
-                                  keyDevId, devSlhParam);
+                                  keyDevId, devParam);
         if (ret != 0) {
             goto exit_dpk;
         }
@@ -37424,6 +37458,20 @@ static int DecodePrivateKey_ex(WOLFSSL *ssl, byte keyType, const DerBuffer* key,
                 ERROR_OUT(ALGO_ID_E, exit_dpk);
             }
             *sigLen = (word32)slhSigSz;
+    #else
+            ret = NOT_COMPILED_IN;
+    #endif
+        }
+        else if (*hsType == DYNAMIC_TYPE_COMPOSITE) {
+    #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+            ret = CheckCompositeKeySize(wc_CompositeTypeToOid(devParam),
+                COMPOSITE_MIN_RSA_SZ(&ssl->options),
+                COMPOSITE_MIN_ECC_SZ(&ssl->options),
+                ssl->options.minMlDsaKeySz);
+            if (ret == 0) {
+                ret = wc_CompositeKey_GetSigLen((wc_CompositeKey*)*hsKey,
+                    sigLen);
+            }
     #else
             ret = NOT_COMPILED_IN;
     #endif
