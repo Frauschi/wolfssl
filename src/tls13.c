@@ -9607,6 +9607,26 @@ static int SendTls13CertificateRequest(WOLFSSL* ssl, byte* reqCtx,
 #endif /* NO_WOLFSSL_SERVER */
 
 #ifndef NO_CERTS
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WOLFSSL_ASYNC_CRYPT)
+/* Set up the event of the component that can pend, as EccSign does. */
+static int Tls13CompositeAsyncInit(WOLFSSL* ssl, wc_CompositeKey* key)
+{
+    WC_ASYNC_DEV* dev = wc_CompositeKey_GetAsyncDev(key);
+
+    return (dev != NULL) ?
+        wolfSSL_AsyncInit(ssl, dev, WC_ASYNC_FLAG_CALL_AGAIN) : 0;
+}
+
+static int Tls13CompositeAsyncPush(WOLFSSL* ssl, wc_CompositeKey* key,
+    int ret)
+{
+    if (ret == WC_NO_ERR_TRACE(WC_PENDING_E)) {
+        ret = wolfSSL_AsyncPush(ssl, wc_CompositeKey_GetAsyncDev(key));
+    }
+    return ret;
+}
+#endif
+
 #if (!defined(NO_WOLFSSL_SERVER) || !defined(WOLFSSL_NO_CLIENT_AUTH)) && \
     (!defined(NO_RSA) || defined(HAVE_ECC) || defined(HAVE_ED25519) || \
      defined(HAVE_ED448) || defined(HAVE_FALCON) || defined(WOLFSSL_HAVE_MLDSA) || \
@@ -11428,6 +11448,26 @@ static void FreeScv13Args(WOLFSSL* ssl, void* pArgs)
     }
 }
 
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+static int Tls13CompositeSign(WOLFSSL* ssl, wc_CompositeKey* key, byte* sig,
+    word32* sigSz, const byte* msg, word32 msgSz)
+{
+    int ret = 0;
+
+#ifdef WOLFSSL_ASYNC_CRYPT
+    ret = Tls13CompositeAsyncInit(ssl, key);
+#endif
+    if (ret == 0) {
+        ret = wc_CompositeKey_Sign(key, NULL, 0, sig, sigSz, msg, msgSz,
+            ssl->rng);
+    }
+#ifdef WOLFSSL_ASYNC_CRYPT
+    ret = Tls13CompositeAsyncPush(ssl, key, ret);
+#endif
+    return ret;
+}
+#endif
+
 /* handle generation TLS v1.3 certificate_verify (15) */
 /* Send the TLS v1.3 CertificateVerify message.
  * A hash of all the message so far is used.
@@ -12145,9 +12185,8 @@ static int SendTls13CertificateVerify(WOLFSSL* ssl)
         #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
             if (ssl->hsType == DYNAMIC_TYPE_COMPOSITE) {
                 /* The length varies with an ECDSA component. */
-                ret = wc_CompositeKey_Sign((wc_CompositeKey*)ssl->hsKey, NULL,
-                    0, sigOut, &args->sigLen, args->sigData, args->sigDataSz,
-                    ssl->rng);
+                ret = Tls13CompositeSign(ssl, (wc_CompositeKey*)ssl->hsKey,
+                    sigOut, &args->sigLen, args->sigData, args->sigDataSz);
                 args->length = args->sigLen;
             }
         #endif
@@ -13047,6 +13086,27 @@ static int decodeFalconKey(WOLFSSL* ssl, int level)
 #endif /* HAVE_FALCON */
 #endif /* WOLFSSL_DUAL_ALG_CERTS */
 
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_VERIFY)
+static int Tls13CompositeVerify(WOLFSSL* ssl, wc_CompositeKey* key,
+    const byte* sig, word32 sigSz, const byte* msg, word32 msgSz, int* res)
+{
+    int ret = 0;
+
+    (void)ssl;
+#ifdef WOLFSSL_ASYNC_CRYPT
+    ret = Tls13CompositeAsyncInit(ssl, key);
+#endif
+    if (ret == 0) {
+        ret = wc_CompositeKey_Verify(key, sig, sigSz, NULL, 0, msg, msgSz,
+            res);
+    }
+#ifdef WOLFSSL_ASYNC_CRYPT
+    ret = Tls13CompositeAsyncPush(ssl, key, ret);
+#endif
+    return ret;
+}
+#endif
+
 /* handle processing TLS v1.3 certificate_verify (15) */
 /* Parse and handle a TLS v1.3 CertificateVerify message.
  *
@@ -13745,9 +13805,8 @@ static int DoTls13CertificateVerify(WOLFSSL* ssl, byte* input,
                 int res = 0;
 
                 WOLFSSL_MSG("Doing composite peer cert verify");
-                ret = wc_CompositeKey_Verify(ssl->peerCompositeKey, sig,
-                    args->sigSz, NULL, 0, args->sigData, args->sigDataSz,
-                    &res);
+                ret = Tls13CompositeVerify(ssl, ssl->peerCompositeKey, sig,
+                    args->sigSz, args->sigData, args->sigDataSz, &res);
                 if ((ret >= 0) && (res == 1)) {
                     ssl->options.peerAuthGood = 1;
                     FreeKey(ssl, DYNAMIC_TYPE_COMPOSITE,

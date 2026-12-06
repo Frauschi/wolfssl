@@ -18786,6 +18786,11 @@ static int ConfirmSigCompositeKey(SignatureCtx* sigCtx, word32 keyOID,
     if (ret == 0) {
         ret = wc_CompositeKey_ImportPublic(sigCtx->key.composite, key, keySz);
     }
+#ifdef WOLFSSL_ASYNC_CRYPT
+    if (ret == 0) {
+        sigCtx->asyncDev = wc_CompositeKey_GetAsyncDev(sigCtx->key.composite);
+    }
+#endif
     return ret;
 }
 #endif
@@ -32811,8 +32816,14 @@ static int MakeSignature(CertSignCtx* certSignCtx, const byte* buf, word32 sz,
 #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
     if (compositeKey) {
         word32 outSz = sigSz;
+    #ifdef WOLFSSL_ASYNC_CRYPT
+        /* No CertSignCtx holds a composite key's state, so finish here. */
+        ret = wc_CompositeKey_SignSync((wc_CompositeKey*)compositeKey, sig,
+            &outSz, buf, sz, rng);
+    #else
         ret = wc_CompositeKey_Sign((wc_CompositeKey*)compositeKey, NULL, 0,
             sig, &outSz, buf, sz, rng);
+    #endif
         if (ret == 0)
             ret = (int)outSz;
     }

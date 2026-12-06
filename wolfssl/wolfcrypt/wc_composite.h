@@ -329,6 +329,25 @@ enum wc_CompositeAlgo {
 #define WC_COMPOSITE_MAX_PRIV_SZ    (MLDSA_SEED_SZ + \
     WC_COMPOSITE_SECOND_MAX_SZ(6 * WC_COMPOSITE_RSA_MAX_BYTES + 64, \
         3 * WC_COMPOSITE_ECC_MAX_BYTES + 32))
+/* M': prefix, label, context length and context, PH(M). */
+#define WC_COMPOSITE_MPRIME_MAX_SZ  (32 + 48 + 1 + WC_COMPOSITE_MAX_CTX_SZ + 64)
+
+/* What sign and verify hand their components. Under WOLFSSL_ASYNC_CRYPT it
+ * lives in the key, where a pending component reads it on a later call. */
+typedef struct wc_CompositeScratch {
+    byte        mp[WC_COMPOSITE_MPRIME_MAX_SZ];
+    word32      mpSz;
+    byte        digest[WC_MAX_DIGEST_SIZE];
+    word32      sigSz;  /* second signature's length */
+    int         res;    /* second verify result */
+#ifdef WC_COMPOSITE_USE_RSA
+    byte        rsa[WC_COMPOSITE_RSA_MAX_BYTES];
+#endif
+    const byte* sig;    /* signature buffer of a pending call */
+    word32      sigLen; /* and its size */
+    byte        resume; /* first component of a sign or verify done */
+    byte        again;  /* second component pending */
+} wc_CompositeScratch;
 
 typedef struct wc_CompositeParams wc_CompositeParams;
 
@@ -375,6 +394,9 @@ typedef struct wc_CompositeKey {
     byte  compInit;
     byte  pubSet;
     byte  privSet;
+#ifdef WOLFSSL_ASYNC_CRYPT
+    wc_CompositeScratch scratch;
+#endif
 } wc_CompositeKey;
 
 WOLFSSL_API int  wc_CompositeKey_Init(wc_CompositeKey* key, void* heap,
@@ -387,15 +409,29 @@ WOLFSSL_API int  wc_CompositeKey_Delete(wc_CompositeKey* key,
     wc_CompositeKey** key_p);
 #endif
 WOLFSSL_API int  wc_CompositeKey_GetType(const wc_CompositeKey* key);
+#ifdef WOLFSSL_ASYNC_CRYPT
+/* Device of the component a pending sign or verify waits on. */
+WOLFSSL_API WC_ASYNC_DEV* wc_CompositeKey_GetAsyncDev(wc_CompositeKey* key);
+#endif
 
 #ifdef WC_COMPOSITE_SIGN
+/* Waits out a pending component; a crypto callback is called until done. */
 WOLFSSL_API int  wc_CompositeKey_MakeKey(wc_CompositeKey* key, WC_RNG* rng);
+/* With a devId, Sign, Verify and their PreHash forms return WC_PENDING_E when
+ * the traditional component pends. Repeat the call with the same arguments and
+ * unchanged sig buffer to finish it; other sign and verify calls return BUSY_E
+ * until then. MakeKey, SetType, an import or Free abandons it. */
 WOLFSSL_API int  wc_CompositeKey_Sign(wc_CompositeKey* key, const byte* ctx,
     byte ctxSz, byte* sig, word32* sigSz, const byte* msg, word32 msgSz,
     WC_RNG* rng);
 WOLFSSL_API int  wc_CompositeKey_SignPreHash(wc_CompositeKey* key,
     const byte* ctx, byte ctxSz, byte* sig, word32* sigSz, const byte* ph,
     word32 phSz, WC_RNG* rng);
+#ifdef WOLFSSL_ASYNC_CRYPT
+/* Sign with no context, waiting out a pending component as MakeKey does. */
+WOLFSSL_LOCAL int wc_CompositeKey_SignSync(wc_CompositeKey* key, byte* sig,
+    word32* sigSz, const byte* msg, word32 msgSz, WC_RNG* rng);
+#endif
 WOLFSSL_API int  wc_CompositeKey_ImportPrivate(wc_CompositeKey* key,
     const byte* in, word32 inSz);
 WOLFSSL_API int  wc_CompositeKey_ExportPrivate(wc_CompositeKey* key,
@@ -407,7 +443,8 @@ WOLFSSL_API int  wc_CompositeKey_GetPrivLen(wc_CompositeKey* key,
 WOLFSSL_API int  wc_CompositeKey_CheckKey(wc_CompositeKey* key);
 #endif
 #ifdef WC_COMPOSITE_VERIFY
-/* res is 1 only when both components verify; an error return also rejects. */
+/* res is 1 only when both components verify; an error return also rejects.
+ * WC_PENDING_E is as for wc_CompositeKey_Sign. */
 WOLFSSL_API int  wc_CompositeKey_Verify(wc_CompositeKey* key, const byte* sig,
     word32 sigSz, const byte* ctx, byte ctxSz, const byte* msg, word32 msgSz,
     int* res);

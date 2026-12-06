@@ -40,6 +40,7 @@
 #define COMP_OID_SZ             8   /* 1.3.6.1.5.5.7.6.<arc> */
 #define COMP_MPRIME_MAX_SZ      (COMP_PREFIX_SZ + COMP_LABEL_MAX_SZ + 1 + \
                                  WC_COMPOSITE_MAX_CTX_SZ + COMP_PH_MAX_SZ)
+wc_static_assert(COMP_MPRIME_MAX_SZ <= WC_COMPOSITE_MPRIME_MAX_SZ);
 
 #define COMP_MLDSA_KEY(slot)    (&((wc_CompositeMlDsa*)(slot))->key)
 #define COMP_MLDSA_SEED(slot)   (((wc_CompositeMlDsa*)(slot))->seed)
@@ -77,12 +78,12 @@ struct wc_CompSigOps {
     int  (*check)(void* slot, const wc_CompSigComp* c);
     int  (*sign)(void* slot, const wc_CompSigComp* c,
         const byte* label, byte labelSz, const byte* m, word32 mSz,
-        byte* sig, word32* sigSz, WC_RNG* rng);
+        byte* sig, word32* sigSz, WC_RNG* rng, wc_CompositeScratch* s);
 #endif
 #ifdef WC_COMPOSITE_VERIFY
     int  (*verify)(void* slot, const wc_CompSigComp* c,
         const byte* label, byte labelSz, const byte* m, word32 mSz,
-        const byte* sig, word32 sigSz, int* res);
+        const byte* sig, word32 sigSz, int* res, wc_CompositeScratch* s);
 #endif
 };
 
@@ -109,6 +110,22 @@ struct wc_CompositeParams {
     #define COMP_VERIFY_OPS(vf)                 vf
 #else
     #define COMP_VERIFY_OPS(vf) /* null expansion */
+#endif
+
+#if defined(WOLFSSL_ASYNC_CRYPT) && defined(WC_COMPOSITE_SIGN)
+/* Wait for a device to finish a pending op. A crypto callback finishes one
+ * when the request is repeated, so WC_PENDING_E is left to the caller. */
+static int compAsyncWait(int ret, WC_ASYNC_DEV* dev, word32 flags)
+{
+#if defined(WOLFSSL_ASYNC_CRYPT_SW) || defined(HAVE_INTEL_QA) || \
+    defined(HAVE_CAVIUM)
+    ret = wc_AsyncWait(ret, dev, flags);
+#else
+    (void)dev;
+    (void)flags;
+#endif
+    return ret;
+}
 #endif
 
 /* *outSz is the size of out on entry and the digest size on return. */
@@ -250,9 +267,10 @@ static int compMlDsaCheck(void* slot, const wc_CompSigComp* c)
 
 static int compMlDsaSign(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
-    word32* sigSz, WC_RNG* rng)
+    word32* sigSz, WC_RNG* rng, wc_CompositeScratch* s)
 {
     (void)c;
+    (void)s;
     return wc_MlDsaKey_SignCtx(COMP_MLDSA_KEY(slot), label, labelSz, sig, sigSz,
         m, mSz, rng);
 }
@@ -261,9 +279,10 @@ static int compMlDsaSign(void* slot, const wc_CompSigComp* c,
 #ifdef WC_COMPOSITE_VERIFY
 static int compMlDsaVerify(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz,
-    const byte* sig, word32 sigSz, int* res)
+    const byte* sig, word32 sigSz, int* res, wc_CompositeScratch* s)
 {
     (void)c;
+    (void)s;
     return wc_MlDsaKey_VerifyCtx(COMP_MLDSA_KEY(slot), sig, sigSz, label,
         labelSz, m, mSz, res);
 }
@@ -326,7 +345,15 @@ static int compEccMakeKey(void* slot, const wc_CompSigComp* c,
     int ret = wc_ecc_get_curve_size_from_id(c->param);
 
     if (ret > 0) {
-        ret = wc_ecc_make_key_ex(rng, ret, (ecc_key*)slot, c->param);
+        int sz = ret;
+
+        do {
+            ret = wc_ecc_make_key_ex(rng, sz, (ecc_key*)slot, c->param);
+        #ifdef WOLFSSL_ASYNC_CRYPT
+            ret = compAsyncWait(ret, &((ecc_key*)slot)->asyncDev,
+                WC_ASYNC_FLAG_NONE);
+        #endif
+        } while (ret == WC_NO_ERR_TRACE(WC_PENDING_E));
     }
     return ret;
 }
@@ -396,17 +423,16 @@ static int compEccCheck(void* slot, const wc_CompSigComp* c)
 
 static int compEccSign(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
-    word32* sigSz, WC_RNG* rng)
+    word32* sigSz, WC_RNG* rng, wc_CompositeScratch* s)
 {
-    byte digest[WC_MAX_DIGEST_SIZE];
-    word32 digestSz = sizeof(digest);
-    int ret = compHash(c->hash, m, mSz, digest, &digestSz, NULL,
+    word32 digestSz = sizeof(s->digest);
+    int ret = compHash(c->hash, m, mSz, s->digest, &digestSz, NULL,
         INVALID_DEVID);
 
     (void)label;
     (void)labelSz;
     if (ret == 0) {
-        ret = wc_ecc_sign_hash(digest, digestSz, sig, sigSz, rng,
+        ret = wc_ecc_sign_hash(s->digest, digestSz, sig, sigSz, rng,
             (ecc_key*)slot);
     }
     return ret;
@@ -416,17 +442,16 @@ static int compEccSign(void* slot, const wc_CompSigComp* c,
 #ifdef WC_COMPOSITE_VERIFY
 static int compEccVerify(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz,
-    const byte* sig, word32 sigSz, int* res)
+    const byte* sig, word32 sigSz, int* res, wc_CompositeScratch* s)
 {
-    byte digest[WC_MAX_DIGEST_SIZE];
-    word32 digestSz = sizeof(digest);
-    int ret = compHash(c->hash, m, mSz, digest, &digestSz, NULL,
+    word32 digestSz = sizeof(s->digest);
+    int ret = compHash(c->hash, m, mSz, s->digest, &digestSz, NULL,
         INVALID_DEVID);
 
     (void)label;
     (void)labelSz;
     if (ret == 0) {
-        ret = wc_ecc_verify_hash(sig, sigSz, digest, digestSz, res,
+        ret = wc_ecc_verify_hash(sig, sigSz, s->digest, digestSz, res,
             (ecc_key*)slot);
     }
     return ret;
@@ -512,7 +537,16 @@ static int compRsaMakeKey(void* slot, const wc_CompSigComp* c,
     WC_RNG* rng)
 {
 #if defined(WOLFSSL_KEY_GEN) && defined(COMP_RSA_PRIVATE)
-    return wc_MakeRsaKey((RsaKey*)slot, c->param, WC_RSA_EXPONENT, rng);
+    int ret;
+
+    do {
+        ret = wc_MakeRsaKey((RsaKey*)slot, c->param, WC_RSA_EXPONENT, rng);
+    #ifdef WOLFSSL_ASYNC_CRYPT
+        ret = compAsyncWait(ret, &((RsaKey*)slot)->asyncDev,
+            WC_ASYNC_FLAG_NONE);
+    #endif
+    } while (ret == WC_NO_ERR_TRACE(WC_PENDING_E));
+    return ret;
 #else
     (void)slot;
     (void)c;
@@ -582,12 +616,12 @@ static int compRsaCheck(void* slot, const wc_CompSigComp* c)
 
 static int compRsaSign(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
-    word32* sigSz, WC_RNG* rng)
+    word32* sigSz, WC_RNG* rng, wc_CompositeScratch* s)
 {
 #ifdef COMP_RSA_PRIVATE
-    byte digest[WC_MAX_DIGEST_SIZE];
+    byte* digest = s->digest;
     byte enc[MAX_DER_DIGEST_SZ];
-    word32 digestSz = sizeof(digest);
+    word32 digestSz = sizeof(s->digest);
     word32 encSz;
     int ret = compHash(c->hash, m, mSz, digest, &digestSz, NULL,
         INVALID_DEVID);
@@ -629,6 +663,7 @@ static int compRsaSign(void* slot, const wc_CompSigComp* c,
     (void)sig;
     (void)sigSz;
     (void)rng;
+    (void)s;
     return NOT_COMPILED_IN;
 #endif
 }
@@ -637,16 +672,15 @@ static int compRsaSign(void* slot, const wc_CompSigComp* c,
 #ifdef WC_COMPOSITE_VERIFY
 static int compRsaVerify(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz,
-    const byte* sig, word32 sigSz, int* res)
+    const byte* sig, word32 sigSz, int* res, wc_CompositeScratch* s)
 {
-    byte digest[WC_MAX_DIGEST_SIZE];
+    byte* digest = s->digest;
+    byte* buf = s->rsa;
     byte enc[MAX_DER_DIGEST_SZ];
-    word32 digestSz = sizeof(digest);
+    word32 digestSz = sizeof(s->digest);
     word32 encSz;
     byte* dec = NULL;
     int ret = 0;
-    WC_DECLARE_VAR(buf, byte, WC_COMPOSITE_RSA_MAX_BYTES,
-        ((RsaKey*)slot)->heap);
 
     (void)label;
     (void)labelSz;
@@ -658,11 +692,10 @@ static int compRsaVerify(void* slot, const wc_CompSigComp* c,
             INVALID_DEVID);
     }
     if (ret == 0) {
-        WC_ALLOC_VAR_EX(buf, byte, WC_COMPOSITE_RSA_MAX_BYTES,
-            ((RsaKey*)slot)->heap, DYNAMIC_TYPE_TMP_BUFFER, ret = MEMORY_E);
-    }
-    if (ret == 0) {
-        XMEMCPY(buf, sig, sigSz);
+        /* A resumed verify finds its result in buf. */
+        if (!s->again) {
+            XMEMCPY(buf, sig, sigSz);
+        }
         if (c->mgf != 0) {
         #ifdef WC_RSA_PSS
             ret = wc_RsaPSS_VerifyCheckInline(buf, sigSz, &dec, digest,
@@ -687,8 +720,6 @@ static int compRsaVerify(void* slot, const wc_CompSigComp* c,
             }
         }
     }
-
-    WC_FREE_VAR_EX(buf, ((RsaKey*)slot)->heap, DYNAMIC_TYPE_TMP_BUFFER);
     return ret;
 }
 #endif /* WC_COMPOSITE_VERIFY */
@@ -781,12 +812,13 @@ static int compEd25519Check(void* slot, const wc_CompSigComp* c)
 
 static int compEd25519Sign(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
-    word32* sigSz, WC_RNG* rng)
+    word32* sigSz, WC_RNG* rng, wc_CompositeScratch* s)
 {
     (void)c;
     (void)label;
     (void)labelSz;
     (void)rng;
+    (void)s;
     return wc_ed25519_sign_msg(m, mSz, sig, sigSz, (ed25519_key*)slot);
 }
 #endif /* WC_COMPOSITE_SIGN */
@@ -794,11 +826,12 @@ static int compEd25519Sign(void* slot, const wc_CompSigComp* c,
 #ifdef WC_COMPOSITE_VERIFY
 static int compEd25519Verify(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz,
-    const byte* sig, word32 sigSz, int* res)
+    const byte* sig, word32 sigSz, int* res, wc_CompositeScratch* s)
 {
     (void)c;
     (void)label;
     (void)labelSz;
+    (void)s;
     return wc_ed25519_verify_msg(sig, sigSz, m, mSz, res,
         (ed25519_key*)slot);
 }
@@ -892,12 +925,13 @@ static int compEd448Check(void* slot, const wc_CompSigComp* c)
 
 static int compEd448Sign(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz, byte* sig,
-    word32* sigSz, WC_RNG* rng)
+    word32* sigSz, WC_RNG* rng, wc_CompositeScratch* s)
 {
     (void)c;
     (void)label;
     (void)labelSz;
     (void)rng;
+    (void)s;
     return wc_ed448_sign_msg(m, mSz, sig, sigSz, (ed448_key*)slot, NULL, 0);
 }
 #endif /* WC_COMPOSITE_SIGN */
@@ -905,11 +939,12 @@ static int compEd448Sign(void* slot, const wc_CompSigComp* c,
 #ifdef WC_COMPOSITE_VERIFY
 static int compEd448Verify(void* slot, const wc_CompSigComp* c,
     const byte* label, byte labelSz, const byte* m, word32 mSz,
-    const byte* sig, word32 sigSz, int* res)
+    const byte* sig, word32 sigSz, int* res, wc_CompositeScratch* s)
 {
     (void)c;
     (void)label;
     (void)labelSz;
+    (void)s;
     return wc_ed448_verify_msg(sig, sigSz, m, mSz, res, (ed448_key*)slot,
         NULL, 0);
 }
@@ -1090,10 +1125,10 @@ static const wc_CompositeParams* compParamsGet(int type)
     return (p->label != NULL) ? p : NULL;
 }
 
-static int compDevId(const wc_CompositeKey* key)
+/* Hashes stay synchronous: only a component can resume after WC_PENDING_E. */
+static int compHashDevId(const wc_CompositeKey* key)
 {
 #ifdef WOLFSSL_ASYNC_CRYPT
-    /* No resume after WC_PENDING_E yet, so keep components synchronous. */
     (void)key;
     return INVALID_DEVID;
 #else
@@ -1104,12 +1139,18 @@ static int compDevId(const wc_CompositeKey* key)
 static int compInitComponents(wc_CompositeKey* key)
 {
     const wc_CompositeParams* p = key->params;
-    int devId = compDevId(key);
-    int ret = p->first.ops->init(&key->first, &p->first, key->heap, devId);
+#ifdef WOLFSSL_ASYNC_CRYPT
+    /* ML-DSA has no WC_ASYNC_DEV to resume on, so it stays synchronous. */
+    int ret = p->first.ops->init(&key->first, &p->first, key->heap,
+        INVALID_DEVID);
+#else
+    int ret = p->first.ops->init(&key->first, &p->first, key->heap,
+        key->devId);
+#endif
 
     if (ret == 0) {
         ret = p->second.ops->init(&key->second, &p->second, key->heap,
-            devId);
+            key->devId);
         if (ret != 0) {
             p->first.ops->free(&key->first);
         }
@@ -1129,6 +1170,9 @@ static void compFreeComponents(wc_CompositeKey* key)
     }
     key->pubSet = 0;
     key->privSet = 0;
+#ifdef WOLFSSL_ASYNC_CRYPT
+    ForceZero(&key->scratch, sizeof(key->scratch));
+#endif
 }
 
 /* Empty the key, keeping its type. */
@@ -1232,6 +1276,43 @@ int wc_CompositeKey_GetType(const wc_CompositeKey* key)
     }
     return (key->params != NULL) ? key->params->type : WC_COMPOSITE_NONE;
 }
+
+#ifdef WOLFSSL_ASYNC_CRYPT
+WC_ASYNC_DEV* wc_CompositeKey_GetAsyncDev(wc_CompositeKey* key)
+{
+    WC_ASYNC_DEV* dev = NULL;
+
+    if ((key == NULL) || (key->params == NULL)) {
+        return NULL;
+    }
+    switch (key->params->second.algo) {
+    #ifdef WC_COMPOSITE_USE_RSA
+        case WC_COMPOSITE_ALGO_RSA_PSS:
+        case WC_COMPOSITE_ALGO_RSA_PKCS15:
+            dev = &key->second.rsa.asyncDev;
+            break;
+    #endif
+    #ifdef WC_COMPOSITE_USE_ECC
+        case WC_COMPOSITE_ALGO_ECDSA:
+            dev = &key->second.ecc.asyncDev;
+            break;
+    #endif
+    #ifdef WC_COMPOSITE_USE_ED25519
+        case WC_COMPOSITE_ALGO_ED25519:
+            dev = &key->second.ed25519.asyncDev;
+            break;
+    #endif
+    #ifdef WC_COMPOSITE_USE_ED448
+        case WC_COMPOSITE_ALGO_ED448:
+            dev = &key->second.ed448.asyncDev;
+            break;
+    #endif
+        default:
+            break;
+    }
+    return dev;
+}
+#endif
 
 int wc_CompositeKey_GetSigLen(const wc_CompositeKey* key, word32* len)
 {
@@ -1518,44 +1599,110 @@ int wc_CompositeKey_CheckKey(wc_CompositeKey* key)
     return ret;
 }
 
+#define COMP_RESUME_SIGN    1
+#define COMP_RESUME_VERIFY  2
+
+/* Only a key on a device can pend, so only it keeps scratch between calls;
+ * others get it per call and stay safe to share between threads. */
+static wc_CompositeScratch* compKeptScratch(wc_CompositeKey* key)
+{
+#ifdef WOLFSSL_ASYNC_CRYPT
+    if (key->devId != INVALID_DEVID) {
+        return &key->scratch;
+    }
+#endif
+    (void)key;
+    return NULL;
+}
+
+/* Build M' into s, or on a resumed call check that the caller repeated it. */
+static int compStart(const wc_CompositeParams* p, wc_CompositeScratch* s,
+    byte op, const byte* ctx, byte ctxSz, const byte* ph, word32 phSz,
+    const byte* sig, word32 sigSz)
+{
+    word32 i = COMP_PREFIX_SZ + p->labelSz;
+    int ret = 0;
+
+#ifdef WOLFSSL_ASYNC_CRYPT
+    if (s->resume && ((s->resume != op) || (s->sig != sig) ||
+            (s->sigLen != sigSz) || (s->mpSz != i + 1 + ctxSz + phSz) ||
+            (s->mp[i] != ctxSz) ||
+            ((ctxSz > 0) && (XMEMCMP(s->mp + i + 1, ctx, ctxSz) != 0)) ||
+            (XMEMCMP(s->mp + i + 1 + ctxSz, ph, phSz) != 0))) {
+        ret = BUSY_E;
+    }
+    if (!s->resume) {
+        s->sig = sig;
+        s->sigLen = sigSz;
+    }
+#else
+    (void)op;
+    (void)sig;
+    (void)sigSz;
+    (void)i;
+    s->resume = 0;
+#endif
+    if (!s->resume) {
+        s->again = 0;
+        compBuildMPrime(p, ctx, ctxSz, ph, phSz, s->mp, &s->mpSz);
+    }
+    return ret;
+}
+
 static int compSign(wc_CompositeKey* key, const byte* ctx, byte ctxSz,
     const byte* ph, word32 phSz, byte* sig, word32* sigSz, WC_RNG* rng)
 {
     const wc_CompositeParams* p = key->params;
     const byte* label = (const byte*)p->label;
     byte labelSz = p->labelSz;
-    word32 mpSz = 0;
     word32 firstSz = p->first.sigSz;
-    word32 secondSz = 0;
+    int started = 0;
     int ret = 0;
-    WC_DECLARE_VAR(mp, byte, COMP_MPRIME_MAX_SZ, key->heap);
+    wc_CompositeScratch* s = NULL;
+    WC_DECLARE_VAR(local, wc_CompositeScratch, 1, key->heap);
 
     if (*sigSz < firstSz + p->second.sigSz) {
         ret = BUFFER_E;
     }
     if (ret == 0) {
-        WC_ALLOC_VAR_EX(mp, byte, COMP_MPRIME_MAX_SZ, key->heap,
+        s = compKeptScratch(key);
+    }
+    if ((ret == 0) && (s == NULL)) {
+        WC_ALLOC_VAR_EX(local, wc_CompositeScratch, 1, key->heap,
             DYNAMIC_TYPE_TMP_BUFFER, ret = MEMORY_E);
+        if (ret == 0) {
+            s = local;
+            s->resume = 0;
+        }
     }
     if (ret == 0) {
-        compBuildMPrime(p, ctx, ctxSz, ph, phSz, mp, &mpSz);
-        ret = p->first.ops->sign(&key->first, &p->first, label, labelSz, mp,
-            mpSz, sig, &firstSz, rng);
-        if (ret == 0) {
-            secondSz = *sigSz - firstSz;
-            ret = p->second.ops->sign(&key->second, &p->second, label,
-                labelSz, mp, mpSz, sig + firstSz, &secondSz, rng);
-        }
-        if (ret == 0) {
-            *sigSz = firstSz + secondSz;
-        }
-        else {
+        ret = compStart(p, s, COMP_RESUME_SIGN, ctx, ctxSz, ph, phSz, sig,
+            *sigSz);
+        started = (ret == 0);
+    }
+    if ((ret == 0) && !s->resume) {
+        ret = p->first.ops->sign(&key->first, &p->first, label, labelSz,
+            s->mp, s->mpSz, sig, &firstSz, rng, s);
+        s->sigSz = *sigSz - firstSz;
+    }
+    if (ret == 0) {
+        s->resume = COMP_RESUME_SIGN;
+        ret = p->second.ops->sign(&key->second, &p->second, label, labelSz,
+            s->mp, s->mpSz, sig + firstSz, &s->sigSz, rng, s);
+        s->again = (byte)(ret == WC_NO_ERR_TRACE(WC_PENDING_E));
+    }
+    if (ret == 0) {
+        *sigSz = firstSz + s->sigSz;
+    }
+    if (started && (ret != WC_NO_ERR_TRACE(WC_PENDING_E))) {
+        if (ret != 0) {
             /* Never leave a lone ML-DSA signature behind. */
             ForceZero(sig, *sigSz);
         }
+        s->resume = 0;
     }
 
-    WC_FREE_VAR_EX(mp, key->heap, DYNAMIC_TYPE_TMP_BUFFER);
+    WC_FREE_VAR_EX(local, key->heap, DYNAMIC_TYPE_TMP_BUFFER);
     return ret;
 }
 
@@ -1584,13 +1731,39 @@ int wc_CompositeKey_Sign(wc_CompositeKey* key, const byte* ctx, byte ctxSz,
 
     if (ret == 0) {
         ret = wc_CompositeTypePreHash(key->params->type, msg, msgSz, ph, &phSz,
-            key->heap, compDevId(key));
+            key->heap, compHashDevId(key));
     }
     if (ret == 0) {
         ret = compSign(key, ctx, ctxSz, ph, phSz, sig, sigSz, rng);
     }
     return ret;
 }
+
+#ifdef WOLFSSL_ASYNC_CRYPT
+int wc_CompositeKey_SignSync(wc_CompositeKey* key, byte* sig, word32* sigSz,
+    const byte* msg, word32 msgSz, WC_RNG* rng)
+{
+    int ret = wc_CompositeKey_Sign(key, NULL, 0, sig, sigSz, msg, msgSz, rng);
+    int waitRet;
+
+    while (ret == WC_NO_ERR_TRACE(WC_PENDING_E)) {
+        waitRet = compAsyncWait(ret, wc_CompositeKey_GetAsyncDev(key),
+            WC_ASYNC_FLAG_CALL_AGAIN);
+        if (waitRet == WC_NO_ERR_TRACE(WC_PENDING_E)) {
+            waitRet = 0;
+        }
+        /* Called again even after a failed wait, to unwind the component. */
+        ret = wc_CompositeKey_Sign(key, NULL, 0, sig, sigSz, msg, msgSz, rng);
+        if ((waitRet != 0) && (ret != WC_NO_ERR_TRACE(WC_PENDING_E))) {
+            if (ret == 0) {
+                ForceZero(sig, *sigSz);
+            }
+            ret = waitRet;
+        }
+    }
+    return ret;
+}
+#endif
 
 int wc_CompositeKey_SignPreHash(wc_CompositeKey* key, const byte* ctx,
     byte ctxSz, byte* sig, word32* sigSz, const byte* ph, word32 phSz,
@@ -1618,33 +1791,50 @@ static int compVerify(wc_CompositeKey* key, const byte* sig, word32 sigSz,
     const byte* label = (const byte*)p->label;
     byte labelSz = p->labelSz;
     word32 firstSz = p->first.sigSz;
-    word32 mpSz = 0;
     int firstRes = 0;
-    int secondRes = 0;
+    int started = 0;
     int ret = 0;
-    WC_DECLARE_VAR(mp, byte, COMP_MPRIME_MAX_SZ, key->heap);
+    wc_CompositeScratch* s = NULL;
+    WC_DECLARE_VAR(local, wc_CompositeScratch, 1, key->heap);
 
     if ((sigSz <= firstSz) || (sigSz - firstSz > p->second.sigSz)) {
         ret = SIG_VERIFY_E;
     }
     if (ret == 0) {
-        WC_ALLOC_VAR_EX(mp, byte, COMP_MPRIME_MAX_SZ, key->heap,
+        s = compKeptScratch(key);
+    }
+    if ((ret == 0) && (s == NULL)) {
+        WC_ALLOC_VAR_EX(local, wc_CompositeScratch, 1, key->heap,
             DYNAMIC_TYPE_TMP_BUFFER, ret = MEMORY_E);
+        if (ret == 0) {
+            s = local;
+            s->resume = 0;
+        }
     }
     if (ret == 0) {
-        compBuildMPrime(p, ctx, ctxSz, ph, phSz, mp, &mpSz);
+        ret = compStart(p, s, COMP_RESUME_VERIFY, ctx, ctxSz, ph, phSz, sig,
+            sigSz);
+        started = (ret == 0);
+    }
+    if ((ret == 0) && !s->resume) {
         ret = p->first.ops->verify(&key->first, &p->first, label, labelSz,
-            mp, mpSz, sig, firstSz, &firstRes);
+            s->mp, s->mpSz, sig, firstSz, &firstRes, s);
+        s->res = 0;
+        s->resume = ((ret == 0) && (firstRes == 1)) ? COMP_RESUME_VERIFY : 0;
     }
-    if ((ret == 0) && (firstRes == 1)) {
-        ret = p->second.ops->verify(&key->second, &p->second, label,
-            labelSz, mp, mpSz, sig + firstSz, sigSz - firstSz, &secondRes);
+    if ((ret == 0) && s->resume) {
+        ret = p->second.ops->verify(&key->second, &p->second, label, labelSz,
+            s->mp, s->mpSz, sig + firstSz, sigSz - firstSz, &s->res, s);
+        s->again = (byte)(ret == WC_NO_ERR_TRACE(WC_PENDING_E));
     }
-    if ((ret == 0) && (firstRes == 1) && (secondRes == 1)) {
+    if ((ret == 0) && s->resume && (s->res == 1)) {
         *res = 1;
     }
+    if (started && (ret != WC_NO_ERR_TRACE(WC_PENDING_E))) {
+        s->resume = 0;
+    }
 
-    WC_FREE_VAR_EX(mp, key->heap, DYNAMIC_TYPE_TMP_BUFFER);
+    WC_FREE_VAR_EX(local, key->heap, DYNAMIC_TYPE_TMP_BUFFER);
     return ret;
 }
 
@@ -1676,7 +1866,7 @@ int wc_CompositeKey_Verify(wc_CompositeKey* key, const byte* sig,
 
     if (ret == 0) {
         ret = wc_CompositeTypePreHash(key->params->type, msg, msgSz, ph, &phSz,
-            key->heap, compDevId(key));
+            key->heap, compHashDevId(key));
     }
     if (ret == 0) {
         ret = compVerify(key, sig, sigSz, ctx, ctxSz, ph, phSz, res);

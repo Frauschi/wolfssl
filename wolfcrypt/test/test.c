@@ -86085,16 +86085,28 @@ static wc_test_ret_t composite_test_type(int type, WC_RNG* rng,
     ret = wc_CompositeKey_MakeKey(key, rng);
     if (ret == 0)
         ret = wc_CompositeKey_GetSigLen(key, &sigSz);
-    if (ret == 0)
-        ret = wc_CompositeKey_Sign(key, ctx, sizeof(ctx), sig, &sigSz, msg,
-            sizeof(msg), rng);
+    do {
+    #if defined(WOLFSSL_ASYNC_CRYPT)
+        ret = wc_AsyncWait(ret, wc_CompositeKey_GetAsyncDev(key),
+            WC_ASYNC_FLAG_CALL_AGAIN);
+    #endif
+        if (ret == 0)
+            ret = wc_CompositeKey_Sign(key, ctx, sizeof(ctx), sig, &sigSz, msg,
+                sizeof(msg), rng);
+    } while (ret == WC_NO_ERR_TRACE(WC_PENDING_E));
     if (ret == 0)
         ret = wc_CompositeKey_ExportPublic(key, pub, &pubSz);
     if (ret == 0)
         ret = wc_CompositeKey_ImportPublic(vfy, pub, pubSz);
-    if (ret == 0)
-        ret = wc_CompositeKey_Verify(vfy, sig, sigSz, ctx, sizeof(ctx), msg,
-            sizeof(msg), &res);
+    do {
+    #if defined(WOLFSSL_ASYNC_CRYPT)
+        ret = wc_AsyncWait(ret, wc_CompositeKey_GetAsyncDev(vfy),
+            WC_ASYNC_FLAG_CALL_AGAIN);
+    #endif
+        if (ret == 0)
+            ret = wc_CompositeKey_Verify(vfy, sig, sigSz, ctx, sizeof(ctx),
+                msg, sizeof(msg), &res);
+    } while (ret == WC_NO_ERR_TRACE(WC_PENDING_E));
     if (ret != 0)
         ERROR_OUT(WC_TEST_RET_ENC_EC(ret), out);
     if (res != 1)
@@ -86103,8 +86115,16 @@ static wc_test_ret_t composite_test_type(int type, WC_RNG* rng,
     /* A tampered component signature: res 0, or a component error. */
     sig[sigSz - 1] ^= 0x80;
     res = 1;
-    ret = wc_CompositeKey_Verify(vfy, sig, sigSz, ctx, sizeof(ctx), msg,
-        sizeof(msg), &res);
+    ret = 0;
+    do {
+    #if defined(WOLFSSL_ASYNC_CRYPT)
+        ret = wc_AsyncWait(ret, wc_CompositeKey_GetAsyncDev(vfy),
+            WC_ASYNC_FLAG_CALL_AGAIN);
+    #endif
+        if (ret == 0)
+            ret = wc_CompositeKey_Verify(vfy, sig, sigSz, ctx, sizeof(ctx),
+                msg, sizeof(msg), &res);
+    } while (ret == WC_NO_ERR_TRACE(WC_PENDING_E));
     if ((res != 0) || (ret > 0) || (ret == WC_NO_ERR_TRACE(MEMORY_E)))
         ERROR_OUT(WC_TEST_RET_ENC_NC, out);
     ret = 0;
