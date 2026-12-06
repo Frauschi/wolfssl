@@ -688,6 +688,43 @@ typedef struct wc_CryptoInfo {
                 int         type; /* enum wc_PqcSignatureType */
             } pqc_sig_check;
         #endif
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            /* key is a wc_CompositeKey of type, an enum wc_CompositeType. A
+             * WC_PENDING_E answer becomes BAD_STATE_E. */
+            struct {
+                WC_RNG*     rng;
+                void*       key;
+                int         type;
+            } composite_kg;
+            struct {
+                const byte* in;      /* the message, or PH(M) when preHash */
+                word32      inlen;
+                byte        preHash;
+                const byte* context;
+                byte        contextLen;
+                byte*       out;
+                word32*     outlen;
+                WC_RNG*     rng;
+                void*       key;
+                int         type;
+            } composite_sign;
+            struct {
+                const byte* sig;
+                word32      siglen;
+                const byte* in;      /* the message, or PH(M) when preHash */
+                word32      inlen;
+                byte        preHash;
+                const byte* context;
+                byte        contextLen;
+                int*        res;
+                void*       key;
+                int         type;
+            } composite_verify;
+            struct {
+                void*       key;     /* checked against its public key */
+                int         type;
+            } composite_check;
+        #endif
         #if defined(WOLFSSL_HAVE_LMS) || defined(WOLFSSL_HAVE_XMSS)
             struct {
                 WC_RNG*     rng;
@@ -1419,6 +1456,20 @@ WOLFSSL_LOCAL int wc_CryptoCb_PqcDecapsulate(const byte* ciphertext,
     word32 ciphertextLen, byte* sharedSecret, word32 sharedSecretLen,
     int type, void* key);
 #endif /* WOLFSSL_HAVE_MLKEM || WOLFSSL_HAVE_FRODOKEM */
+
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+struct wc_CompositeKey;
+WOLFSSL_LOCAL int wc_CryptoCb_CompositeMakeKey(struct wc_CompositeKey* key,
+    WC_RNG* rng);
+WOLFSSL_LOCAL int wc_CryptoCb_CompositeSign(struct wc_CompositeKey* key,
+    const byte* context, byte contextLen, const byte* in, word32 inlen,
+    byte preHash, byte* out, word32* outlen, WC_RNG* rng);
+WOLFSSL_LOCAL int wc_CryptoCb_CompositeVerify(struct wc_CompositeKey* key,
+    const byte* sig, word32 siglen, const byte* context, byte contextLen,
+    const byte* in, word32 inlen, byte preHash, int* res);
+WOLFSSL_LOCAL int wc_CryptoCb_CompositeCheckPrivKey(
+    struct wc_CompositeKey* key);
+#endif
 
 #if defined(HAVE_FALCON) || defined(WOLFSSL_HAVE_MLDSA) || \
     defined(WOLFSSL_HAVE_SLHDSA)

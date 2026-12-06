@@ -5261,6 +5261,12 @@ WOLFSSL_TEST_SUBROUTINE wc_test_ret_t flags_test(void)
         WCF(WC_PK_TYPE_ED448_MAKE_PUB),
         WCF(WC_PK_TYPE_ED448_CHECK_KEY),
         WCF(WC_PK_TYPE_ED448_KEYGEN),
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        WCF(WC_PK_TYPE_COMPOSITE_SIG_KEYGEN),
+        WCF(WC_PK_TYPE_COMPOSITE_SIG_SIGN),
+        WCF(WC_PK_TYPE_COMPOSITE_SIG_VERIFY),
+        WCF(WC_PK_TYPE_COMPOSITE_SIG_CHECK_PRIV_KEY),
+#endif
         };
         lret = wcflags_check_distinct("wc_PkType", wc_PkType_tab,
             (int)(sizeof(wc_PkType_tab)/sizeof(wc_PkType_tab[0])));
@@ -104559,6 +104565,9 @@ typedef struct {
     int frodoEncapsCount; /* FrodoKEM encapsulate callback invocations */
     int frodoDecapsCount; /* FrodoKEM decapsulate callback invocations */
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    int compositeCount;   /* composite callback invocations */
+#endif
 } myCryptoDevCtx;
 
 #ifdef WOLF_CRYPTO_CB_ONLY_RSA
@@ -105800,6 +105809,83 @@ static void mldsa_cb_sign(const byte* msg, word32 msgLen, const byte* ctx,
             b ^= ctx[i % ctxLen];
         out[i] = b;
     }
+}
+#endif
+
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+    defined(WC_COMPOSITE_VERIFY)
+/* Runs a composite request in software on the caller's key. */
+static int myCompositeDevCb(int devIdArg, wc_CryptoInfo* info)
+{
+    wc_CompositeKey* key = NULL;
+    int ret = WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+
+    switch (info->pk.type) {
+        case WC_PK_TYPE_COMPOSITE_SIG_KEYGEN:
+            key = (wc_CompositeKey*)info->pk.composite_kg.key;
+            key->devId = INVALID_DEVID;
+            ret = wc_CompositeKey_MakeKey(key, info->pk.composite_kg.rng);
+            break;
+        case WC_PK_TYPE_COMPOSITE_SIG_SIGN:
+            key = (wc_CompositeKey*)info->pk.composite_sign.key;
+            key->devId = INVALID_DEVID;
+            if (info->pk.composite_sign.preHash) {
+                ret = wc_CompositeKey_SignPreHash(key,
+                    info->pk.composite_sign.context,
+                    info->pk.composite_sign.contextLen,
+                    info->pk.composite_sign.out,
+                    info->pk.composite_sign.outlen,
+                    info->pk.composite_sign.in,
+                    info->pk.composite_sign.inlen,
+                    info->pk.composite_sign.rng);
+            }
+            else {
+                ret = wc_CompositeKey_Sign(key,
+                    info->pk.composite_sign.context,
+                    info->pk.composite_sign.contextLen,
+                    info->pk.composite_sign.out,
+                    info->pk.composite_sign.outlen,
+                    info->pk.composite_sign.in,
+                    info->pk.composite_sign.inlen,
+                    info->pk.composite_sign.rng);
+            }
+            break;
+        case WC_PK_TYPE_COMPOSITE_SIG_VERIFY:
+            key = (wc_CompositeKey*)info->pk.composite_verify.key;
+            key->devId = INVALID_DEVID;
+            if (info->pk.composite_verify.preHash) {
+                ret = wc_CompositeKey_VerifyPreHash(key,
+                    info->pk.composite_verify.sig,
+                    info->pk.composite_verify.siglen,
+                    info->pk.composite_verify.context,
+                    info->pk.composite_verify.contextLen,
+                    info->pk.composite_verify.in,
+                    info->pk.composite_verify.inlen,
+                    info->pk.composite_verify.res);
+            }
+            else {
+                ret = wc_CompositeKey_Verify(key,
+                    info->pk.composite_verify.sig,
+                    info->pk.composite_verify.siglen,
+                    info->pk.composite_verify.context,
+                    info->pk.composite_verify.contextLen,
+                    info->pk.composite_verify.in,
+                    info->pk.composite_verify.inlen,
+                    info->pk.composite_verify.res);
+            }
+            break;
+        case WC_PK_TYPE_COMPOSITE_SIG_CHECK_PRIV_KEY:
+            key = (wc_CompositeKey*)info->pk.composite_check.key;
+            key->devId = INVALID_DEVID;
+            ret = wc_CompositeKey_CheckKey(key);
+            break;
+        default:
+            break;
+    }
+    if (key != NULL) {
+        key->devId = devIdArg;
+    }
+    return ret;
 }
 #endif
 
@@ -107464,6 +107550,14 @@ static int myCryptoDevCb(int devIdArg, wc_CryptoInfo* info, void* ctx)
         }
     #endif /* !WOLFSSL_FRODOKEM_NO_DECAPSULATE */
     #endif /* WOLFSSL_HAVE_FRODOKEM */
+    #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+        defined(WC_COMPOSITE_VERIFY)
+        if ((info->pk.type >= WC_PK_TYPE_COMPOSITE_SIG_KEYGEN) &&
+                (info->pk.type <= WC_PK_TYPE_COMPOSITE_SIG_CHECK_PRIV_KEY)) {
+            ret = myCompositeDevCb(devIdArg, info);
+            myCtx->compositeCount++;
+        }
+    #endif
     }
     else if (info->algo_type == WC_ALGO_TYPE_CIPHER) {
 #if !defined(NO_AES) || !defined(NO_DES3)
@@ -112435,6 +112529,15 @@ WOLFSSL_TEST_SUBROUTINE wc_test_ret_t cryptocb_test(void)
         myCtx.exampleVar = baseline;
     }
 #endif /* FALCON_TEST_HAVE_IMPL */
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+    defined(WC_COMPOSITE_VERIFY)
+    if (ret == 0) {
+        myCtx.compositeCount = 0;
+        ret = composite_test();
+        if ((ret == 0) && (myCtx.compositeCount == 0))
+            ret = WC_TEST_RET_ENC_NC;
+    }
+#endif
 #ifdef HAVE_FALCON
     /* wc_falcon_check_key() dispatches to callback and returns its result */
     if (ret == 0) {

@@ -338,6 +338,7 @@ typedef struct wc_CompositeScratch {
     byte        mp[WC_COMPOSITE_MPRIME_MAX_SZ];
     word32      mpSz;
     byte        digest[WC_MAX_DIGEST_SIZE];
+    int         hashDevId; /* device of the component digests */
     word32      sigSz;  /* second signature's length */
     int         res;    /* second verify result */
 #ifdef WC_COMPOSITE_USE_RSA
@@ -364,6 +365,11 @@ typedef struct wc_CompositeInfo {
     word32 firstKeySz;
     word32 secondKeySz;
 } wc_CompositeInfo;
+
+#ifdef WOLF_PRIVATE_KEY_ID
+    #define WC_COMPOSITE_MAX_ID_LEN     32
+    #define WC_COMPOSITE_MAX_LABEL_LEN  32
+#endif
 
 typedef struct wc_CompositeMlDsa {
     wc_MlDsaKey key;
@@ -397,8 +403,18 @@ typedef struct wc_CompositeKey {
 #ifdef WOLFSSL_ASYNC_CRYPT
     wc_CompositeScratch scratch;
 #endif
+#ifdef WOLF_PRIVATE_KEY_ID
+    byte  id[WC_COMPOSITE_MAX_ID_LEN];
+    int   idLen;
+    char  label[WC_COMPOSITE_MAX_LABEL_LEN];
+    int   labelLen;
+#endif
 } wc_CompositeKey;
 
+/* With a crypto callback, key operations go whole to devId first and run per
+ * component, each also on devId, when it returns CRYPTOCB_UNAVAILABLE. Under
+ * WOLFSSL_ASYNC_CRYPT the ML-DSA component and the hashes stay in software.
+ * WOLF_CRYPTO_CB_ONLY_COMPOSITE fails the fallback with NO_VALID_DEVID. */
 WOLFSSL_API int  wc_CompositeKey_Init(wc_CompositeKey* key, void* heap,
     int devId);
 WOLFSSL_API int  wc_CompositeKey_SetType(wc_CompositeKey* key, int type);
@@ -409,6 +425,16 @@ WOLFSSL_API int  wc_CompositeKey_Delete(wc_CompositeKey* key,
     wc_CompositeKey** key_p);
 #endif
 WOLFSSL_API int  wc_CompositeKey_GetType(const wc_CompositeKey* key);
+#ifdef WOLF_PRIVATE_KEY_ID
+/* A key of type held by device devId under id or label, which must serve the
+ * whole composite request. Import its public key to verify without the
+ * device. BUFFER_E for an id over WC_COMPOSITE_MAX_ID_LEN, or a label empty
+ * or over WC_COMPOSITE_MAX_LABEL_LEN; BAD_FUNC_ARG for a type not compiled. */
+WOLFSSL_API int  wc_CompositeKey_InitId(wc_CompositeKey* key, int type,
+    const unsigned char* id, int len, void* heap, int devId);
+WOLFSSL_API int  wc_CompositeKey_InitLabel(wc_CompositeKey* key, int type,
+    const char* label, void* heap, int devId);
+#endif
 #ifdef WOLFSSL_ASYNC_CRYPT
 /* Device of the component a pending sign or verify waits on. */
 WOLFSSL_API WC_ASYNC_DEV* wc_CompositeKey_GetAsyncDev(wc_CompositeKey* key);

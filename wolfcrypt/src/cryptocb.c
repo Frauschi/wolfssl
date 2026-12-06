@@ -75,6 +75,8 @@ Crypto Callback Build Options:
  * WOLF_CRYPTO_CB_ONLY_LMS: Use only callbacks for LMS/HSS     default: off
  * WOLF_CRYPTO_CB_ONLY_XMSS: Use only callbacks for XMSS       default: off
  * WOLF_CRYPTO_CB_ONLY_FRODOKEM: Use only callbacks for FrodoKEM default: off
+ * WOLF_CRYPTO_CB_ONLY_COMPOSITE: Use only callbacks for composite ML-DSA
+ *                                default: off
  * WOLF_CRYPTO_CB_SHAKE_XOF: Dispatch SHAKE absorb and squeeze  default: off
  *                      as well as update and final. Off by
  *                      default because a callback that predates
@@ -102,6 +104,10 @@ silence."
 
 #ifdef WOLFSSL_CAAM
     #include <wolfssl/wolfcrypt/port/caam/wolfcaam.h>
+#endif
+
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    #include <wolfssl/wolfcrypt/wc_composite.h>
 #endif
 
 /* Fixed table, read without a lock on every offloaded operation. Lookups
@@ -188,6 +194,13 @@ static const char* GetPkTypeStr(int pk)
         case WC_PK_TYPE_ED448_MAKE_PUB: return "ED448 MakePub";
         case WC_PK_TYPE_ED448_CHECK_KEY: return "ED448 CheckKey";
         case WC_PK_TYPE_ED448_KEYGEN: return "ED448 KeyGen";
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case WC_PK_TYPE_COMPOSITE_SIG_KEYGEN: return "Composite KeyGen";
+        case WC_PK_TYPE_COMPOSITE_SIG_SIGN: return "Composite Sign";
+        case WC_PK_TYPE_COMPOSITE_SIG_VERIFY: return "Composite Verify";
+        case WC_PK_TYPE_COMPOSITE_SIG_CHECK_PRIV_KEY:
+            return "Composite CheckPrivKey";
+    #endif
         case WC_PK_TYPE_CURVE25519: return "CURVE25519";
         case WC_PK_TYPE_RSA_KEYGEN: return "RSA KeyGen";
         case WC_PK_TYPE_EC_KEYGEN: return "ECC KeyGen";
@@ -2607,6 +2620,104 @@ int wc_CryptoCb_PqcSignatureCheckPrivKey(void* key, int type,
     return wc_CryptoCb_TranslateErrorCode(ret);
 }
 #endif /* HAVE_FALCON || WOLFSSL_HAVE_MLDSA || WOLFSSL_HAVE_SLHDSA */
+
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/* Send a composite request to the key's device, or through the find callback
+ * for an unbound key. */
+static int CompositeCb(wc_CompositeKey* key, wc_CryptoInfo* info)
+{
+    int ret = WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+    CryptoCb* dev;
+
+#ifndef WOLF_CRYPTO_CB_FIND
+    if (key->devId == INVALID_DEVID)
+        return ret;
+#endif
+    dev = wc_CryptoCb_FindDevice(key->devId, WC_ALGO_TYPE_PK);
+    if (dev && dev->cb && (dev->devId != INVALID_DEVID)) {
+        info->algo_type = WC_ALGO_TYPE_PK;
+        ret = dev->cb(dev->devId, info, dev->ctx);
+    }
+    /* Nothing can wait on a whole composite request yet. */
+    if (ret == WC_NO_ERR_TRACE(WC_PENDING_E)) {
+        ret = BAD_STATE_E;
+    }
+    return wc_CryptoCb_TranslateErrorCode(ret);
+}
+
+int wc_CryptoCb_CompositeMakeKey(wc_CompositeKey* key, WC_RNG* rng)
+{
+    wc_CryptoInfo cryptoInfo;
+
+    if (key == NULL)
+        return WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+    XMEMSET(&cryptoInfo, 0, sizeof(cryptoInfo));
+    cryptoInfo.pk.type = WC_PK_TYPE_COMPOSITE_SIG_KEYGEN;
+    cryptoInfo.pk.composite_kg.rng = rng;
+    cryptoInfo.pk.composite_kg.key = key;
+    cryptoInfo.pk.composite_kg.type = wc_CompositeKey_GetType(key);
+    return CompositeCb(key, &cryptoInfo);
+}
+
+int wc_CryptoCb_CompositeSign(wc_CompositeKey* key, const byte* context,
+    byte contextLen, const byte* in, word32 inlen, byte preHash, byte* out,
+    word32* outlen, WC_RNG* rng)
+{
+    wc_CryptoInfo cryptoInfo;
+
+    if (key == NULL)
+        return WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+    XMEMSET(&cryptoInfo, 0, sizeof(cryptoInfo));
+    cryptoInfo.pk.type = WC_PK_TYPE_COMPOSITE_SIG_SIGN;
+    cryptoInfo.pk.composite_sign.in = in;
+    cryptoInfo.pk.composite_sign.inlen = inlen;
+    cryptoInfo.pk.composite_sign.preHash = preHash;
+    cryptoInfo.pk.composite_sign.context = context;
+    cryptoInfo.pk.composite_sign.contextLen = contextLen;
+    cryptoInfo.pk.composite_sign.out = out;
+    cryptoInfo.pk.composite_sign.outlen = outlen;
+    cryptoInfo.pk.composite_sign.rng = rng;
+    cryptoInfo.pk.composite_sign.key = key;
+    cryptoInfo.pk.composite_sign.type = wc_CompositeKey_GetType(key);
+    return CompositeCb(key, &cryptoInfo);
+}
+
+int wc_CryptoCb_CompositeVerify(wc_CompositeKey* key, const byte* sig,
+    word32 siglen, const byte* context, byte contextLen, const byte* in,
+    word32 inlen, byte preHash, int* res)
+{
+    wc_CryptoInfo cryptoInfo;
+
+    if (key == NULL)
+        return WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+    XMEMSET(&cryptoInfo, 0, sizeof(cryptoInfo));
+    cryptoInfo.pk.type = WC_PK_TYPE_COMPOSITE_SIG_VERIFY;
+    cryptoInfo.pk.composite_verify.sig = sig;
+    cryptoInfo.pk.composite_verify.siglen = siglen;
+    cryptoInfo.pk.composite_verify.in = in;
+    cryptoInfo.pk.composite_verify.inlen = inlen;
+    cryptoInfo.pk.composite_verify.preHash = preHash;
+    cryptoInfo.pk.composite_verify.context = context;
+    cryptoInfo.pk.composite_verify.contextLen = contextLen;
+    cryptoInfo.pk.composite_verify.res = res;
+    cryptoInfo.pk.composite_verify.key = key;
+    cryptoInfo.pk.composite_verify.type = wc_CompositeKey_GetType(key);
+    return CompositeCb(key, &cryptoInfo);
+}
+
+int wc_CryptoCb_CompositeCheckPrivKey(wc_CompositeKey* key)
+{
+    wc_CryptoInfo cryptoInfo;
+
+    if (key == NULL)
+        return WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+    XMEMSET(&cryptoInfo, 0, sizeof(cryptoInfo));
+    cryptoInfo.pk.type = WC_PK_TYPE_COMPOSITE_SIG_CHECK_PRIV_KEY;
+    cryptoInfo.pk.composite_check.key = key;
+    cryptoInfo.pk.composite_check.type = wc_CompositeKey_GetType(key);
+    return CompositeCb(key, &cryptoInfo);
+}
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
 
 #if defined(HAVE_CHACHA) && defined(HAVE_POLY1305)
 int wc_CryptoCb_Chacha20Poly1305Encrypt(int devId, const byte* inKey,

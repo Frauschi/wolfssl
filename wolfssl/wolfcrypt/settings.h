@@ -6439,6 +6439,13 @@ blinding by defining WC_BLINDING_NO_RNG_ACKNOWLEDGE_WEAKNESS."
 #if defined(WOLF_CRYPTO_CB_ONLY_FRODOKEM) && !defined(WOLFSSL_HAVE_FRODOKEM)
     #error "WOLF_CRYPTO_CB_ONLY_FRODOKEM requires WOLFSSL_HAVE_FRODOKEM"
 #endif
+#if defined(WOLF_CRYPTO_CB_ONLY_COMPOSITE) && !defined(WOLF_CRYPTO_CB)
+    #error "WOLF_CRYPTO_CB_ONLY_COMPOSITE requires WOLF_CRYPTO_CB"
+#endif
+#if defined(WOLF_CRYPTO_CB_ONLY_COMPOSITE) && \
+    !defined(WOLFSSL_HAVE_COMPOSITE_SIG)
+    #error "WOLF_CRYPTO_CB_ONLY_COMPOSITE requires WOLFSSL_HAVE_COMPOSITE_SIG"
+#endif
 
 /*
  * WOLFSSL_NO_RSA_SW omits the wolfCrypt software RSA implementation: the
