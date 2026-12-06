@@ -47,6 +47,7 @@ int test_wc_PemToDer_trusted_cert(void);
 int test_ParseCert_validity_length_overrun(void);
 int test_DecodeCertPolicy_tooMany(void);
 int test_ParseCert_SM3wSM2_short_pubkey(void);
+int test_ParseCert_spki_null_params(void);
 int test_ParseCert_dnBufferBoundary(void);
 int test_ParseCert_nameComponentIds(void);
 int test_ParseCert_issuerNameNoField(void);
@@ -104,6 +105,7 @@ int test_wc_MakeCertReq_version(void);
     TEST_DECL_GROUP("asn", test_ParseCert_validity_length_overrun), \
     TEST_DECL_GROUP("asn", test_DecodeCertPolicy_tooMany),          \
     TEST_DECL_GROUP("asn", test_ParseCert_SM3wSM2_short_pubkey),    \
+    TEST_DECL_GROUP("asn", test_ParseCert_spki_null_params),        \
     TEST_DECL_GROUP("asn", test_ParseCert_dnBufferBoundary),        \
     TEST_DECL_GROUP("asn", test_ParseCert_nameComponentIds),        \
     TEST_DECL_GROUP("asn", test_ParseCert_issuerNameNoField),       \

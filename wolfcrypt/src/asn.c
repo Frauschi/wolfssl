@@ -14468,6 +14468,8 @@ static int ParseDsaKey(const byte* source, word32* srcIdx, word32 maxIdx,
 #endif /* WOLFSSL_ASN_TEMPLATE */
 #endif /* !NO_DSA */
 
+static WC_INLINE int IsSigAlgoNoParams(word32 algoOID);
+
 /* Decode the SubjectPublicKeyInfo block in a certificate.
  *
  * Stores the public key in fields of the certificate object.
@@ -14495,6 +14497,7 @@ static int GetCertKey(DecodedCert* cert, const byte* source, word32* inOutIdx,
 #endif
     int ret = 0;
     int length;
+    byte absentParams = TRUE;
 
     /* Validate parameters. */
     if (source == NULL) {
@@ -14517,7 +14520,13 @@ static int GetCertKey(DecodedCert* cert, const byte* source, word32* inOutIdx,
     maxIdx = srcIdx + (word32)length;
 
     /* Decode the algorithm identifier for the key. */
-    if (GetAlgoId(source, &srcIdx, &cert->keyOID, oidKeyType, maxIdx) < 0) {
+    if (GetAlgoIdEx(source, &srcIdx, &cert->keyOID, oidKeyType, maxIdx,
+            &absentParams) < 0) {
+        return ASN_PARSE_E;
+    }
+    /* IsSigAlgoNoParams() also lists the keys whose parameters are absent. */
+    if (!absentParams && IsSigAlgoNoParams(cert->keyOID)) {
+        WOLFSSL_ERROR_VERBOSE(ASN_PARSE_E);
         return ASN_PARSE_E;
     }
 

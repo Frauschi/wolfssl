@@ -3080,6 +3080,130 @@ int test_ParseCert_SM3wSM2_short_pubkey(void)
     return EXPECT_RESULT();
 }
 
+#if !defined(NO_CERTS) && !defined(NO_ASN) && (defined(HAVE_ED25519) || \
+    defined(HAVE_ED448) || defined(WOLFSSL_HAVE_MLDSA) || \
+    defined(WOLFSSL_HAVE_SLHDSA))
+#define TEST_SPKI_NULL
+#endif
+
+#if !defined(NO_CERTS) && !defined(NO_ASN) && \
+    (!defined(NO_RSA) || defined(TEST_SPKI_NULL))
+/* validity: notBefore 20000101000000Z, notAfter 20491231235959Z */
+static const byte dnb_certValidity[] = {
+    0x30, 0x1e,
+    0x17, 0x0d, 0x30, 0x30, 0x30, 0x31, 0x30, 0x31, 0x30, 0x30, 0x30, 0x30,
+    0x30, 0x30, 0x5a,
+    0x17, 0x0d, 0x34, 0x39, 0x31, 0x32, 0x33, 0x31, 0x32, 0x33, 0x35, 0x39,
+    0x35, 0x39, 0x5a
+};
+#endif
+
+#ifdef TEST_SPKI_NULL
+/* Write an AlgorithmIdentifier for oid, with a NULL when withNull is set. */
+static word32 test_spki_null_alg(byte* out, const byte* oid, byte oidSz,
+    int withNull)
+{
+    word32 i = 0;
+
+    out[i++] = 0x30;
+    out[i++] = (byte)(oidSz + 2 + (withNull ? 2 : 0));
+    out[i++] = 0x06;
+    out[i++] = oidSz;
+    XMEMCPY(out + i, oid, oidSz);
+    i += oidSz;
+    if (withNull) {
+        out[i++] = 0x05;
+        out[i++] = 0x00;
+    }
+    return i;
+}
+
+/* Build a certificate signed with and holding a key of algorithm oid. */
+static word32 test_spki_null_cert(byte* out, const byte* oid, byte oidSz,
+    int withNull)
+{
+    static const byte head[] = {
+        0xa0, 0x03, 0x02, 0x01, 0x02, 0x02, 0x01, 0x01
+    };
+    static const byte bits[] = { 0x03, 0x05, 0x00, 0x01, 0x02, 0x03, 0x04 };
+    byte tbs[96];
+    word32 t = 0;
+    word32 keyAlgSz;
+    word32 i = 0;
+
+    XMEMCPY(tbs, head, sizeof(head));
+    t += (word32)sizeof(head);
+    t += test_spki_null_alg(tbs + t, oid, oidSz, 0);
+    tbs[t++] = 0x30;
+    tbs[t++] = 0x00;
+    XMEMCPY(tbs + t, dnb_certValidity, sizeof(dnb_certValidity));
+    t += (word32)sizeof(dnb_certValidity);
+    tbs[t++] = 0x30;
+    tbs[t++] = 0x00;
+    keyAlgSz = test_spki_null_alg(tbs + t + 2, oid, oidSz, withNull);
+    tbs[t++] = 0x30;
+    tbs[t++] = (byte)(keyAlgSz + sizeof(bits));
+    t += keyAlgSz;
+    XMEMCPY(tbs + t, bits, sizeof(bits));
+    t += (word32)sizeof(bits);
+
+    out[i++] = 0x30;
+    out[i++] = (byte)(2 + t + oidSz + 4 + sizeof(bits));
+    out[i++] = 0x30;
+    out[i++] = (byte)t;
+    XMEMCPY(out + i, tbs, t);
+    i += t;
+    i += test_spki_null_alg(out + i, oid, oidSz, 0);
+    XMEMCPY(out + i, bits, sizeof(bits));
+    return i + (word32)sizeof(bits);
+}
+#endif
+
+int test_ParseCert_spki_null_params(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_SPKI_NULL
+    static const struct {
+        byte oidSz;
+        byte oid[9];
+    } algs[] = {
+    #ifdef HAVE_ED25519
+        { 3, { 0x2b, 0x65, 0x70 } },
+    #endif
+    #ifdef HAVE_ED448
+        { 3, { 0x2b, 0x65, 0x71 } },
+    #endif
+    #ifdef WOLFSSL_HAVE_MLDSA
+        /* ML-DSA-44 */
+        { 9, { 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x11 } },
+    #endif
+    #ifdef WOLFSSL_HAVE_SLHDSA
+        /* SLH-DSA-SHAKE-128s */
+        { 9, { 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1a } },
+    #endif
+    };
+    byte der[128];
+    word32 derSz;
+    DecodedCert cert;
+    size_t i;
+
+    for (i = 0; i < sizeof(algs) / sizeof(algs[0]); i++) {
+        /* Key parameters absent parse, a NULL gives ASN_PARSE_E. */
+        derSz = test_spki_null_cert(der, algs[i].oid, algs[i].oidSz, 0);
+        wc_InitDecodedCert(&cert, der, derSz, NULL);
+        ExpectIntEQ(wc_ParseCert(&cert, CERT_TYPE, NO_VERIFY, NULL), 0);
+        wc_FreeDecodedCert(&cert);
+
+        derSz = test_spki_null_cert(der, algs[i].oid, algs[i].oidSz, 1);
+        wc_InitDecodedCert(&cert, der, derSz, NULL);
+        ExpectIntEQ(wc_ParseCert(&cert, CERT_TYPE, NO_VERIFY, NULL),
+            WC_NO_ERR_TRACE(ASN_PARSE_E));
+        wc_FreeDecodedCert(&cert);
+    }
+#endif
+    return EXPECT_RESULT();
+}
+
 #if !defined(NO_CERTS) && !defined(NO_ASN) && !defined(NO_RSA)
 /* Fixed pieces of a hand-built certificate, shared by the tests below that
  * assemble one around a subject or issuer Name of their own. Laid out in the
@@ -3107,14 +3231,6 @@ static const byte dnb_certPreIssuer[] = {
 static const byte dnb_issuerCnTest[] = {
     0x30, 0x0f, 0x31, 0x0d, 0x30, 0x0b, 0x06, 0x03, 0x55, 0x04, 0x03, 0x13,
     0x04, 0x54, 0x65, 0x73, 0x74
-};
-/* validity: notBefore 20000101000000Z, notAfter 20491231235959Z */
-static const byte dnb_certValidity[] = {
-    0x30, 0x1e,
-    0x17, 0x0d, 0x30, 0x30, 0x30, 0x31, 0x30, 0x31, 0x30, 0x30, 0x30, 0x30,
-    0x30, 0x30, 0x5a,
-    0x17, 0x0d, 0x34, 0x39, 0x31, 0x32, 0x33, 0x31, 0x32, 0x33, 0x35, 0x39,
-    0x35, 0x39, 0x5a
 };
 /* Outer signatureAlgorithm and a placeholder signatureValue. Not checked
  * because NO_VERIFY is used, but the structure must be present. */
