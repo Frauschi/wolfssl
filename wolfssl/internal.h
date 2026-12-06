@@ -2185,15 +2185,21 @@ WOLFSSL_LOCAL int NamedGroupIsPqcHybrid(int group);
  * post-quantum certificate's DER size is dominated by the issuer signature
  * embedded in it, whose length depends on the parameter sets compiled in, plus
  * headroom for the subject public key (largest is ML-DSA-87 at 2592 bytes) and
- * the rest of the TBSCertificate. A leaf may be signed by a root of a larger
- * parameter set, so the signature maximum is taken family-wide. */
+ * the rest of the TBSCertificate. A composite adds up to 2 KB for its RSA-4096
+ * key and signature. A leaf may be signed by a root of a larger parameter set,
+ * so the signature maximum is taken family-wide. */
 #ifndef MAX_CERT_WIRE_SZ
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        #define CERT_WIRE_EXTRA_SZ  (4096 + 2048)
+    #else
+        #define CERT_WIRE_EXTRA_SZ  4096
+    #endif
     #if defined(WOLFSSL_HAVE_SLHDSA) && \
-        ((WC_SLHDSA_MAX_SIG_LEN + 4096) > MAX_X509_SIZE)
-        #define MAX_CERT_WIRE_SZ    (WC_SLHDSA_MAX_SIG_LEN + 4096)
+        ((WC_SLHDSA_MAX_SIG_LEN + CERT_WIRE_EXTRA_SZ) > MAX_X509_SIZE)
+        #define MAX_CERT_WIRE_SZ (WC_SLHDSA_MAX_SIG_LEN + CERT_WIRE_EXTRA_SZ)
     #elif defined(WOLFSSL_HAVE_MLDSA) && \
-        ((MLDSA_MAX_SIG_SIZE + 4096) > MAX_X509_SIZE)
-        #define MAX_CERT_WIRE_SZ    (MLDSA_MAX_SIG_SIZE + 4096)
+        ((MLDSA_MAX_SIG_SIZE + CERT_WIRE_EXTRA_SZ) > MAX_X509_SIZE)
+        #define MAX_CERT_WIRE_SZ (MLDSA_MAX_SIG_SIZE + CERT_WIRE_EXTRA_SZ)
     #else
         #define MAX_CERT_WIRE_SZ    MAX_X509_SIZE
     #endif

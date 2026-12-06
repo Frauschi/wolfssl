@@ -23689,6 +23689,12 @@ int DoHandShakeMsgType(WOLFSSL* ssl, byte* input, word32* inOutIdx,
     return ret;
 }
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/* A composite certificate signed by a composite issuer fits MAX_CERT_WIRE_SZ
+ * with 1 KB for the rest of the TBSCertificate. */
+wc_static_assert((int)WC_COMPOSITE_MAX_SIG_SZ + (int)WC_COMPOSITE_MAX_PUB_SZ +
+    1024 <= (int)MAX_CERT_WIRE_SZ);
+#endif
 
 static int DoHandShakeMsg(WOLFSSL* ssl, byte* input, word32* inOutIdx,
                           word32 totalSz)
