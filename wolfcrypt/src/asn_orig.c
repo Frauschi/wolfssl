@@ -8984,13 +8984,13 @@ static int DecodeCerts(byte* source,
 
 #ifdef HAVE_OCSP_RESPONDER
 WC_MAYBE_UNUSED static int EncodeBasicOcspResponse(OcspResponse* resp,
-        byte* out, word32* outSz, RsaKey* rsaKey, ecc_key* eccKey, WC_RNG* rng)
+        byte* out, word32* outSz, int keyType, void* key, WC_RNG* rng)
 {
     (void)resp;
     (void)out;
     (void)outSz;
-    (void)rsaKey;
-    (void)eccKey;
+    (void)keyType;
+    (void)key;
     (void)rng;
     /* Encoding ocsp responses not supported in legacy ASN parsing */
     return NOT_COMPILED_IN;
@@ -9107,13 +9107,13 @@ static int DecodeBasicOcspResponse(byte* source, word32* ioIndex,
 
 #ifdef HAVE_OCSP_RESPONDER
 int OcspResponseEncode(OcspResponse* resp, byte* out, word32* outSz,
-        RsaKey* rsaKey, ecc_key* eccKey, WC_RNG* rng)
+        int keyType, void* key, WC_RNG* rng)
 {
     (void)resp;
     (void)out;
     (void)outSz;
-    (void)rsaKey;
-    (void)eccKey;
+    (void)keyType;
+    (void)key;
     (void)rng;
     /* Encoding ocsp responses not supported in legacy ASN parsing */
     return NOT_COMPILED_IN;

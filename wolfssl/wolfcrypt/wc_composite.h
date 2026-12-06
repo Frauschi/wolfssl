@@ -352,6 +352,8 @@ WOLFSSL_API int  wc_CompositeKey_ExportPrivate(wc_CompositeKey* key,
     byte* out, word32* outSz);
 WOLFSSL_API int  wc_CompositeKey_GetPrivLen(wc_CompositeKey* key,
     word32* len);
+/* Checks each key pair. An RSA component is checked only with
+ * WOLFSSL_RSA_KEY_CHECK; ML-DSA without its key check gives NOT_COMPILED_IN. */
 WOLFSSL_API int  wc_CompositeKey_CheckKey(wc_CompositeKey* key);
 #endif
 #ifdef WC_COMPOSITE_VERIFY

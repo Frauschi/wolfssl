@@ -238,6 +238,9 @@ void wc_OcspResponder_free(OcspResponder* responder);
 
     All certificate and key data must be in DER format.
 
+    The signer key may be RSA or ECC, signing with SHA-256, or ML-DSA or
+    composite ML-DSA, signing with the key's own algorithm.
+
     Requires HAVE_OCSP_RESPONDER to be defined.
 
     \param responder      Pointer to the OcspResponder.
@@ -256,6 +259,8 @@ void wc_OcspResponder_free(OcspResponder* responder);
             is missing the OCSP Signing extended key usage.
     \return MEMORY_E on memory allocation failure.
     \return DUPE_ENTRY_E if a signer with the same issuer hashes already exists.
+    \return NOT_COMPILED_IN if the responder does not support the key type
+            (RSA, ECC, ML-DSA and composite ML-DSA are supported).
     \return Other negative error codes on parsing or key loading failures.
 
     \sa wc_OcspResponder_new

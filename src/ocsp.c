@@ -2307,6 +2307,118 @@ int wolfSSL_OCSP_check_nonce(OcspRequest* req, WOLFSSL_OCSP_BASICRESP* bs)
 
 #ifdef HAVE_OCSP_RESPONDER
 
+/* Free the signing key of a CA entry. */
+static void OcspResponderFreeKey(OcspResponderCa* ca, void* heap)
+{
+    if (ca->key == NULL)
+        return;
+#ifndef NO_RSA
+    if (ca->keyType == RSA_TYPE) {
+        wc_FreeRsaKey((RsaKey*)ca->key);
+    }
+#endif
+#ifdef HAVE_ECC
+    if (ca->keyType == ECC_TYPE) {
+        wc_ecc_free((ecc_key*)ca->key);
+    }
+#endif
+#if defined(WOLFSSL_HAVE_MLDSA) && !defined(WOLFSSL_MLDSA_NO_SIGN) && \
+    !defined(WOLFSSL_MLDSA_NO_ASN1)
+    if ((ca->keyType == ML_DSA_44_TYPE) || (ca->keyType == ML_DSA_65_TYPE) ||
+            (ca->keyType == ML_DSA_87_TYPE)) {
+        wc_MlDsaKey_Free((wc_MlDsaKey*)ca->key);
+    }
+#endif
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+    if (ca->keyType == COMPOSITE_TYPE) {
+        wc_CompositeKey_Free((wc_CompositeKey*)ca->key);
+    }
+#endif
+    XFREE(ca->key, heap, DYNAMIC_TYPE_PRIVATE_KEY);
+    ca->key = NULL;
+}
+
+/* Decode the signing key of a CA entry. keyOID is the certificate's key. */
+static int OcspResponderLoadKey(OcspResponderCa* ca, word32 keyOID,
+    const byte* keyDer, word32 keyDerSz, void* heap)
+{
+    int ret = WC_NO_ERR_TRACE(NOT_COMPILED_IN);
+    word32 idx = 0;
+
+#ifndef NO_RSA
+    if (keyOID == RSAk) {
+        ca->key = XMALLOC(sizeof(RsaKey), heap, DYNAMIC_TYPE_PRIVATE_KEY);
+        if (ca->key == NULL)
+            return MEMORY_E;
+        ret = wc_InitRsaKey((RsaKey*)ca->key, heap);
+        if (ret == 0) {
+            ca->keyType = RSA_TYPE;
+            ca->sigOID = CTC_SHA256wRSA;
+            ret = wc_RsaPrivateKeyDecode(keyDer, &idx, (RsaKey*)ca->key,
+                keyDerSz);
+        }
+    }
+#endif
+#ifdef HAVE_ECC
+    if (keyOID == ECDSAk) {
+        ca->key = XMALLOC(sizeof(ecc_key), heap, DYNAMIC_TYPE_PRIVATE_KEY);
+        if (ca->key == NULL)
+            return MEMORY_E;
+        ret = wc_ecc_init_ex((ecc_key*)ca->key, heap, INVALID_DEVID);
+        if (ret == 0) {
+            ca->keyType = ECC_TYPE;
+            ca->sigOID = CTC_SHA256wECDSA;
+            ret = wc_EccPrivateKeyDecode(keyDer, &idx, (ecc_key*)ca->key,
+                keyDerSz);
+        }
+    }
+#endif
+#if defined(WOLFSSL_HAVE_MLDSA) && !defined(WOLFSSL_MLDSA_NO_SIGN) && \
+    !defined(WOLFSSL_MLDSA_NO_ASN1)
+    if ((keyOID == ML_DSA_44k) || (keyOID == ML_DSA_65k) ||
+            (keyOID == ML_DSA_87k)) {
+        ca->key = XMALLOC(sizeof(wc_MlDsaKey), heap, DYNAMIC_TYPE_PRIVATE_KEY);
+        if (ca->key == NULL)
+            return MEMORY_E;
+        ret = wc_MlDsaKey_Init((wc_MlDsaKey*)ca->key, heap, INVALID_DEVID);
+        if (ret == 0) {
+            ca->keyType = (keyOID == ML_DSA_44k) ? ML_DSA_44_TYPE :
+                (keyOID == ML_DSA_65k) ? ML_DSA_65_TYPE : ML_DSA_87_TYPE;
+            /* ML-DSA signature and key OIDs share their sum. */
+            ca->sigOID = keyOID;
+            ret = wc_MlDsaKey_SetParams((wc_MlDsaKey*)ca->key,
+                (keyOID == ML_DSA_44k) ? WC_ML_DSA_44 :
+                (keyOID == ML_DSA_65k) ? WC_ML_DSA_65 : WC_ML_DSA_87);
+        }
+        if (ret == 0) {
+            ret = wc_MlDsaKey_PrivateKeyDecode((wc_MlDsaKey*)ca->key, keyDer,
+                keyDerSz, &idx);
+        }
+    }
+#endif
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+    if (wc_CompositeTypeFromOid(keyOID) != WC_COMPOSITE_NONE) {
+        ca->key = XMALLOC(sizeof(wc_CompositeKey), heap,
+            DYNAMIC_TYPE_PRIVATE_KEY);
+        if (ca->key == NULL)
+            return MEMORY_E;
+        ret = wc_CompositeKey_Init((wc_CompositeKey*)ca->key, heap,
+            INVALID_DEVID);
+        if (ret == 0) {
+            ca->keyType = COMPOSITE_TYPE;
+            ca->sigOID = keyOID;
+            ret = wc_CompositeKey_PrivateKeyDecode((wc_CompositeKey*)ca->key,
+                keyDer, keyDerSz, &idx);
+        }
+    }
+#endif
+    (void)keyDer;
+    (void)keyDerSz;
+    (void)heap;
+    (void)idx;
+    return ret;
+}
+
 /* Free a CA entry and all its resources */
 static void FreeOcspResponderCa(OcspResponderCa* ca, void* heap)
 {
@@ -2316,17 +2428,7 @@ static void FreeOcspResponderCa(OcspResponderCa* ca, void* heap)
     if (ca == NULL)
         return;
 
-    /* Free private key */
-#ifndef NO_RSA
-    if (ca->keyType == RSAk) {
-        wc_FreeRsaKey(&ca->key.rsa);
-    }
-#endif
-#ifdef HAVE_ECC
-    if (ca->keyType == ECDSAk) {
-        wc_ecc_free(&ca->key.ecc);
-    }
-#endif
+    OcspResponderFreeKey(ca, heap);
 
     /* Free certificate DER if allocated */
     if (ca->certDer != NULL) {
@@ -2504,37 +2606,9 @@ int wc_OcspResponder_AddSigner(OcspResponder* responder,
         ca->certDerSz = signerDerSz;
     }
 
-    /* Load the private key */
-#ifndef NO_RSA
-    if (keyOID == RSAk) {
-        ret = wc_InitRsaKey(&ca->key.rsa, responder->heap);
-        if (ret == 0) {
-            word32 idx = 0;
-            ca->keyType = RSAk;
-            ret = wc_RsaPrivateKeyDecode(keyDer, &idx, &ca->key.rsa, keyDerSz);
-        }
-        if (ret != 0)
-            goto out;
-    }
-    else
-#endif
-#ifdef HAVE_ECC
-    if (keyOID == ECDSAk) {
-        ret = wc_ecc_init_ex(&ca->key.ecc, responder->heap, INVALID_DEVID);
-        if (ret == 0) {
-            word32 idx = 0;
-            ca->keyType = ECDSAk;
-            ret = wc_EccPrivateKeyDecode(keyDer, &idx, &ca->key.ecc, keyDerSz);
-        }
-        if (ret != 0)
-            goto out;
-    }
-    else
-#endif
-    {
-        ret = NOT_COMPILED_IN;
+    ret = OcspResponderLoadKey(ca, keyOID, keyDer, keyDerSz, responder->heap);
+    if (ret != 0)
         goto out;
-    }
 
     /* Check for duplicates before adding */
     {
@@ -2728,8 +2802,6 @@ static int OcspResponse_WriteResponse(OcspResponder* responder, byte* response,
     OcspEntry entry;
     int ret = 0;
     time_t now;
-    RsaKey* rsaKey = NULL;
-    ecc_key* eccKey = NULL;
     int respInited = 0;
     int hashSz = 0;
     const byte* caIssuerHash = NULL;
@@ -2821,20 +2893,8 @@ static int OcspResponse_WriteResponse(OcspResponder* responder, byte* response,
     XMEMCPY(resp.responderId.keyHash, ca->responderKeyHash, WC_SHA_DIGEST_SIZE);
 
     /* TODO allow user to set algo */
-    if (ca->keyType == RSAk) {
-        rsaKey = &ca->key.rsa;
-        resp.sigOID = CTC_SHA256wRSA;
-    }
-    else if (ca->keyType == ECDSAk) {
-        eccKey = &ca->key.ecc;
-        resp.sigOID = CTC_SHA256wECDSA;
-    }
-    else {
-        ret = NOT_COMPILED_IN;
-        goto out;
-    }
-
-    ret = OcspResponseEncode(&resp, response, responseSz, rsaKey, eccKey,
+    resp.sigOID = ca->sigOID;
+    ret = OcspResponseEncode(&resp, response, responseSz, ca->keyType, ca->key,
             &responder->rng);
     if (ret != 0) {
         WOLFSSL_MSG("Failed to encode OCSP response");
@@ -2957,7 +3017,7 @@ int wc_OcspResponder_WriteErrorResponse(enum Ocsp_Response_Status status,
     resp.responseStatus = (byte)status;
 
     /* Encode the error response (no responseBytes, just status) */
-    ret = OcspResponseEncode(&resp, response, responseSz, NULL, NULL, NULL);
+    ret = OcspResponseEncode(&resp, response, responseSz, 0, NULL, NULL);
     if (ret != 0) {
         WOLFSSL_MSG("Failed to encode OCSP error response");
         goto out;

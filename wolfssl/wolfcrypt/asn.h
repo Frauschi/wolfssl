@@ -3233,7 +3233,7 @@ WOLFSSL_LOCAL void InitOcspResponse(OcspResponse* resp, OcspEntry* single,
                      CertStatus* status, byte* source, word32 inSz, void* heap);
 WOLFSSL_LOCAL void FreeOcspResponse(OcspResponse* resp);
 WOLFSSL_LOCAL int OcspResponseEncode(OcspResponse* resp, byte* out, word32* outSz,
-        RsaKey* rsaKey, ecc_key* eccKey, WC_RNG* rng);
+        int keyType, void* key, WC_RNG* rng);
 WOLFSSL_LOCAL int OcspResponseDecode(OcspResponse* resp,
                                      WOLFSSL_CERT_MANAGER* cm, void* heap,
                                      int noVerifyCert, int noVerifySignature);
@@ -3287,15 +3287,9 @@ typedef struct OcspResponderCa OcspResponderCa;
 struct OcspResponderCa {
     char subject[WC_ASN_NAME_MAX];   /* CA subject name for lookup */
 
-    union {
-#ifndef NO_RSA
-        struct RsaKey rsa;
-#endif
-#ifdef HAVE_ECC
-        struct ecc_key ecc;
-#endif
-    } key;                           /* private key for signing */
-    enum Key_Sum keyType;            /* Type of key */
+    void* key;                       /* private key for signing */
+    int keyType;                     /* enum CertType of key */
+    word32 sigOID;                   /* signature algorithm of responses */
 
     AsnHashes issuerHashes;          /* Hashes of CA's subject DN */
     AsnHashes issuerKeyHashes;       /* Hashes of CA's public key */

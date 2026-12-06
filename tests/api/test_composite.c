@@ -38,6 +38,7 @@
 #include <wolfssl/wolfcrypt/asn_public.h>
 #include <wolfssl/wolfcrypt/asn.h>
 #include <wolfssl/internal.h>
+#include <wolfssl/ocsp.h>
 #include <tests/api/api.h>
 #include <tests/api/test_composite.h>
 #include <tests/api/test_composite_vectors.h>
@@ -1590,6 +1591,143 @@ int test_wc_composite_tls_chain(void)
     return EXPECT_RESULT();
 }
 
+#if defined(TEST_COMP_CERTGEN) && defined(HAVE_OCSP_RESPONDER) && \
+    defined(HAVE_PKCS8)
+    #define TEST_COMP_OCSP
+
+/* Write a GOOD response for leaf, signed by the responder. */
+static int test_comp_ocsp_resp(OcspResponder* responder, const byte* root,
+    int rootSz, DecodedCert* leaf, byte* resp, word32* respSz)
+{
+    EXPECT_DECLS;
+    DecodedCert dc;
+    OcspRequest* req = NULL;
+    byte reqBuf[1024];
+    int reqSz = 0;
+    char subject[WC_ASN_NAME_MAX];
+    word32 subjectSz = sizeof(subject);
+    byte serial[EXTERNAL_SERIAL_SIZE];
+    word32 serialSz = sizeof(serial);
+
+    wc_InitDecodedCert(&dc, root, (word32)rootSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&dc, CERT_TYPE, NO_VERIFY, NULL), 0);
+    ExpectIntEQ(wc_GetDecodedCertSubject(&dc, subject, &subjectSz), 0);
+    ExpectIntEQ(wc_GetDecodedCertSerial(leaf, serial, &serialSz), 0);
+    ExpectNotNull(req = wc_OcspRequest_new(NULL));
+    ExpectIntEQ(wc_InitOcspRequest(req, leaf, 0, NULL), 0);
+    ExpectIntGT(reqSz = wc_EncodeOcspRequest(req, reqBuf, sizeof(reqBuf)),
+        0);
+    ExpectIntEQ(wc_OcspResponder_SetCertStatus(responder, subject, subjectSz,
+        serial, serialSz, CERT_GOOD, 0, WC_CRL_REASON_UNSPECIFIED, 3600), 0);
+    ExpectIntEQ(wc_OcspResponder_WriteResponse(responder, reqBuf,
+        (word32)reqSz, resp, respSz), 0);
+    wc_OcspRequest_free(req);
+    wc_FreeDecodedCert(&dc);
+    return EXPECT_RESULT();
+}
+#endif
+
+/* A composite CA signs OCSP responses that verify, and only its own key is
+ * accepted as the signer. */
+int test_wc_composite_ocsp(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_OCSP
+    int type = wc_CompositeTypeNext(WC_COMPOSITE_NONE);
+    int other = wc_CompositeTypeNext(type);
+    int sigType = (int)wc_CompositeTypeToOid(type);
+    wc_CompositeKey* rootKey = NULL;
+    wc_CompositeKey* leafKey = NULL;
+    wc_CompositeKey* otherKey = NULL;
+    WOLFSSL_CERT_MANAGER* cm = NULL;
+    WOLFSSL_OCSP* ocsp = NULL;
+    OcspResponder* responder = NULL;
+    DecodedCert leaf;
+    WC_RNG rng;
+    byte* root = NULL;
+    byte* leafDer = NULL;
+    byte* key = NULL;
+    byte* resp = NULL;
+    word32 respSz = TEST_COMP_CERT_SZ;
+    int rootSz = 0;
+    int leafSz = 0;
+    int keySz = 0;
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    XMEMSET(&leaf, 0, sizeof(leaf));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectNotNull(rootKey = test_comp_new(type));
+    ExpectIntEQ(test_comp_make(rootKey, type, &rng), 0);
+    ExpectNotNull(leafKey = test_comp_new(type));
+    ExpectIntEQ(test_comp_make(leafKey, type, &rng), 0);
+    ExpectNotNull(root = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(leafDer = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(key = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(resp = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntGT(rootSz = test_comp_issue(root, "ocsp root", 1,
+        COMPOSITE_TYPE, rootKey, NULL, 0, COMPOSITE_TYPE, rootKey, sigType,
+        &rng), 0);
+    ExpectIntGT(leafSz = test_comp_issue(leafDer, "ocsp leaf", 0,
+        COMPOSITE_TYPE, leafKey, root, rootSz, COMPOSITE_TYPE, rootKey,
+        sigType, &rng), 0);
+    ExpectNotNull(cm = wolfSSL_CertManagerNew());
+    ExpectIntEQ(wolfSSL_CertManagerLoadCABuffer(cm, root, rootSz,
+        WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+    wc_InitDecodedCert(&leaf, leafDer, (word32)leafSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&leaf, CERT_TYPE, VERIFY, cm), 0);
+    ExpectNotNull(responder = wc_OcspResponder_new(NULL, 0));
+
+    /* Another key of the same type does not pair with the root. */
+    ExpectIntGT(keySz = wc_CompositeKey_PrivateKeyToDer(leafKey, key,
+        TEST_COMP_BUF_SZ), 0);
+    ExpectIntEQ(wc_OcspResponder_AddSigner(responder, root, (word32)rootSz,
+        key, (word32)keySz, NULL, 0), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    /* A key of another type does not decode as the root's type. */
+    if (other != WC_COMPOSITE_NONE) {
+        ExpectNotNull(otherKey = test_comp_new(other));
+        ExpectIntEQ(test_comp_make(otherKey, other, &rng), 0);
+        ExpectIntGT(keySz = wc_CompositeKey_PrivateKeyToDer(otherKey, key,
+            TEST_COMP_BUF_SZ), 0);
+        ExpectIntEQ(wc_OcspResponder_AddSigner(responder, root,
+            (word32)rootSz, key, (word32)keySz, NULL, 0),
+            WC_NO_ERR_TRACE(ASN_PARSE_E));
+    }
+
+    ExpectIntGT(keySz = wc_CompositeKey_PrivateKeyToDer(rootKey, key,
+        TEST_COMP_BUF_SZ), 0);
+    ExpectIntEQ(wc_OcspResponder_AddSigner(responder, root, (word32)rootSz,
+        key, (word32)keySz, NULL, 0), 0);
+    ExpectIntEQ(test_comp_ocsp_resp(responder, root, rootSz, &leaf, resp,
+        &respSz), TEST_SUCCESS);
+    ExpectNotNull(ocsp = wc_NewOCSP(cm));
+    ExpectIntEQ(wc_CheckCertOcspResponse(ocsp, &leaf, resp, respSz, NULL), 0);
+    /* The signature is the last item of the response. */
+    if (EXPECT_SUCCESS()) {
+        resp[respSz - 1] ^= 0x01;
+    }
+    ExpectIntEQ(wc_CheckCertOcspResponse(ocsp, &leaf, resp, respSz, NULL),
+        WC_NO_ERR_TRACE(OCSP_LOOKUP_FAIL));
+
+    wc_FreeOCSP(ocsp);
+    wc_OcspResponder_free(responder);
+    wc_FreeDecodedCert(&leaf);
+    wolfSSL_CertManagerFree(cm);
+    XFREE(resp, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(leafDer, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(root, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    test_comp_delete(otherKey);
+    test_comp_delete(leafKey);
+    test_comp_delete(rootKey);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
 #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
     defined(WC_COMPOSITE_VERIFY)
 static int test_comp_roundtrip_type(int type, WC_RNG* rng)
@@ -1620,17 +1758,7 @@ static int test_comp_roundtrip_type(int type, WC_RNG* rng)
     ExpectIntEQ(wc_CompositeKey_GetType(key), type);
     ExpectIntEQ(test_comp_make(key, type, rng), 0);
 #ifdef WOLFSSL_MLDSA_CHECK_KEY
-    if (test_comp_is_rsa(type)) {
-    #ifdef WOLFSSL_RSA_KEY_CHECK
-        ExpectIntEQ(wc_CompositeKey_CheckKey(key), 0);
-    #else
-        ExpectIntEQ(wc_CompositeKey_CheckKey(key),
-            WC_NO_ERR_TRACE(NOT_COMPILED_IN));
-    #endif
-    }
-    else {
-        ExpectIntEQ(wc_CompositeKey_CheckKey(key), 0);
-    }
+    ExpectIntEQ(wc_CompositeKey_CheckKey(key), 0);
 #endif
 
     ExpectIntEQ(wc_CompositeKey_GetSigLen(key, &maxSz), 0);

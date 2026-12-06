@@ -574,7 +574,7 @@ static int compRsaCheck(void* slot, const wc_CompSigComp* c)
     return wc_CheckRsaKey((RsaKey*)slot);
 #else
     (void)slot;
-    return NOT_COMPILED_IN;
+    return 0;
 #endif
 }
 

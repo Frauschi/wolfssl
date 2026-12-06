@@ -7366,6 +7366,9 @@ int test_ocsp_chain_stapling_timeout(void)
 
 #if defined(HAVE_OCSP_RESPONDER) && defined(WOLFSSL_ASN_TEMPLATE) && \
     !defined(NO_SHA) && !defined(NO_RSA)
+/* Holds the largest test certificate, an ML-DSA-44 one. */
+#define OCSP_RESP_TEST_CERT_SZ 6144
+
 /* Structure to hold test configuration */
 typedef struct {
     const char* caCertPath;
@@ -7380,6 +7383,58 @@ typedef struct {
     const char* testName;
 } OcspResponderTestConfig;
 
+/* Length of the DER item at in[*idx]; *idx moves past its header. */
+static int ocspResponderTest_DerItem(const byte* in, word32 sz, word32* idx)
+{
+    word32 len = 0;
+    word32 n;
+
+    if (*idx + 2 > sz)
+        return -1;
+    n = in[*idx + 1];
+    *idx += 2;
+    if (n & 0x80) {
+        n &= 0x7f;
+        if (n > 3 || *idx + n > sz)
+            return -1;
+        while (n-- > 0)
+            len = (len << 8) | in[(*idx)++];
+    }
+    else {
+        len = n;
+    }
+    return (*idx + len <= sz) ? (int)len : -1;
+}
+
+/* 1 when the signatureAlgorithm of a BasicOCSPResponse has parameters. */
+static int ocspResponderTest_SigAlgHasParams(const byte* der, word32 sz)
+{
+    word32 idx = 0;
+    int len = 0;
+    int i;
+
+    /* Enter OCSPResponse, skip the status, enter responseBytes. */
+    if (ocspResponderTest_DerItem(der, sz, &idx) < 0 ||
+            (len = ocspResponderTest_DerItem(der, sz, &idx)) < 0)
+        return -1;
+    idx += (word32)len;
+    /* Enter [0], ResponseBytes, skip responseType, enter the OCTET STRING
+     * and BasicOCSPResponse, then skip tbsResponseData. */
+    for (i = 0; i < 6; i++) {
+        if ((len = ocspResponderTest_DerItem(der, sz, &idx)) < 0)
+            return -1;
+        if (i == 2 || i == 5)
+            idx += (word32)len;
+    }
+    /* signatureAlgorithm: the OID is followed by parameters or not. */
+    if ((len = ocspResponderTest_DerItem(der, sz, &idx)) < 0)
+        return -1;
+    sz = idx + (word32)len;
+    if ((len = ocspResponderTest_DerItem(der, sz, &idx)) < 0)
+        return -1;
+    return (idx + (word32)len < sz) ? 1 : 0;
+}
+
 /* Helper function to run a single OCSP responder test configuration */
 static int ocspResponderTest_Run(OcspResponderTestConfig* config, int sendCerts)
 {
@@ -7388,11 +7443,12 @@ static int ocspResponderTest_Run(OcspResponderTestConfig* config, int sendCerts)
     OcspRequest* clientReq = NULL;
     DecodedCert targetCert;
     DecodedCert decodedCaCert;
+    DecodedCert signerCert;
     WOLFSSL_CERT_MANAGER* cm = NULL;
-    byte caCertDer[4096];
-    byte responderCertDer[4096];
+    byte caCertDer[OCSP_RESP_TEST_CERT_SZ];
+    byte responderCertDer[OCSP_RESP_TEST_CERT_SZ];
     byte responderKeyDer[4096];
-    byte targetCertDer[4096];
+    byte targetCertDer[OCSP_RESP_TEST_CERT_SZ];
     byte* respBuf = NULL;
     word32 caCertSz = sizeof(caCertDer);
     word32 responderCertSz = sizeof(responderCertDer);
@@ -7509,6 +7565,13 @@ static int ocspResponderTest_Run(OcspResponderTestConfig* config, int sendCerts)
     /* Generate OCSP response */
     ExpectIntEQ(wc_OcspResponder_WriteResponse(responder, reqBuf, reqSz,
                                                respBuf, &respSz), 0);
+
+    /* Only RSA signature algorithms carry NULL parameters. */
+    wc_InitDecodedCert(&signerCert, responderCertDer, responderCertSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&signerCert, CERT_TYPE, NO_VERIFY, NULL), 0);
+    ExpectIntEQ(ocspResponderTest_SigAlgHasParams(respBuf, respSz),
+        (signerCert.keyOID == RSAk) ? 1 : 0);
+    wc_FreeDecodedCert(&signerCert);
 
     /* Verify response matches expected result */
     {
@@ -7634,7 +7697,21 @@ int test_ocsp_responder(void)
             0,     /* validityPeriod (not used for UNKNOWN) */
             OCSP_CERT_UNKNOWN,
             "ECC server cert - UNKNOWN status"
-        }
+        },
+#endif
+#if defined(WOLFSSL_HAVE_MLDSA) && !defined(WOLFSSL_MLDSA_NO_SIGN) && \
+    !defined(WOLFSSL_MLDSA_NO_VERIFY) && !defined(WOLFSSL_NO_ML_DSA_44)
+        {
+            "./certs/mldsa/mldsa44-cert.der",
+            "./certs/mldsa/mldsa44-cert.der",
+            "./certs/mldsa/mldsa44-key.der",
+            "./certs/mldsa/mldsa44-cert.der",
+            CERT_GOOD,
+            0, WC_CRL_REASON_UNSPECIFIED,
+            86400, /* validityPeriod - 24 hours */
+            0,
+            "ML-DSA-44 self-signed cert - GOOD status"
+        },
 #endif
     };
     int i;

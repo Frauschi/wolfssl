@@ -9942,6 +9942,49 @@ int wc_CreatePKCS8Key(byte* out, word32* outSz, byte* key, word32 keySz,
 #endif /* HAVE_PKCS8 */
 
 #if defined(HAVE_PKCS12) || !defined(NO_CHECK_PRIVATE_KEY)
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+/* Returns 1 when the PKCS #8 composite key privKey pairs with pubKey. */
+static int CheckCompositePrivateKey(const byte* privKey, word32 privKeySz,
+    const byte* pubKey, word32 pubKeySz, int type, void* heap)
+{
+    wc_CompositeKey* key;
+    word32 idx = 0;
+    int inited = 0;
+    int ret;
+
+    key = (wc_CompositeKey*)XMALLOC(sizeof(wc_CompositeKey), heap,
+        DYNAMIC_TYPE_COMPOSITE);
+    if (key == NULL) {
+        return MEMORY_E;
+    }
+    ret = wc_CompositeKey_Init(key, heap, INVALID_DEVID);
+    if (ret == 0) {
+        inited = 1;
+        ret = wc_CompositeKey_SetType(key, type);
+    }
+    if (ret == 0) {
+        ret = wc_CompositeKey_PrivateKeyDecode(key, privKey, privKeySz, &idx);
+    }
+    if (ret == 0) {
+        ret = wc_CompositeKey_CheckPubKey(key, pubKey, pubKeySz);
+    }
+    if (ret == 0) {
+        ret = wc_CompositeKey_CheckKey(key);
+    }
+    if (ret == 0) {
+        ret = 1;
+    }
+    else if (ret == WC_NO_ERR_TRACE(PUBLIC_KEY_E)) {
+        ret = 0;
+    }
+    if (inited) {
+        wc_CompositeKey_Free(key);
+    }
+    XFREE(key, heap, DYNAMIC_TYPE_COMPOSITE);
+    return ret;
+}
+#endif
+
 /* check that the private key is a pair for the public key
  * return 1 (true) on match
  * return 0 or negative value on failure/error
@@ -10343,6 +10386,13 @@ int wc_CheckPrivateKey(const byte* privKey, word32 privKeySz,
     }
     else
 #endif /* WOLFSSL_HAVE_SLHDSA && !WOLFSSL_SLHDSA_VERIFY_ONLY */
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+    if (wc_CompositeTypeFromOid((word32)ks) != WC_COMPOSITE_NONE) {
+        ret = CheckCompositePrivateKey(privKey, privKeySz, pubKey, pubKeySz,
+            wc_CompositeTypeFromOid((word32)ks), heap);
+    }
+    else
+#endif
 #if defined(WOLFSSL_HAVE_FRODOKEM) && !defined(WOLFSSL_FRODOKEM_NO_ASN1)
     if ((ks == FRODOKEM_976_SHAKEk) || (ks == FRODOKEM_1344_SHAKEk) ||
         (ks == EFRODOKEM_976_SHAKEk) || (ks == EFRODOKEM_1344_SHAKEk) ||
@@ -38987,17 +39037,28 @@ err:
 
 #ifdef WOLFSSL_ASN_TEMPLATE
 WC_MAYBE_UNUSED static int EncodeBasicOcspResponse(OcspResponse* resp,
-        byte* out, word32* outSz, RsaKey* rsaKey, ecc_key* eccKey, WC_RNG* rng)
+        byte* out, word32* outSz, int keyType, void* key, WC_RNG* rng)
 {
     DECL_ASNSETDATA(dataASN, ocspBasicRespASN_Length);
     int ret = 0;
     word32 sz = 0;
     word32 respDataSz = 0;
     word32 sigSz = 0;
+    RsaKey* rsaKey = (keyType == RSA_TYPE) ? (RsaKey*)key : NULL;
+    ecc_key* eccKey = (keyType == ECC_TYPE) ? (ecc_key*)key : NULL;
+    wc_MlDsaKey* mldsaKey = ((keyType == ML_DSA_44_TYPE) ||
+        (keyType == ML_DSA_65_TYPE) || (keyType == ML_DSA_87_TYPE)) ?
+        (wc_MlDsaKey*)key : NULL;
+    void* compositeKey = NULL;
 
-    if (outSz == NULL) {
+    if (outSz == NULL || key == NULL) {
         return BAD_FUNC_ARG;
     }
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (keyType == COMPOSITE_TYPE) {
+        compositeKey = key;
+    }
+#endif
 
     WOLFSSL_ENTER("EncodeBasicOcspResponse");
 
@@ -39008,12 +39069,8 @@ WC_MAYBE_UNUSED static int EncodeBasicOcspResponse(OcspResponse* resp,
         ret = EncodeResponseData(resp, NULL, &respDataSz);
     }
     if (ret == 0) {
-        if (resp->sigOID == CTC_SHA256wRSA)
-            ret = wc_RsaEncryptSize(rsaKey);
-        else if (resp->sigOID == CTC_SHA256wECDSA)
-            ret = wc_ecc_sig_size(eccKey);
-        else
-            ret = BAD_FUNC_ARG;
+        ret = GetSignatureBufferSz(rsaKey, eccKey, NULL, NULL, NULL, mldsaKey,
+            NULL, NULL, NULL, compositeKey);
         if (ret > 0) {
             sigSz = (word32)ret;
             ret = 0;
@@ -39024,6 +39081,9 @@ WC_MAYBE_UNUSED static int EncodeBasicOcspResponse(OcspResponse* resp,
     if (ret == 0) {
         SetASN_OID(&dataASN[OCSPBASICRESPASN_IDX_SIGALGO_OID], resp->sigOID,
                 oidSigType);
+        if (IsSigAlgoNoParams(resp->sigOID)) {
+            dataASN[OCSPBASICRESPASN_IDX_SIGALGO_NULL].noOut = 1;
+        }
     #ifdef WC_RSA_PSS
         if (resp->sigParams != NULL && resp->sigParamsSz != 0) {
             SetASN_Buffer(&dataASN[OCSPBASICRESPASN_IDX_SIGNATURE_PARAMS],
@@ -39067,8 +39127,9 @@ WC_MAYBE_UNUSED static int EncodeBasicOcspResponse(OcspResponse* resp,
                 CertSignCtx certSignCtx;
                 XMEMSET(&certSignCtx, 0, sizeof(CertSignCtx));
                 ret = MakeSignature(&certSignCtx, respData, respDataSz,
-                        sigData, sigSz, rsaKey, eccKey, NULL, NULL, NULL, NULL,
-                        NULL, NULL, NULL, NULL, rng, resp->sigOID, resp->heap);
+                        sigData, sigSz, rsaKey, eccKey, NULL, NULL, NULL,
+                        mldsaKey, NULL, NULL, NULL, compositeKey, rng,
+                        resp->sigOID, resp->heap);
                 if (ret > 0) {
                     sigSz = (word32)ret;
                     ret = 0;
@@ -39294,7 +39355,7 @@ enum {
 
 #ifdef WOLFSSL_ASN_TEMPLATE
 int OcspResponseEncode(OcspResponse* resp, byte* out, word32* outSz,
-        RsaKey* rsaKey, ecc_key* eccKey, WC_RNG* rng)
+        int keyType, void* key, WC_RNG* rng)
 {
     DECL_ASNSETDATA(dataASN, ocspResponseASN_Length);
     int ret = 0;
@@ -39318,7 +39379,7 @@ int OcspResponseEncode(OcspResponse* resp, byte* out, word32* outSz,
                 oidOcspType);
 
         basicRespSz = *outSz;
-        ret = EncodeBasicOcspResponse(resp, NULL, &basicRespSz, rsaKey, eccKey,
+        ret = EncodeBasicOcspResponse(resp, NULL, &basicRespSz, keyType, key,
                 rng);
         if (ret == 0 && out == NULL) {
             SetASN_Buffer(&dataASN[OCSPRESPONSEASN_IDX_BYTES_VAL], NULL,
@@ -39334,7 +39395,7 @@ int OcspResponseEncode(OcspResponse* resp, byte* out, word32* outSz,
                 ret = BUFFER_E;
             if (ret == 0) {
                 ret = EncodeBasicOcspResponse(resp, basicResp,
-                        &basicRespSz, rsaKey, eccKey, rng);
+                        &basicRespSz, keyType, key, rng);
             }
             if (ret == 0) {
                 SetASN_Buffer(&dataASN[OCSPRESPONSEASN_IDX_BYTES_VAL],

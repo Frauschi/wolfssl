@@ -30,6 +30,7 @@ int test_wc_composite_cert(void);
 int test_wc_composite_cert_files(void);
 int test_wc_composite_certgen(void);
 int test_wc_composite_tls_chain(void);
+int test_wc_composite_ocsp(void);
 int test_wc_composite_roundtrip(void);
 int test_wc_composite_sizes(void);
 int test_wc_composite_names(void);
@@ -43,6 +44,7 @@ int test_wc_composite_bad_keys(void);
     TEST_DECL_GROUP("composite", test_wc_composite_cert_files),                \
     TEST_DECL_GROUP("composite", test_wc_composite_certgen),                   \
     TEST_DECL_GROUP("composite", test_wc_composite_tls_chain),                 \
+    TEST_DECL_GROUP("composite", test_wc_composite_ocsp),                      \
     TEST_DECL_GROUP("composite", test_wc_composite_roundtrip),                 \
     TEST_DECL_GROUP("composite", test_wc_composite_sizes),                     \
     TEST_DECL_GROUP("composite", test_wc_composite_names),                     \
