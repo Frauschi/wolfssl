@@ -2011,6 +2011,9 @@ typedef struct test_comp_tls {
     int nidRet;
     int setDevId;
     int devId[2];       /* the client's and the server's */
+    const byte* keyId;  /* server key held by devId[1] under this id */
+    int keyIdSz;
+    int checkRet;       /* wolfSSL_CTX_check_private_key with keyId */
 } test_comp_tls;
 
 /* A root and a leaf it issues, sharing one key, and that key as PKCS #8. */
@@ -2052,8 +2055,18 @@ static int test_comp_tls_handshake(test_comp_tls* t)
         t->clientMethod, serverMethod), 0);
     ExpectIntEQ(wolfSSL_CTX_use_certificate_buffer(ctx_s, t->cert, t->certSz,
         WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
-    ExpectIntEQ(wolfSSL_CTX_use_PrivateKey_buffer(ctx_s, t->key, t->keySz,
-        WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+#if defined(WOLF_PRIVATE_KEY_ID) && !defined(NO_CHECK_PRIVATE_KEY)
+    if (t->keyId != NULL) {
+        ExpectIntEQ(wolfSSL_CTX_use_PrivateKey_Id(ctx_s, t->keyId, t->keyIdSz,
+            t->devId[1]), WOLFSSL_SUCCESS);
+        t->checkRet = wolfSSL_CTX_check_private_key(ctx_s);
+    }
+    else
+#endif
+    {
+        ExpectIntEQ(wolfSSL_CTX_use_PrivateKey_buffer(ctx_s, t->key, t->keySz,
+            WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+    }
     ExpectIntEQ(wolfSSL_CTX_load_verify_buffer(ctx_c, t->ca, t->caSz,
         WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
     wolfSSL_CTX_set_verify(ctx_c, WOLFSSL_VERIFY_PEER, NULL);
@@ -2364,17 +2377,9 @@ int test_wc_composite_tls13_sigalgs(void)
     t.clientMethod = wolfSSLv23_client_method;
 #endif
 
-    /* The server signs with another row's key than its certificate's. */
     if (second != WC_COMPOSITE_NONE) {
         ExpectIntEQ(test_comp_cred_alloc(second, &rng, &ca2, &ca2Sz, &cert2,
             &cert2Sz, &key2, &key2Sz), TEST_SUCCESS);
-        t.key = key2;
-        t.keySz = key2Sz;
-        ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
-        ExpectIntEQ(t.hsRet, -1);
-        ExpectIntEQ(t.clientErr, WC_NO_ERR_TRACE(SIG_VERIFY_E));
-        t.key = key;
-        t.keySz = keySz;
 
         /* Mutual auth with another row on the client side. */
         t.mutual = 1;
@@ -2493,6 +2498,461 @@ int test_wc_composite_tls13_async(void)
 
     test_comp_async_close(&devId[1]);
     test_comp_async_close(&devId[0]);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+#if defined(WOLF_CRYPTO_CB) && defined(WOLF_PRIVATE_KEY_ID) && \
+    defined(WC_COMPOSITE_SIGN) && defined(WC_COMPOSITE_VERIFY) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512) && \
+    !defined(WOLF_CRYPTO_CB_ONLY_ECC) && !defined(WOLF_CRYPTO_CB_ONLY_RSA) && \
+    !defined(WOLF_CRYPTO_CB_ONLY_ED25519) && \
+    !defined(WOLF_CRYPTO_CB_ONLY_MLDSA) && \
+    !defined(WOLF_CRYPTO_CB_ONLY_COMPOSITE)
+    #define TEST_COMP_DEV
+    #define TEST_COMP_DEV_DEVID 0x434F4D44
+
+typedef struct test_comp_dev {
+    int calls[4];   /* composite keygen, sign, verify and check requests */
+    int preHash;    /* sign and verify requests carrying PH(M) */
+    int eccSign;    /* ECDSA sign requests served with eccOnly */
+    int eccOnly;    /* refuse composite requests, serve ECDSA sign */
+    int breakFirst; /* flip a bit of each signature's ML-DSA half */
+    int pend;       /* answer composite requests with WC_PENDING_E */
+    wc_CompositeKey* held; /* signs and checks in place of the request key, and
+                            * keygen leaves the request key untouched */
+} test_comp_dev;
+
+/* Serves composite requests in software on the request key or held. */
+static int test_comp_dev_cb(int devId, wc_CryptoInfo* info, void* ctx)
+{
+    test_comp_dev* d = (test_comp_dev*)ctx;
+    wc_CompositeKey* key = NULL;
+    wc_CompositeKey* use;
+    byte* pub = NULL;
+    word32 pubSz = WC_COMPOSITE_MAX_PUB_SZ;
+    int ret = WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+    int op;
+
+    if (info->algo_type != WC_ALGO_TYPE_PK) {
+        return ret;
+    }
+    if ((info->pk.type == WC_PK_TYPE_ECDSA_SIGN) && d->eccOnly) {
+        info->pk.eccsign.key->devId = INVALID_DEVID;
+        ret = wc_ecc_sign_hash(info->pk.eccsign.in, info->pk.eccsign.inlen,
+            info->pk.eccsign.out, info->pk.eccsign.outlen,
+            info->pk.eccsign.rng, info->pk.eccsign.key);
+        info->pk.eccsign.key->devId = devId;
+        d->eccSign++;
+        return ret;
+    }
+    op = info->pk.type - WC_PK_TYPE_COMPOSITE_SIG_KEYGEN;
+    if ((op < 0) || (op > 3)) {
+        return ret;
+    }
+    d->calls[op]++;
+    if (d->eccOnly) {
+        return ret;
+    }
+    if (d->pend) {
+        return WC_PENDING_E;
+    }
+    if ((info->pk.type == WC_PK_TYPE_COMPOSITE_SIG_KEYGEN) &&
+            (d->held != NULL)) {
+        return 0;
+    }
+    if (info->pk.type == WC_PK_TYPE_COMPOSITE_SIG_KEYGEN) {
+        key = (wc_CompositeKey*)info->pk.composite_kg.key;
+    }
+    else if (info->pk.type == WC_PK_TYPE_COMPOSITE_SIG_SIGN) {
+        key = (wc_CompositeKey*)info->pk.composite_sign.key;
+        d->preHash += info->pk.composite_sign.preHash;
+    }
+    else if (info->pk.type == WC_PK_TYPE_COMPOSITE_SIG_VERIFY) {
+        key = (wc_CompositeKey*)info->pk.composite_verify.key;
+        d->preHash += info->pk.composite_verify.preHash;
+    }
+    else {
+        key = (wc_CompositeKey*)info->pk.composite_check.key;
+    }
+    use = ((d->held != NULL) &&
+        ((info->pk.type == WC_PK_TYPE_COMPOSITE_SIG_SIGN) ||
+         (info->pk.type == WC_PK_TYPE_COMPOSITE_SIG_CHECK_PRIV_KEY))) ?
+        d->held : key;
+    key->devId = INVALID_DEVID;
+    if (info->pk.type == WC_PK_TYPE_COMPOSITE_SIG_KEYGEN) {
+        ret = wc_CompositeKey_MakeKey(use, info->pk.composite_kg.rng);
+    }
+    else if (info->pk.type == WC_PK_TYPE_COMPOSITE_SIG_SIGN) {
+        ret = (info->pk.composite_sign.preHash ? wc_CompositeKey_SignPreHash :
+            wc_CompositeKey_Sign)(use, info->pk.composite_sign.context,
+            info->pk.composite_sign.contextLen, info->pk.composite_sign.out,
+            info->pk.composite_sign.outlen, info->pk.composite_sign.in,
+            info->pk.composite_sign.inlen, info->pk.composite_sign.rng);
+        if ((ret == 0) && d->breakFirst) {
+            info->pk.composite_sign.out[0] ^= 0x01;
+        }
+    }
+    else if (info->pk.type == WC_PK_TYPE_COMPOSITE_SIG_VERIFY) {
+        ret = (info->pk.composite_verify.preHash ?
+            wc_CompositeKey_VerifyPreHash : wc_CompositeKey_Verify)(use,
+            info->pk.composite_verify.sig, info->pk.composite_verify.siglen,
+            info->pk.composite_verify.context,
+            info->pk.composite_verify.contextLen, info->pk.composite_verify.in,
+            info->pk.composite_verify.inlen, info->pk.composite_verify.res);
+    }
+    else {
+        ret = wc_CompositeKey_CheckKey(use);
+        /* The request key carries the public key to check against. */
+        if ((ret == 0) && (use != key)) {
+            pub = (byte*)XMALLOC(pubSz, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+            ret = (pub == NULL) ? MEMORY_E :
+                wc_CompositeKey_ExportPublic(key, pub, &pubSz);
+        }
+        if ((ret == 0) && (use != key)) {
+            ret = wc_CompositeKey_CheckPubKey(use, pub, pubSz);
+        }
+        XFREE(pub, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    }
+    key->devId = devId;
+    return ret;
+}
+
+/* A key on the test device, or NULL. */
+static wc_CompositeKey* test_comp_dev_new(int type)
+{
+    wc_CompositeKey* key = (wc_CompositeKey*)XMALLOC(sizeof(*key), NULL,
+        DYNAMIC_TYPE_TMP_BUFFER);
+
+    if ((key != NULL) && ((wc_CompositeKey_Init(key, NULL,
+            TEST_COMP_DEV_DEVID) != 0) ||
+            (wc_CompositeKey_SetType(key, type) != 0))) {
+        test_comp_delete(key);
+        key = NULL;
+    }
+    return key;
+}
+#endif
+
+/* A device serving whole requests, one serving only ECDSA, one that pends,
+ * and keys named on a device. */
+int test_wc_composite_cryptocb(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_DEV
+    static const byte msg[] = "device";
+    static const byte ctx[] = "ctx";
+    const int type = WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512;
+    test_comp_dev d;
+    WC_RNG rng;
+    wc_CompositeKey* key = NULL;
+    wc_CompositeKey* vfy = NULL;
+    wc_CompositeKey* held = NULL;
+    wc_CompositeKey* idKey = NULL;
+    byte* sig = NULL;
+    byte* pub = NULL;
+    byte* pub2 = NULL;
+    byte ph[WC_SHA512_DIGEST_SIZE];
+    byte id[WC_COMPOSITE_MAX_ID_LEN + 1];
+    word32 sigSz = TEST_COMP_BUF_SZ;
+    word32 pubSz = WC_COMPOSITE_MAX_PUB_SZ;
+    word32 pub2Sz = WC_COMPOSITE_MAX_PUB_SZ;
+    word32 phSz = sizeof(ph);
+    int res = 0;
+
+    XMEMSET(&d, 0, sizeof(d));
+    XMEMSET(&rng, 0, sizeof(rng));
+    XMEMSET(id, 0x49, sizeof(id));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(wc_CryptoCb_RegisterDevice(TEST_COMP_DEV_DEVID,
+        test_comp_dev_cb, &d), 0);
+    ExpectNotNull(sig = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(pub = (byte*)XMALLOC(pubSz, NULL, DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(pub2 = (byte*)XMALLOC(pub2Sz, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(key = test_comp_dev_new(type));
+    ExpectNotNull(vfy = test_comp_new(type));
+
+    ExpectIntEQ(wc_CompositeKey_MakeKey(key, &rng), 0);
+    ExpectIntEQ(wc_CompositeKey_ExportPublic(key, pub, &pubSz), 0);
+    ExpectIntEQ(wc_CompositeKey_ImportPublic(vfy, pub, pubSz), 0);
+    ExpectIntEQ(wc_CompositeKey_Sign(key, ctx, sizeof(ctx), sig, &sigSz, msg,
+        sizeof(msg), &rng), 0);
+    ExpectIntEQ(wc_CompositeKey_Verify(vfy, sig, sigSz, ctx, sizeof(ctx), msg,
+        sizeof(msg), &res), 0);
+    ExpectIntEQ(res, 1);
+    ExpectIntEQ(wc_CompositeTypePreHash(type, msg, sizeof(msg), ph, &phSz,
+        NULL, INVALID_DEVID), 0);
+    sigSz = TEST_COMP_BUF_SZ;
+    ExpectIntEQ(wc_CompositeKey_SignPreHash(key, ctx, sizeof(ctx), sig, &sigSz,
+        ph, phSz, &rng), 0);
+    res = 0;
+    ExpectIntEQ(wc_CompositeKey_Verify(key, sig, sigSz, ctx, sizeof(ctx), msg,
+        sizeof(msg), &res), 0);
+    ExpectIntEQ(res, 1);
+    res = 0;
+    ExpectIntEQ(wc_CompositeKey_VerifyPreHash(key, sig, sigSz, ctx,
+        sizeof(ctx), ph, phSz, &res), 0);
+    ExpectIntEQ(res, 1);
+    ExpectIntEQ(wc_CompositeKey_CheckKey(key), 0);
+    ExpectIntEQ(d.calls[0], 1);
+    ExpectIntEQ(d.calls[1], 2);
+    ExpectIntEQ(d.calls[2], 2);
+    ExpectIntEQ(d.calls[3], 1);
+    ExpectIntEQ(d.preHash, 2);
+    d.pend = 1;
+    sigSz = TEST_COMP_BUF_SZ;
+    ExpectIntEQ(wc_CompositeKey_Sign(key, ctx, sizeof(ctx), sig, &sigSz, msg,
+        sizeof(msg), &rng), WC_NO_ERR_TRACE(BAD_STATE_E));
+    d.pend = 0;
+    test_comp_delete(key);
+    key = NULL;
+
+    /* Keygen falls back to software, so the ECC component has the devId. */
+    d.eccOnly = 1;
+    ExpectNotNull(key = test_comp_dev_new(type));
+    ExpectIntEQ(wc_CompositeKey_MakeKey(key, &rng), 0);
+    pubSz = WC_COMPOSITE_MAX_PUB_SZ;
+    ExpectIntEQ(wc_CompositeKey_ExportPublic(key, pub, &pubSz), 0);
+    ExpectIntEQ(wc_CompositeKey_ImportPublic(vfy, pub, pubSz), 0);
+    sigSz = TEST_COMP_BUF_SZ;
+    ExpectIntEQ(wc_CompositeKey_Sign(key, ctx, sizeof(ctx), sig, &sigSz, msg,
+        sizeof(msg), &rng), 0);
+    ExpectIntEQ(d.calls[1], 4);
+    ExpectIntEQ(d.eccSign, 1);
+    res = 0;
+    ExpectIntEQ(wc_CompositeKey_Verify(vfy, sig, sigSz, ctx, sizeof(ctx), msg,
+        sizeof(msg), &res), 0);
+    ExpectIntEQ(res, 1);
+    d.eccOnly = 0;
+
+    ExpectNotNull(idKey = (wc_CompositeKey*)XMALLOC(sizeof(*idKey), NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    if (idKey != NULL) {
+        XMEMSET(idKey, 0, sizeof(*idKey));
+    }
+    ExpectIntEQ(wc_CompositeKey_InitId(idKey, type, id, sizeof(id), NULL,
+        TEST_COMP_DEV_DEVID), WC_NO_ERR_TRACE(BUFFER_E));
+    ExpectIntEQ(wc_CompositeKey_InitId(idKey, WC_COMPOSITE_NONE, id, 1, NULL,
+        TEST_COMP_DEV_DEVID), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_InitLabel(idKey, type, "", NULL,
+        TEST_COMP_DEV_DEVID), WC_NO_ERR_TRACE(BUFFER_E));
+
+    ExpectNotNull(held = test_comp_new(type));
+    ExpectIntEQ(wc_CompositeKey_MakeKey(held, &rng), 0);
+    ExpectIntEQ(wc_CompositeKey_ExportPublic(held, pub2, &pub2Sz), 0);
+    ExpectIntEQ(wc_CompositeKey_ImportPublic(vfy, pub2, pub2Sz), 0);
+    d.held = held;
+    /* A key the device generates leaves no software key behind. */
+    ExpectIntEQ(wc_CompositeKey_MakeKey(key, &rng), 0);
+    ExpectIntEQ(wc_CompositeKey_ExportPublic(key, pub, &pubSz),
+        WC_NO_ERR_TRACE(MISSING_KEY));
+    ExpectIntEQ(wc_CompositeKey_InitLabel(idKey, type, "held", NULL,
+        TEST_COMP_DEV_DEVID), 0);
+    sigSz = TEST_COMP_BUF_SZ;
+    ExpectIntEQ(wc_CompositeKey_Sign(idKey, ctx, sizeof(ctx), sig, &sigSz, msg,
+        sizeof(msg), &rng), 0);
+    res = 0;
+    ExpectIntEQ(wc_CompositeKey_Verify(vfy, sig, sigSz, ctx, sizeof(ctx), msg,
+        sizeof(msg), &res), 0);
+    ExpectIntEQ(res, 1);
+    ExpectIntEQ(wc_CompositeKey_ImportPublic(idKey, pub2, pub2Sz), 0);
+    ExpectIntEQ(wc_CompositeKey_CheckKey(idKey), 0);
+    ExpectIntEQ(wc_CompositeKey_ImportPublic(idKey, pub, pubSz), 0);
+    ExpectIntEQ(wc_CompositeKey_CheckKey(idKey),
+        WC_NO_ERR_TRACE(PUBLIC_KEY_E));
+    wc_CompositeKey_Free(idKey);
+
+    /* With the device refusing, a named key neither signs nor is made in
+     * software. */
+    d.eccOnly = 1;
+    ExpectIntEQ(wc_CompositeKey_InitId(idKey, type, id, 4, NULL,
+        TEST_COMP_DEV_DEVID), 0);
+    sigSz = TEST_COMP_BUF_SZ;
+    ExpectIntEQ(wc_CompositeKey_Sign(idKey, ctx, sizeof(ctx), sig, &sigSz, msg,
+        sizeof(msg), &rng), WC_NO_ERR_TRACE(MISSING_KEY));
+#ifdef WC_CRYPTOCB_KEYGEN_ID_CHECK
+    ExpectIntEQ(wc_CompositeKey_MakeKey(idKey, &rng),
+        WC_NO_ERR_TRACE(NO_VALID_DEVID));
+#endif
+
+    wc_CompositeKey_Free(idKey);
+    XFREE(idKey, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    test_comp_delete(held);
+    test_comp_delete(vfy);
+    test_comp_delete(key);
+    XFREE(pub2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(pub, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(sig, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_CryptoCb_UnRegisterDevice(TEST_COMP_DEV_DEVID);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+#if defined(TEST_COMP_TLS13) && defined(TEST_COMP_DEV)
+/* Decode a PKCS #8 composite key of type into a new software key. */
+static wc_CompositeKey* test_comp_decode(int type, const byte* der, int derSz)
+{
+    wc_CompositeKey* key = test_comp_new(type);
+    word32 idx = 0;
+
+    if ((key != NULL) && (wc_CompositeKey_PrivateKeyDecode(key, der,
+            (word32)derSz, &idx) != 0)) {
+        test_comp_delete(key);
+        key = NULL;
+    }
+    return key;
+}
+
+/* Server-only TLS 1.3 with the device test_comp_dev and held. */
+static void test_comp_dev_tls(test_comp_tls* t, const byte* ca, int caSz,
+    const byte* cert, int certSz)
+{
+    XMEMSET(t, 0, sizeof(*t));
+    t->cert = cert;
+    t->certSz = certSz;
+    t->ca = ca;
+    t->caSz = caSz;
+    t->clientMethod = wolfTLSv1_3_client_method;
+    t->setDevId = 1;
+    t->devId[0] = INVALID_DEVID;
+    t->devId[1] = TEST_COMP_DEV_DEVID;
+}
+#endif
+
+/* A server key held only by a device: it signs and checks against the cert,
+ * and a broken ML-DSA half or another held key fails. */
+int test_wc_composite_tls13_devkey(void)
+{
+    EXPECT_DECLS;
+#if defined(TEST_COMP_TLS13) && defined(TEST_COMP_DEV) && \
+    defined(WOLF_PRIVATE_KEY_ID) && !defined(NO_CHECK_PRIVATE_KEY)
+    static const byte id[] = { 0x01, 0x02, 0x03, 0x04 };
+    const int type = WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512;
+    test_comp_tls t;
+    test_comp_dev d;
+    WC_RNG rng;
+    wc_CompositeKey* own = NULL;
+    wc_CompositeKey* other = NULL;
+    byte* ca = NULL;
+    byte* cert = NULL;
+    byte* key = NULL;
+    int caSz = 0;
+    int certSz = 0;
+    int keySz = 0;
+
+    XMEMSET(&d, 0, sizeof(d));
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(test_comp_cred_alloc(type, &rng, &ca, &caSz, &cert, &certSz,
+        &key, &keySz), TEST_SUCCESS);
+    ExpectNotNull(own = test_comp_decode(type, key, keySz));
+    d.held = own;
+    ExpectIntEQ(wc_CryptoCb_RegisterDevice(TEST_COMP_DEV_DEVID,
+        test_comp_dev_cb, &d), 0);
+
+    test_comp_dev_tls(&t, ca, caSz, cert, certSz);
+    t.keyId = id;
+    t.keyIdSz = (int)sizeof(id);
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntEQ(t.hsRet, 0);
+    ExpectIntEQ(t.checkRet, WOLFSSL_SUCCESS);
+    ExpectIntEQ(t.clientPeerSigAlgo, COMPOSITE_SA_ALGO(type));
+    ExpectIntEQ(d.calls[1], 1);
+    ExpectIntEQ(d.calls[3], 1);
+
+    d.breakFirst = 1;
+    test_comp_dev_tls(&t, ca, caSz, cert, certSz);
+    t.keyId = id;
+    t.keyIdSz = (int)sizeof(id);
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntNE(t.hsRet, 0);
+    ExpectIntEQ(t.clientErr, WC_NO_ERR_TRACE(SIG_VERIFY_E));
+    ExpectIntEQ(d.calls[1], 2);
+
+    d.breakFirst = 0;
+    ExpectNotNull(other = test_comp_new(type));
+    ExpectIntEQ(wc_CompositeKey_MakeKey(other, &rng), 0);
+    d.held = other;
+    test_comp_dev_tls(&t, ca, caSz, cert, certSz);
+    t.keyId = id;
+    t.keyIdSz = (int)sizeof(id);
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntEQ(t.checkRet, WOLFSSL_FAILURE);
+
+    wc_CryptoCb_UnRegisterDevice(TEST_COMP_DEV_DEVID);
+    test_comp_delete(other);
+    test_comp_delete(own);
+    XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+/* A composite scheme names its row: the server announces the P-384 row's
+ * scheme for a P-256 row certificate and signs validly with the P-256 key. */
+int test_wc_composite_tls13_binding(void)
+{
+    EXPECT_DECLS;
+#if defined(TEST_COMP_TLS13) && defined(TEST_COMP_DEV) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P384_SHA512)
+    const int certType = WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512;
+    const int keyType = WC_COMPOSITE_MLDSA65_ECDSA_P384_SHA512;
+    test_comp_tls t;
+    test_comp_dev d;
+    WC_RNG rng;
+    byte* ca = NULL;
+    byte* cert = NULL;
+    byte* key = NULL;
+    byte* ca2 = NULL;
+    byte* cert2 = NULL;
+    byte* key2 = NULL;
+    int caSz = 0;
+    int certSz = 0;
+    int keySz = 0;
+    int ca2Sz = 0;
+    int cert2Sz = 0;
+    int key2Sz = 0;
+
+    XMEMSET(&d, 0, sizeof(d));
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(test_comp_cred_alloc(certType, &rng, &ca, &caSz, &cert,
+        &certSz, &key, &keySz), TEST_SUCCESS);
+    ExpectIntEQ(test_comp_cred_alloc(keyType, &rng, &ca2, &ca2Sz, &cert2,
+        &cert2Sz, &key2, &key2Sz), TEST_SUCCESS);
+    ExpectNotNull(d.held = test_comp_decode(certType, key, keySz));
+    ExpectIntEQ(wc_CryptoCb_RegisterDevice(TEST_COMP_DEV_DEVID,
+        test_comp_dev_cb, &d), 0);
+
+    test_comp_dev_tls(&t, ca, caSz, cert, certSz);
+    t.key = key;
+    t.keySz = keySz;
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntEQ(t.hsRet, 0);
+
+    test_comp_dev_tls(&t, ca, caSz, cert, certSz);
+    t.key = key2;
+    t.keySz = key2Sz;
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntNE(t.hsRet, 0);
+    ExpectIntEQ(t.clientErr, WC_NO_ERR_TRACE(SIG_VERIFY_E));
+    ExpectIntEQ(t.clientPeerSigAlgo, COMPOSITE_SA_ALGO(keyType));
+    ExpectIntEQ(d.calls[1], 2);
+
+    wc_CryptoCb_UnRegisterDevice(TEST_COMP_DEV_DEVID);
+    test_comp_delete(d.held);
+    XFREE(key2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(ca2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
     wc_FreeRng(&rng);
 #endif
     return EXPECT_RESULT();

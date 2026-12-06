@@ -61,6 +61,9 @@
 #ifdef WOLFSSL_HAVE_MLDSA
 #include <wolfssl/wolfcrypt/wc_mldsa.h>
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+#include <wolfssl/wolfcrypt/wc_composite.h>
+#endif
 #ifdef WOLFSSL_HAVE_MLKEM
 #include <wolfssl/wolfcrypt/wc_mlkem.h>
 #endif
@@ -871,6 +874,64 @@ static int swdev_mldsa(wc_CryptoInfo* info, int pkType)
     }
 }
 #endif /* SWDEV_MLDSA */
+
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    #define SWDEV_COMPOSITE
+
+static int swdev_composite(wc_CryptoInfo* info)
+{
+    switch (info->pk.type) {
+#ifdef WC_COMPOSITE_SIGN
+    case WC_PK_TYPE_COMPOSITE_SIG_KEYGEN:
+        return wc_CompositeKey_MakeKey(
+            (wc_CompositeKey*)info->pk.composite_kg.key,
+            info->pk.composite_kg.rng);
+    case WC_PK_TYPE_COMPOSITE_SIG_SIGN:
+        if (info->pk.composite_sign.preHash) {
+            return wc_CompositeKey_SignPreHash(
+                (wc_CompositeKey*)info->pk.composite_sign.key,
+                info->pk.composite_sign.context,
+                info->pk.composite_sign.contextLen,
+                info->pk.composite_sign.out, info->pk.composite_sign.outlen,
+                info->pk.composite_sign.in, info->pk.composite_sign.inlen,
+                info->pk.composite_sign.rng);
+        }
+        return wc_CompositeKey_Sign(
+            (wc_CompositeKey*)info->pk.composite_sign.key,
+            info->pk.composite_sign.context,
+            info->pk.composite_sign.contextLen,
+            info->pk.composite_sign.out, info->pk.composite_sign.outlen,
+            info->pk.composite_sign.in, info->pk.composite_sign.inlen,
+            info->pk.composite_sign.rng);
+    case WC_PK_TYPE_COMPOSITE_SIG_CHECK_PRIV_KEY:
+        return wc_CompositeKey_CheckKey(
+            (wc_CompositeKey*)info->pk.composite_check.key);
+#endif
+#ifdef WC_COMPOSITE_VERIFY
+    case WC_PK_TYPE_COMPOSITE_SIG_VERIFY:
+        if (info->pk.composite_verify.preHash) {
+            return wc_CompositeKey_VerifyPreHash(
+                (wc_CompositeKey*)info->pk.composite_verify.key,
+                info->pk.composite_verify.sig,
+                info->pk.composite_verify.siglen,
+                info->pk.composite_verify.context,
+                info->pk.composite_verify.contextLen,
+                info->pk.composite_verify.in, info->pk.composite_verify.inlen,
+                info->pk.composite_verify.res);
+        }
+        return wc_CompositeKey_Verify(
+            (wc_CompositeKey*)info->pk.composite_verify.key,
+            info->pk.composite_verify.sig, info->pk.composite_verify.siglen,
+            info->pk.composite_verify.context,
+            info->pk.composite_verify.contextLen,
+            info->pk.composite_verify.in, info->pk.composite_verify.inlen,
+            info->pk.composite_verify.res);
+#endif
+    default:
+        return CRYPTOCB_UNAVAILABLE;
+    }
+}
+#endif /* SWDEV_COMPOSITE */
 
 #if defined(WOLFSSL_HAVE_SLHDSA) || defined(HAVE_FALCON) || \
     defined(SWDEV_MLDSA)
@@ -2358,6 +2419,7 @@ WC_SWDEV_EXPORT int wc_SwDev_Callback(int devId, wc_CryptoInfo* info,
     defined(HAVE_CURVE25519) || defined(HAVE_CURVE448) || \
     defined(HAVE_ED448) || defined(WOLFSSL_HAVE_SLHDSA) || \
     defined(HAVE_FALCON) || defined(SWDEV_MLDSA) || \
+    defined(SWDEV_COMPOSITE) || \
     defined(WOLFSSL_HAVE_MLKEM) || defined(WOLFSSL_HAVE_FRODOKEM) || \
     defined(WOLFSSL_HAVE_LMS) || defined(WOLFSSL_HAVE_XMSS)
 #if defined(WOLF_CRYPTO_CB_FREE) && \
@@ -2475,6 +2537,13 @@ WC_SWDEV_EXPORT int wc_SwDev_Callback(int devId, wc_CryptoInfo* info,
         case WC_PK_TYPE_PQC_SIG_VERIFY_MSG:
             return swdev_pqc_sig(info, info->pk.pqc_verify.type, info->pk.type);
     #endif /* WOLFSSL_HAVE_SLHDSA || HAVE_FALCON || SWDEV_MLDSA */
+    #ifdef SWDEV_COMPOSITE
+        case WC_PK_TYPE_COMPOSITE_SIG_KEYGEN:
+        case WC_PK_TYPE_COMPOSITE_SIG_SIGN:
+        case WC_PK_TYPE_COMPOSITE_SIG_VERIFY:
+        case WC_PK_TYPE_COMPOSITE_SIG_CHECK_PRIV_KEY:
+            return swdev_composite(info);
+    #endif
     #if defined(WOLFSSL_HAVE_MLKEM) || defined(WOLFSSL_HAVE_FRODOKEM)
         case WC_PK_TYPE_PQC_KEM_KEYGEN:
             return swdev_pqc_kem(info, info->pk.pqc_kem_kg.type,
