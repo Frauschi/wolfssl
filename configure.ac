@@ -13324,6 +13324,8 @@ AC_ARG_ENABLE([composite-sigs],
 
 if test "$ENABLED_COMPOSITE_SIGS" = "yes"
 then
+    AS_IF([ test "$ENABLED_FIPS" != "no" || test "$ENABLED_SELFTEST" = "yes" ],
+        [ AC_MSG_ERROR([composite-sigs is not supported with FIPS or selftest.]) ])
     AS_IF([ test "$ENABLED_MLDSA" = "no" ],
         [ AC_MSG_ERROR([composite-sigs requires --enable-mldsa.]) ])
     AS_IF([ test "$ENABLED_MLDSA_DRAFT" = "yes" ],

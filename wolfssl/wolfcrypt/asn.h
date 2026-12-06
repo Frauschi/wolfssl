@@ -108,6 +108,9 @@ WOLFSSL_LOCAL void wc_DataToHexString(const byte* input, word32 inSz,
 #ifdef WOLFSSL_HAVE_MLDSA
     #include <wolfssl/wolfcrypt/wc_mldsa.h>
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    #include <wolfssl/wolfcrypt/wc_composite.h>
+#endif
 #ifndef NO_SHA
     #include <wolfssl/wolfcrypt/sha.h>
 #endif
@@ -2710,6 +2713,12 @@ WOLFSSL_LOCAL int ToTraditionalInline_ex(const byte* input, word32* inOutIdx,
 WOLFSSL_LOCAL int ToTraditionalInline_ex2(const byte* input, word32* inOutIdx,
                                           word32 sz, word32* algId,
                                           word32* eccOid);
+#ifdef WOLFSSL_ASN_TEMPLATE
+WOLFSSL_LOCAL int ToTraditionalInline_ex3(const byte* input, word32* inOutIdx,
+                                          word32 sz, word32* algId,
+                                          word32* eccOid, const byte** pubKey,
+                                          word32* pubKeySz);
+#endif
 WOLFSSL_LOCAL int ToTraditionalEnc(byte* input, word32 sz, const char* password,
                      int passwordSz, word32* algId);
 WOLFSSL_ASN_API int UnTraditionalEnc(byte* key, word32 keySz, byte* out,

@@ -4002,7 +4002,7 @@
       defined(HAVE_FALCON) || defined(WOLFSSL_HAVE_MLDSA) || \
       defined(WOLFSSL_HAVE_FRODOKEM) || \
      (defined(WOLFSSL_HAVE_MLKEM) && !defined(WOLFSSL_MLKEM_NO_ASN1)) || \
-      defined(WOLFSSL_HAVE_SLHDSA) || \
+      defined(WOLFSSL_HAVE_SLHDSA) || defined(WOLFSSL_HAVE_COMPOSITE_SIG) || \
      (defined(WOLFSSL_HAVE_LMS)  && !defined(WOLFSSL_LMS_VERIFY_ONLY)) || \
      (defined(WOLFSSL_HAVE_XMSS) && !defined(WOLFSSL_XMSS_VERIFY_ONLY)))
     #define WC_ENABLE_ASYM_KEY_EXPORT
@@ -4016,7 +4016,7 @@
       defined(HAVE_FALCON) || defined(WOLFSSL_HAVE_MLDSA) || \
       defined(WOLFSSL_HAVE_FRODOKEM) || \
      (defined(WOLFSSL_HAVE_MLKEM) && !defined(WOLFSSL_MLKEM_NO_ASN1)) || \
-      defined(WOLFSSL_HAVE_SLHDSA) || \
+      defined(WOLFSSL_HAVE_SLHDSA) || defined(WOLFSSL_HAVE_COMPOSITE_SIG) || \
      (defined(WOLFSSL_HAVE_LMS)  && !defined(WOLFSSL_LMS_VERIFY_ONLY)) || \
      (defined(WOLFSSL_HAVE_XMSS) && !defined(WOLFSSL_XMSS_VERIFY_ONLY)))
     #define WC_ENABLE_ASYM_KEY_IMPORT
@@ -5890,7 +5890,7 @@ blinding by defining WC_BLINDING_NO_RNG_ACKNOWLEDGE_WEAKNESS."
 #if !defined(NO_RSA) && \
     (defined(WOLFSSL_KEY_GEN) || defined(WOLFSSL_CERT_GEN) || \
      defined(WOLFSSL_KCAPI_RSA) || defined(OPENSSL_EXTRA) || \
-     defined(WOLFSSL_SE050))
+     defined(WOLFSSL_SE050) || defined(WOLFSSL_HAVE_COMPOSITE_SIG))
     /* FIPS v2 has the wc_RsaKeyToDer in rsa.h (in boundary),
      * so with FIPS or self test only allow with WOLFSSL_KEY_GEN */
     #if (!defined(HAVE_FIPS) && !defined(HAVE_SELFTEST)) || \
@@ -6021,6 +6021,9 @@ blinding by defining WC_BLINDING_NO_RNG_ACKNOWLEDGE_WEAKNESS."
 #endif
 
 #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    #if defined(HAVE_FIPS) || defined(HAVE_SELFTEST)
+        #error "WOLFSSL_HAVE_COMPOSITE_SIG is not supported with FIPS"
+    #endif
     #if !defined(WOLFSSL_ASN_TEMPLATE) || defined(NO_ASN_CRYPT)
         #error "WOLFSSL_HAVE_COMPOSITE_SIG requires the ASN.1 template"
     #endif

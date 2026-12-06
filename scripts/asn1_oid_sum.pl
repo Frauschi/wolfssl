@@ -94,6 +94,10 @@ sub dotted_to_string {
     return $str;
 }
 
+sub max0 {
+    return ($_[0] > 0) ? $_[0] : 0;
+}
+
 sub print_enum {
     my $name = $_[0];
     my $ext = $_[1];
@@ -121,14 +125,14 @@ sub print_enum {
             print "    /* " . dotted_to_string($oids->[$i]->{oid}) . " */\n";
         }
         my $str = "    " . $oids->[$i]->{name} . $ext . " ";
-        $str .= " " x ($eq_col - length($str));
+        $str .= " " x max0($eq_col - length($str));
         $str .= "= " . $sum;
         if ($i < 0+@$oids-1) {
             $str .= ",";
         }
         print $str;
         if ($comment_col > 0) {
-            print " " x ($comment_col - length($str));
+            print " " x max0($comment_col - length($str));
             print " /* " . dotted_to_string($oids->[$i]->{oid}) . " */\n";
         }
         else {
@@ -157,14 +161,14 @@ sub print_enum {
             print "    /* " . dotted_to_string($oids->[$i]->{oid}) . " */\n";
         }
         my $str =  "    " . $oids->[$i]->{name} . $ext . " ";
-        $str .= " " x ($eq_col - length($str));
+        $str .= " " x max0($eq_col - length($str));
         $str .= sprintf("= 0x%08x", $sum);
         if ($i < 0+@$oids-1) {
             $str .= ",";
         }
         print $str;
         if ($comment_col > 0) {
-            print " " x ($comment_col - length($str));
+            print " " x max0($comment_col - length($str));
             print " /* " . dotted_to_string($oids->[$i]->{oid}) . " */\n";
         }
         else {
@@ -352,6 +356,23 @@ my @slhdsa_shake_256f = (2, 16, 840, 1, 101, 3, 4, 3, 31);
 my @hss_lms = ( 1, 2, 840, 113549, 1, 9, 16, 3, 17 );
 my @xmss = ( 1, 3, 6, 1, 5, 5, 7, 6, 34 );
 my @xmssmt = ( 1, 3, 6, 1, 5, 5, 7, 6, 35 );
+# Composite ML-DSA, RFC 10073. Arcs 47 and 50 (brainpool) are not used.
+my @comp44_rsa2048_pss = ( 1, 3, 6, 1, 5, 5, 7, 6, 37 );
+my @comp44_rsa2048_pkcs15 = ( 1, 3, 6, 1, 5, 5, 7, 6, 38 );
+my @comp44_ed25519 = ( 1, 3, 6, 1, 5, 5, 7, 6, 39 );
+my @comp44_ecdsa_p256 = ( 1, 3, 6, 1, 5, 5, 7, 6, 40 );
+my @comp65_rsa3072_pss = ( 1, 3, 6, 1, 5, 5, 7, 6, 41 );
+my @comp65_rsa3072_pkcs15 = ( 1, 3, 6, 1, 5, 5, 7, 6, 42 );
+my @comp65_rsa4096_pss = ( 1, 3, 6, 1, 5, 5, 7, 6, 43 );
+my @comp65_rsa4096_pkcs15 = ( 1, 3, 6, 1, 5, 5, 7, 6, 44 );
+my @comp65_ecdsa_p256 = ( 1, 3, 6, 1, 5, 5, 7, 6, 45 );
+my @comp65_ecdsa_p384 = ( 1, 3, 6, 1, 5, 5, 7, 6, 46 );
+my @comp65_ed25519 = ( 1, 3, 6, 1, 5, 5, 7, 6, 48 );
+my @comp87_ecdsa_p384 = ( 1, 3, 6, 1, 5, 5, 7, 6, 49 );
+my @comp87_ed448 = ( 1, 3, 6, 1, 5, 5, 7, 6, 51 );
+my @comp87_rsa3072_pss = ( 1, 3, 6, 1, 5, 5, 7, 6, 52 );
+my @comp87_rsa4096_pss = ( 1, 3, 6, 1, 5, 5, 7, 6, 53 );
+my @comp87_ecdsa_p521 = ( 1, 3, 6, 1, 5, 5, 7, 6, 54 );
 # FrodoKEM / eFrodoKEM key OIDs (ISO/IEC 18033-2, arc 1.0.18033.2.2.7.x).
 # The old-scheme byte sums (434..441) collide with the SLH-DSA key OIDs, so an
 # add_sum offset gives them distinct old-scheme values (100434..100441); the new
@@ -401,6 +422,38 @@ my @keys = (
     { name => "HSS_LMS",              oid => \@hss_lms         },
     { name => "XMSS",                 oid => \@xmss            },
     { name => "XMSSMT",               oid => \@xmssmt          },
+    { name => "MLDSA44_RSA2048_PSS_SHA256",
+      oid => \@comp44_rsa2048_pss },
+    { name => "MLDSA44_RSA2048_PKCS15_SHA256",
+      oid => \@comp44_rsa2048_pkcs15 },
+    { name => "MLDSA44_ED25519_SHA512",
+      oid => \@comp44_ed25519 },
+    { name => "MLDSA44_ECDSA_P256_SHA256",
+      oid => \@comp44_ecdsa_p256 },
+    { name => "MLDSA65_RSA3072_PSS_SHA512",
+      oid => \@comp65_rsa3072_pss },
+    { name => "MLDSA65_RSA3072_PKCS15_SHA512",
+      oid => \@comp65_rsa3072_pkcs15 },
+    { name => "MLDSA65_RSA4096_PSS_SHA512",
+      oid => \@comp65_rsa4096_pss },
+    { name => "MLDSA65_RSA4096_PKCS15_SHA512",
+      oid => \@comp65_rsa4096_pkcs15 },
+    { name => "MLDSA65_ECDSA_P256_SHA512",
+      oid => \@comp65_ecdsa_p256 },
+    { name => "MLDSA65_ECDSA_P384_SHA512",
+      oid => \@comp65_ecdsa_p384 },
+    { name => "MLDSA65_ED25519_SHA512",
+      oid => \@comp65_ed25519 },
+    { name => "MLDSA87_ECDSA_P384_SHA512",
+      oid => \@comp87_ecdsa_p384 },
+    { name => "MLDSA87_ED448_SHAKE256",
+      oid => \@comp87_ed448 },
+    { name => "MLDSA87_RSA3072_PSS_SHA512",
+      oid => \@comp87_rsa3072_pss },
+    { name => "MLDSA87_RSA4096_PSS_SHA512",
+      oid => \@comp87_rsa4096_pss },
+    { name => "MLDSA87_ECDSA_P521_SHA512",
+      oid => \@comp87_ecdsa_p521 },
     { name => "ML_KEM_512",           oid => \@mlkem_512       },
     { name => "ML_KEM_768",           oid => \@mlkem_768       },
     { name => "ML_KEM_1024",          oid => \@mlkem_1024      },
@@ -1231,6 +1284,54 @@ my @sig_types = (
     { name => "CTC_SLH_DSA_SHAKE_256S",    oid => \@slhdsa_shake_256s,
                                             same => 1                       },
     { name => "CTC_SLH_DSA_SHAKE_256F",    oid => \@slhdsa_shake_256f,
+                                            same => 1                       },
+    { name => "CTC_MLDSA44_RSA2048_PSS_SHA256",
+                                            oid => \@comp44_rsa2048_pss,
+                                            same => 1                       },
+    { name => "CTC_MLDSA44_RSA2048_PKCS15_SHA256",
+                                            oid => \@comp44_rsa2048_pkcs15,
+                                            same => 1                       },
+    { name => "CTC_MLDSA44_ED25519_SHA512",
+                                            oid => \@comp44_ed25519,
+                                            same => 1                       },
+    { name => "CTC_MLDSA44_ECDSA_P256_SHA256",
+                                            oid => \@comp44_ecdsa_p256,
+                                            same => 1                       },
+    { name => "CTC_MLDSA65_RSA3072_PSS_SHA512",
+                                            oid => \@comp65_rsa3072_pss,
+                                            same => 1                       },
+    { name => "CTC_MLDSA65_RSA3072_PKCS15_SHA512",
+                                            oid => \@comp65_rsa3072_pkcs15,
+                                            same => 1                       },
+    { name => "CTC_MLDSA65_RSA4096_PSS_SHA512",
+                                            oid => \@comp65_rsa4096_pss,
+                                            same => 1                       },
+    { name => "CTC_MLDSA65_RSA4096_PKCS15_SHA512",
+                                            oid => \@comp65_rsa4096_pkcs15,
+                                            same => 1                       },
+    { name => "CTC_MLDSA65_ECDSA_P256_SHA512",
+                                            oid => \@comp65_ecdsa_p256,
+                                            same => 1                       },
+    { name => "CTC_MLDSA65_ECDSA_P384_SHA512",
+                                            oid => \@comp65_ecdsa_p384,
+                                            same => 1                       },
+    { name => "CTC_MLDSA65_ED25519_SHA512",
+                                            oid => \@comp65_ed25519,
+                                            same => 1                       },
+    { name => "CTC_MLDSA87_ECDSA_P384_SHA512",
+                                            oid => \@comp87_ecdsa_p384,
+                                            same => 1                       },
+    { name => "CTC_MLDSA87_ED448_SHAKE256",
+                                            oid => \@comp87_ed448,
+                                            same => 1                       },
+    { name => "CTC_MLDSA87_RSA3072_PSS_SHA512",
+                                            oid => \@comp87_rsa3072_pss,
+                                            same => 1                       },
+    { name => "CTC_MLDSA87_RSA4096_PSS_SHA512",
+                                            oid => \@comp87_rsa4096_pss,
+                                            same => 1                       },
+    { name => "CTC_MLDSA87_ECDSA_P521_SHA512",
+                                            oid => \@comp87_ecdsa_p521,
                                             same => 1                       },
     { name => "CTC_HSS_LMS",                oid => \@hss_lms,
                                             same => 1                       },

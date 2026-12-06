@@ -99,7 +99,7 @@ enum wc_CompositeAlgo {
 #endif
 
 /* Traditional components compiled in. */
-#ifndef NO_RSA
+#if !defined(NO_RSA) && defined(WOLFSSL_KEY_TO_DER) && !defined(NO_CERTS)
     #if RSA_MIN_SIZE <= 2048 && RSA_MAX_SIZE >= 2048
         #define WC_COMPOSITE_RSA2048
     #endif
@@ -370,6 +370,27 @@ WOLFSSL_API int  wc_CompositeKey_ExportPublic(wc_CompositeKey* key,
 WOLFSSL_API int  wc_CompositeKey_GetPubLen(wc_CompositeKey* key, word32* len);
 WOLFSSL_API int  wc_CompositeKey_GetSigLen(const wc_CompositeKey* key,
     word32* len);
+/* PUBLIC_KEY_E when pub is not the key's public key. */
+WOLFSSL_API int  wc_CompositeKey_CheckPubKey(wc_CompositeKey* key,
+    const byte* pub, word32 pubSz);
+/* Decoders type an untyped key from the OID and reject another type. They
+ * stop at the end of the structure, so trailing data is left for the caller.
+ * On failure the key is empty and typed as before. Malformed input gives
+ * ASN_PARSE_E, an invalid public key ASN_PARSE_E or PUBLIC_KEY_E, and a v2
+ * publicKey mismatch PUBLIC_KEY_E; runtime errors such as MEMORY_E pass
+ * through. */
+WOLFSSL_API int  wc_CompositeKey_PublicKeyDecode(wc_CompositeKey* key,
+    const byte* input, word32 inSz, word32* inOutIdx);
+WOLFSSL_API int  wc_CompositeKey_PublicKeyToDer(wc_CompositeKey* key,
+    byte* output, word32 inLen, int withAlg);
+#ifdef WC_COMPOSITE_SIGN
+WOLFSSL_API int  wc_CompositeKey_PrivateKeyDecode(wc_CompositeKey* key,
+    const byte* input, word32 inSz, word32* inOutIdx);
+#ifdef HAVE_PKCS8
+WOLFSSL_API int  wc_CompositeKey_PrivateKeyToDer(wc_CompositeKey* key,
+    byte* output, word32 inLen);
+#endif
+#endif
 
 WOLFSSL_API const char* wc_CompositeTypeToName(int type);
 WOLFSSL_API int  wc_CompositeTypeFromName(const char* name);
@@ -380,6 +401,12 @@ WOLFSSL_API int  wc_CompositeTypeGetInfo(int type, wc_CompositeInfo* info);
  * entry and the digest size on return, also with BUFFER_E. */
 WOLFSSL_API int  wc_CompositeTypePreHash(int type, const byte* msg,
     word32 msgSz, byte* ph, word32* phSz, void* heap, int devId);
+/* OID sums are the Key_Sum values, the same for key and signature; they
+ * change with WOLFSSL_OLD_OID_SUM. */
+WOLFSSL_API int  wc_CompositeTypeFromOid(word32 oidSum);
+WOLFSSL_API word32 wc_CompositeTypeToOid(int type);
+WOLFSSL_LOCAL const byte* wc_CompositeOidFromSum(word32 oidSum,
+    word32* oidSz);
 
 #ifdef __cplusplus
     } /* extern "C" */

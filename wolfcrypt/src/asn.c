@@ -6473,6 +6473,9 @@ const byte* OidFromId(word32 id, word32 type, word32* oidSz)
                     break;
             #endif /* WOLFSSL_HAVE_XMSS */
                 default:
+                #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+                    oid = wc_CompositeOidFromSum(id, oidSz);
+                #endif
                     break;
             }
             break;
@@ -9502,6 +9505,16 @@ enum {
 int ToTraditionalInline_ex2(const byte* input, word32* inOutIdx, word32 sz,
                             word32* algId, word32* eccOid)
 {
+    return ToTraditionalInline_ex3(input, inOutIdx, sz, algId, eccOid, NULL,
+        NULL);
+}
+
+/* As ToTraditionalInline_ex2(), also returning the [1] publicKey content,
+ * unused-bits byte first, or NULL when absent. */
+int ToTraditionalInline_ex3(const byte* input, word32* inOutIdx, word32 sz,
+                            word32* algId, word32* eccOid,
+                            const byte** pubKey, word32* pubKeySz)
+{
     DECL_ASNGETDATA(dataASN, pkcs8KeyASN_Length);
     int ret = 0;
     word32 oid = 9;
@@ -9730,7 +9743,26 @@ int ToTraditionalInline_ex2(const byte* input, word32* inOutIdx, word32 sz,
         #endif
             /* Other OIDs (DSAk), no parameter validation. */
             default:
+            #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+                if ((wc_CompositeTypeFromOid(oid) != WC_COMPOSITE_NONE) &&
+                    ((dataASN[PKCS8KEYASN_IDX_PKEY_ALGO_NULL].tag != 0) ||
+                     (dataASN[PKCS8KEYASN_IDX_PKEY_ALGO_OID_CURVE].tag != 0)
+                #ifdef WC_RSA_PSS
+                  || (dataASN[PKCS8KEYASN_IDX_PKEY_ALGO_PARAM_SEQ].tag != 0)
+                #endif
+                    )) {
+                    ret = ASN_PARSE_E;
+                }
+            #endif
                 break;
+        }
+    }
+    if ((ret == 0) && (pubKey != NULL) && (pubKeySz != NULL)) {
+        *pubKey = NULL;
+        *pubKeySz = 0;
+        if (dataASN[PKCS8KEYASN_IDX_PKEY_PUBKEY].tag != 0) {
+            *pubKey = dataASN[PKCS8KEYASN_IDX_PKEY_PUBKEY].data.ref.data;
+            *pubKeySz = dataASN[PKCS8KEYASN_IDX_PKEY_PUBKEY].data.ref.length;
         }
     }
     if (ret == 0) {
@@ -36686,6 +36718,7 @@ enum {
     || (defined(HAVE_CURVE448) && defined(HAVE_CURVE448_KEY_IMPORT)) \
     || defined(HAVE_FALCON) || defined(WOLFSSL_HAVE_MLDSA) \
     || defined(WOLFSSL_HAVE_SLHDSA) || defined(WOLFSSL_HAVE_FRODOKEM) \
+    || defined(WOLFSSL_HAVE_COMPOSITE_SIG) \
     || (defined(WOLFSSL_HAVE_MLKEM) && !defined(WOLFSSL_MLKEM_NO_ASN1)))
 
 
