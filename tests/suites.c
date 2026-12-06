@@ -1388,6 +1388,35 @@ int SuiteTest(int argc, char** argv)
         goto exit;
     }
 #endif
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+    defined(WC_COMPOSITE_VERIFY) && defined(WOLFSSL_TLS13) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA87_RSA4096_PSS_SHA512) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256)
+    XSTRLCPY(argv0[1], "tests/test-tls13-composite.conf", sizeof(argv0[1]));
+    printf("starting TLSv13 composite ML-DSA tests\n");
+    test_harness(&args);
+    if (args.return_code != 0) {
+        printf("error from script %d\n", args.return_code);
+        args.return_code = EXIT_FAILURE;
+        goto exit;
+    }
+
+    args.argc = 3;
+    XSTRLCPY(argv0[1], "tests/test-tls13-composite-fail.conf",
+             sizeof(argv0[1]));
+    XSTRLCPY(argv0[2], "expFail", sizeof(argv0[2]));
+    printf("starting TLSv13 composite ML-DSA tests that expect failure\n");
+    test_harness(&args);
+    if (args.return_code != 0) {
+        printf("error from script %d\n", args.return_code);
+        args.return_code = EXIT_FAILURE;
+        goto exit;
+    }
+    XSTRLCPY(argv0[2], "", sizeof(argv0[2]));
+    args.argc = 2;
+#endif
 #if defined(WOLFSSL_HAVE_SLHDSA) && \
     defined(WOLFSSL_HAVE_MLDSA) && \
     defined(WOLFSSL_SLHDSA_PARAM_128S) && \

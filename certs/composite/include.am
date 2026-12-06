@@ -2,8 +2,6 @@
 # All paths should be given relative to the root
 #
 
-# Only with composite enabled, like certs/frodokem, to keep DISTFILES short.
-if BUILD_COMPOSITE_SIG
 EXTRA_DIST += \
 		 certs/composite/README.txt \
 		 certs/composite/gen_composite.c \
@@ -52,4 +50,3 @@ EXTRA_DIST += \
 		 certs/composite/mldsa87-rsa4096-pss-root-cert.pem \
 		 certs/composite/mldsa87-rsa4096-pss-root-key.der \
 		 certs/composite/mldsa87-rsa4096-pss-root-key.pem
-endif

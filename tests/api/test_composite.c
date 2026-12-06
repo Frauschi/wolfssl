@@ -1083,13 +1083,6 @@ int test_wc_composite_cert_files(void)
 {
     EXPECT_DECLS;
 #ifdef TEST_COMP_CERT_FILES
-    XFILE f = XFOPEN("./certs/composite/README.txt", "rb");
-
-    /* A tarball made without composite enabled leaves out certs/composite. */
-    if (f == XBADFILE) {
-        return TEST_SKIPPED;
-    }
-    XFCLOSE(f);
 #ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512
     ExpectIntEQ(test_comp_file_chain(
         "./certs/composite/mldsa65-ecdsa-p256-root-cert.pem",
