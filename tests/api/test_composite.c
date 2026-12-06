@@ -73,6 +73,134 @@ static void test_comp_delete(wc_CompositeKey* key)
     XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
 }
 
+/* SW async pends in wolfCrypt; otherwise a crypto callback pends and is
+ * re-invoked, as builds without a polled async backend do. */
+#if defined(WOLFSSL_ASYNC_CRYPT) && defined(WC_COMPOSITE_SIGN) && \
+    defined(WC_COMPOSITE_VERIFY) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512) && \
+    !defined(HAVE_INTEL_QA) && !defined(HAVE_CAVIUM) && \
+    (defined(WOLFSSL_ASYNC_CRYPT_SW) || defined(WOLF_CRYPTO_CB))
+    #define TEST_COMP_ASYNC
+    #ifndef WOLFSSL_ASYNC_CRYPT_SW
+        #define TEST_COMP_ASYNC_CB
+        #define TEST_COMP_DEVID 0x434F4D50
+    #endif
+
+typedef struct test_comp_pend {
+    unsigned long job;  /* fingerprint of the pending request */
+    int busy;
+    int pended;         /* WC_PENDING_E results */
+    int changed;        /* re-invocations that did not repeat the request */
+    int keygen;         /* also pend EC keygen */
+} test_comp_pend;
+
+#ifdef TEST_COMP_ASYNC_CB
+/* Pend each ECDSA and RSA request once, and EC keygen when asked. */
+static int test_comp_pend_cb(int devId, wc_CryptoInfo* info, void* ctx)
+{
+    test_comp_pend* p = (test_comp_pend*)ctx;
+    const byte* b = (const byte*)info;
+    unsigned long h = 5381;
+    size_t i;
+
+    (void)devId;
+    if (info->algo_type != WC_ALGO_TYPE_PK) {
+        return WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+    }
+    if ((info->pk.type != WC_PK_TYPE_ECDSA_SIGN) &&
+            (info->pk.type != WC_PK_TYPE_ECDSA_VERIFY) &&
+            (info->pk.type != WC_PK_TYPE_RSA) &&
+            ((info->pk.type != WC_PK_TYPE_EC_KEYGEN) || !p->keygen)) {
+        return WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+    }
+    for (i = 0; i < sizeof(*info); i++) {
+        h = h * 33 + b[i];
+    }
+    if (!p->busy) {
+        p->busy = 1;
+        p->job = h;
+        p->pended++;
+        return WC_PENDING_E;
+    }
+    if (p->job != h) {
+        p->changed++;
+    }
+    p->busy = 0;
+    return WC_NO_ERR_TRACE(CRYPTOCB_UNAVAILABLE);
+}
+#endif
+
+static int test_comp_async_open(int* devId, int idx, test_comp_pend* pend)
+{
+    XMEMSET(pend, 0, sizeof(*pend));
+#ifdef TEST_COMP_ASYNC_CB
+    *devId = TEST_COMP_DEVID + idx;
+    return wc_CryptoCb_RegisterDevice(*devId, test_comp_pend_cb, pend);
+#else
+    (void)idx;
+    return (wolfAsync_DevOpen(devId) < 0) ? -1 : 0;
+#endif
+}
+
+static void test_comp_async_close(int* devId)
+{
+#ifdef TEST_COMP_ASYNC_CB
+    wc_CryptoCb_UnRegisterDevice(*devId);
+    *devId = INVALID_DEVID;
+#else
+    wolfAsync_DevClose(devId);
+#endif
+}
+
+/* Finish a pending component so the next call resumes it. */
+static int test_comp_async_wait(wc_CompositeKey* key, int ret)
+{
+#ifdef TEST_COMP_ASYNC_CB
+    (void)key;
+    if (ret == WC_NO_ERR_TRACE(WC_PENDING_E)) {
+        ret = 0;
+    }
+#else
+    ret = wc_AsyncWait(ret, wc_CompositeKey_GetAsyncDev(key),
+        WC_ASYNC_FLAG_CALL_AGAIN);
+#endif
+    return ret;
+}
+
+static int test_comp_async_sign(wc_CompositeKey* key, byte* sig,
+    word32* sigSz, const byte* msg, word32 msgSz, WC_RNG* rng)
+{
+    int ret;
+    int i = 0;
+
+    do {
+        ret = wc_CompositeKey_Sign(key, NULL, 0, sig, sigSz, msg, msgSz, rng);
+        if ((ret == WC_NO_ERR_TRACE(WC_PENDING_E)) &&
+                (test_comp_async_wait(key, ret) != 0)) {
+            break;
+        }
+    } while ((ret == WC_NO_ERR_TRACE(WC_PENDING_E)) && (++i < 10));
+    return ret;
+}
+
+static int test_comp_async_verify(wc_CompositeKey* key, const byte* sig,
+    word32 sigSz, const byte* msg, word32 msgSz, int* res)
+{
+    int ret;
+    int i = 0;
+
+    do {
+        ret = wc_CompositeKey_Verify(key, sig, sigSz, NULL, 0, msg, msgSz,
+            res);
+        if ((ret == WC_NO_ERR_TRACE(WC_PENDING_E)) &&
+                (test_comp_async_wait(key, ret) != 0)) {
+            break;
+        }
+    } while ((ret == WC_NO_ERR_TRACE(WC_PENDING_E)) && (++i < 10));
+    return ret;
+}
+#endif
+
 #if defined(WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512) || \
     defined(WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PSS_SHA512) || \
     defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512)
@@ -1713,6 +1841,142 @@ int test_wc_composite_ocsp(void)
     return EXPECT_RESULT();
 }
 
+/* A pending sign or verify resumes without signing ML-DSA again, and refuses
+ * a call that does not repeat it. */
+int test_wc_composite_async_resume(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_ASYNC
+    static const byte msg[] = "composite";
+    static const byte other[] = "another";
+    wc_CompositeKey* key = NULL;
+    test_comp_pend pend;
+    WC_RNG rng;
+    byte* sig = NULL;
+    byte* copy = NULL;
+#ifdef TEST_COMP_CERTGEN
+    byte* cert = NULL;
+    int certSz = 0;
+#endif
+    word32 sigSz = 0;
+    word32 sz = 0;
+    int devId = INVALID_DEVID;
+    int res = 0;
+    int ret = 0;
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(test_comp_async_open(&devId, 0, &pend), 0);
+    pend.keygen = 1;
+    ExpectNotNull(sig = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(copy = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+#ifdef TEST_COMP_CERTGEN
+    ExpectNotNull(cert = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+#endif
+    ExpectNotNull(key = (wc_CompositeKey*)XMALLOC(sizeof(*key), NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntEQ(wc_CompositeKey_Init(key, NULL, devId), 0);
+    ExpectIntEQ(wc_CompositeKey_SetType(key,
+        WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512), 0);
+    ExpectIntEQ(wc_CompositeKey_MakeKey(key, &rng), 0);
+#ifdef TEST_COMP_ASYNC_CB
+    ExpectIntEQ(pend.pended, 1);
+#endif
+    ExpectIntEQ(wc_CompositeKey_GetSigLen(key, &sigSz), 0);
+
+    /* ECDSA pends after ML-DSA signed: another message or a verify is busy,
+     * and a call failing its size check leaves the pending one alone. */
+    ExpectIntEQ(wc_CompositeKey_Sign(key, NULL, 0, sig, &sigSz, msg,
+        sizeof(msg), &rng), WC_NO_ERR_TRACE(WC_PENDING_E));
+    if (EXPECT_SUCCESS()) {
+        XMEMCPY(copy, sig, ML_DSA_LEVEL3_SIG_SIZE);
+    }
+    sz = sigSz;
+    ExpectIntEQ(wc_CompositeKey_Sign(key, NULL, 0, sig, &sz, other,
+        sizeof(other), &rng), WC_NO_ERR_TRACE(BUSY_E));
+    ExpectIntEQ(wc_CompositeKey_Verify(key, sig, sigSz, NULL, 0, msg,
+        sizeof(msg), &res), WC_NO_ERR_TRACE(BUSY_E));
+    sz = ML_DSA_LEVEL3_SIG_SIZE;
+    ExpectIntEQ(wc_CompositeKey_Sign(key, NULL, 0, sig, &sz, msg,
+        sizeof(msg), &rng), WC_NO_ERR_TRACE(BUFFER_E));
+    ExpectIntEQ(wc_CompositeKey_Verify(key, sig, ML_DSA_LEVEL3_SIG_SIZE, NULL,
+        0, msg, sizeof(msg), &res), WC_NO_ERR_TRACE(SIG_VERIFY_E));
+    ExpectIntEQ(test_comp_async_wait(key, WC_PENDING_E), 0);
+    ExpectIntEQ(wc_CompositeKey_Sign(key, NULL, 0, sig, &sigSz, msg,
+        sizeof(msg), &rng), 0);
+    ExpectBufEQ(sig, copy, ML_DSA_LEVEL3_SIG_SIZE);
+
+    /* A pending verify refuses another signature buffer or length. */
+    if (EXPECT_SUCCESS()) {
+        XMEMCPY(copy, sig, sigSz);
+    }
+    ExpectIntEQ(wc_CompositeKey_Verify(key, sig, sigSz, NULL, 0, msg,
+        sizeof(msg), &res), WC_NO_ERR_TRACE(WC_PENDING_E));
+    ExpectIntEQ(wc_CompositeKey_Verify(key, copy, sigSz, NULL, 0, msg,
+        sizeof(msg), &res), WC_NO_ERR_TRACE(BUSY_E));
+    ExpectIntEQ(wc_CompositeKey_Verify(key, sig, sigSz - 1, NULL, 0, msg,
+        sizeof(msg), &res), WC_NO_ERR_TRACE(BUSY_E));
+    ExpectIntEQ(res, 0);
+    ExpectIntEQ(test_comp_async_wait(key, WC_PENDING_E), 0);
+    ExpectIntEQ(wc_CompositeKey_Verify(key, sig, sigSz, NULL, 0, msg,
+        sizeof(msg), &res), 0);
+    ExpectIntEQ(res, 1);
+
+    /* A bad ECDSA half still fails after it pended. */
+    if (EXPECT_SUCCESS()) {
+        sig[sigSz - 1] ^= 0x80;
+    }
+    res = 1;
+    ret = test_comp_async_verify(key, sig, sigSz, msg, sizeof(msg), &res);
+    ExpectIntNE(ret, WC_NO_ERR_TRACE(WC_PENDING_E));
+    ExpectIntLE(ret, 0);
+    ExpectIntEQ(res, 0);
+#ifdef TEST_COMP_ASYNC_CB
+    ExpectIntEQ(pend.changed, 0);
+#endif
+
+    /* MakeKey abandons a pending sign; the new key signs and verifies. */
+    sz = TEST_COMP_BUF_SZ;
+    ExpectIntEQ(wc_CompositeKey_Sign(key, NULL, 0, sig, &sz, msg,
+        sizeof(msg), &rng), WC_NO_ERR_TRACE(WC_PENDING_E));
+#ifdef TEST_COMP_ASYNC_CB
+    pend.busy = 0;
+#endif
+    ExpectIntEQ(wc_CompositeKey_MakeKey(key, &rng), 0);
+    sigSz = TEST_COMP_BUF_SZ;
+    ExpectIntEQ(test_comp_async_sign(key, sig, &sigSz, msg, sizeof(msg),
+        &rng), 0);
+    res = 0;
+    ExpectIntEQ(test_comp_async_verify(key, sig, sigSz, msg, sizeof(msg),
+        &res), 0);
+    ExpectIntEQ(res, 1);
+#ifdef TEST_COMP_CERTGEN
+    /* Cert signing finishes a pending component itself; the cert verifies. */
+    ExpectIntGT(certSz = test_comp_issue(cert, "async", 1, COMPOSITE_TYPE, key,
+        NULL, 0, COMPOSITE_TYPE, key, (int)wc_CompositeTypeToOid(
+        WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512), &rng), 0);
+    ExpectIntEQ(test_comp_cm_verify(cert, (word32)certSz, cert,
+        (word32)certSz), WOLFSSL_SUCCESS);
+#endif
+#ifdef TEST_COMP_ASYNC_CB
+    ExpectIntEQ(pend.changed, 0);
+#endif
+
+    test_comp_delete(key);
+#ifdef TEST_COMP_CERTGEN
+    XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+#endif
+    XFREE(copy, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(sig, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    test_comp_async_close(&devId);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
 #if defined(TEST_COMP_CERTGEN) && defined(HAVE_PKCS8) && \
     defined(HAVE_MANUAL_MEMIO_TESTS_DEPENDENCIES) && defined(WOLFSSL_TLS13)
     #define TEST_COMP_TLS13
@@ -1745,6 +2009,8 @@ typedef struct test_comp_tls {
     byte clientPeerSigAlgo;
     byte serverPeerSigAlgo;
     int nidRet;
+    int setDevId;
+    int devId[2];       /* the client's and the server's */
 } test_comp_tls;
 
 /* A root and a leaf it issues, sharing one key, and that key as PKCS #8. */
@@ -1811,6 +2077,10 @@ static int test_comp_tls_handshake(test_comp_tls* t)
                 WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, NULL);
         }
     }
+    if (t->setDevId) {
+        ExpectIntEQ(wolfSSL_CTX_SetDevId(ctx_c, t->devId[0]), WOLFSSL_SUCCESS);
+        ExpectIntEQ(wolfSSL_CTX_SetDevId(ctx_s, t->devId[1]), WOLFSSL_SUCCESS);
+    }
     ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, &ssl_c, &ssl_s,
         t->clientMethod, serverMethod), 0);
 #ifdef OPENSSL_EXTRA
@@ -1829,7 +2099,8 @@ static int test_comp_tls_handshake(test_comp_tls* t)
     }
 #endif
     if (EXPECT_SUCCESS()) {
-        t->hsRet = test_memio_do_handshake(ssl_c, ssl_s, 10, NULL);
+        t->hsRet = test_memio_do_handshake(ssl_c, ssl_s,
+            t->setDevId ? 100 : 10, NULL);
         t->clientErr = wolfSSL_get_error(ssl_c, WOLFSSL_FATAL_ERROR);
         if ((t->hsRet != 0) && (t->clientErr == WOLFSSL_ERROR_WANT_READ)) {
             /* Let the client read what the server sent last. */
@@ -2156,6 +2427,72 @@ int test_wc_composite_tls13_sigalgs(void)
     XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+/* Mutual handshakes in which each side's traditional component pends. */
+int test_wc_composite_tls13_async(void)
+{
+    EXPECT_DECLS;
+#if defined(TEST_COMP_TLS13) && defined(TEST_COMP_ASYNC)
+    static const int types[] = {
+        WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512,
+    #ifdef WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PSS_SHA256
+        WC_COMPOSITE_MLDSA44_RSA2048_PSS_SHA256,
+    #endif
+    };
+    test_comp_tls t;
+    test_comp_pend pend[2];
+    int devId[2] = { INVALID_DEVID, INVALID_DEVID };
+    WC_RNG rng;
+    byte* ca = NULL;
+    byte* cert = NULL;
+    byte* key = NULL;
+    int caSz = 0;
+    int certSz = 0;
+    int keySz = 0;
+    size_t i;
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(test_comp_async_open(&devId[0], 0, &pend[0]), 0);
+    ExpectIntEQ(test_comp_async_open(&devId[1], 1, &pend[1]), 0);
+    for (i = 0; i < sizeof(types) / sizeof(types[0]); i++) {
+        ExpectIntEQ(test_comp_cred_alloc(types[i], &rng, &ca, &caSz, &cert,
+            &certSz, &key, &keySz), TEST_SUCCESS);
+        XMEMSET(&t, 0, sizeof(t));
+        t.cert = cert;
+        t.certSz = certSz;
+        t.key = key;
+        t.keySz = keySz;
+        t.ca = ca;
+        t.caSz = caSz;
+        t.clientMethod = wolfTLSv1_3_client_method;
+        t.mutual = 1;
+        t.setDevId = 1;
+        t.devId[0] = devId[0];
+        t.devId[1] = devId[1];
+        ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+        ExpectIntEQ(t.hsRet, 0);
+        ExpectIntEQ(t.clientPeerSigAlgo, COMPOSITE_SA_ALGO(types[i]));
+        ExpectIntEQ(t.serverPeerSigAlgo, COMPOSITE_SA_ALGO(types[i]));
+        XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+        XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+        XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+        key = NULL;
+        cert = NULL;
+        ca = NULL;
+    }
+#ifdef TEST_COMP_ASYNC_CB
+    ExpectIntGT(pend[0].pended, 0);
+    ExpectIntGT(pend[1].pended, 0);
+    ExpectIntEQ(pend[0].changed + pend[1].changed, 0);
+#endif
+
+    test_comp_async_close(&devId[1]);
+    test_comp_async_close(&devId[0]);
     wc_FreeRng(&rng);
 #endif
     return EXPECT_RESULT();
