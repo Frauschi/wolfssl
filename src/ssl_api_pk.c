@@ -2190,7 +2190,9 @@ static int SaToNid(byte sa, int* nid)
             break;
         case invalid_sa_algo:
         case any_sa_algo:
+        case composite_sa_algo_first:
         default:
+            /* Composite has no NID until one is assigned. */
             ret = WOLFSSL_FAILURE;
             break;
     }

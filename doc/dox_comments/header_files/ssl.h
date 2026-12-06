@@ -16804,6 +16804,9 @@ int  wolfSSL_request_certificate(WOLFSSL* ssl);
     |                   | (no digest suffix)                                 |
     | MLDSA87           | WOLFSSL_HAVE_MLDSA and !WOLFSSL_NO_ML_DSA_87       |
     |                   | (no digest suffix)                                 |
+    | MLDSA65-ECDSA-... | WOLFSSL_HAVE_COMPOSITE_SIG; an RFC 10073 composite |
+    |                   | name with no digest suffix, TLS 1.3 only, and not  |
+    |                   | the PKCS1 v1.5 (certificate-only) rows             |
 
     Digest tokens:
 

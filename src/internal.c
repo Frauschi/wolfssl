@@ -4036,6 +4036,18 @@ static WC_INLINE void AddSuiteHashSigAlgo(byte* hashSigAlgo, byte macAlgo,
         else
       #endif
     #endif /* HAVE_FALCON */
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        if (IS_COMPOSITE_SA_ALGO(sigAlgo)) {
+            word16 scheme;
+
+            if (wc_CompositeTypeGetTlsScheme(COMPOSITE_SA_TYPE(sigAlgo),
+                    &scheme, NULL) == 0) {
+                ADD_HASH_SIG_ALGO(hashSigAlgo, inOutIdx, (byte)(scheme >> 8),
+                    (byte)scheme);
+            }
+        }
+        else
+    #endif
     #ifdef WOLFSSL_HAVE_MLDSA
         if (sigAlgo == mldsa_44_sa_algo) {
             ADD_HASH_SIG_ALGO(hashSigAlgo, inOutIdx,
@@ -4178,6 +4190,39 @@ static WC_INLINE void AddSuiteHashSigAlgo(byte* hashSigAlgo, byte macAlgo,
     }
 }
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/* Add the compiled composite schemes allowed in signature_algorithms, in
+ * code point order. */
+static void AddCompositeHashSigAlgos(byte* hashSigAlgo, int keySz,
+    word16* inOutIdx)
+{
+    word16 scheme;
+    word32 last = 0;
+    word32 next;
+    int certOnly;
+    int type;
+    int pick;
+
+    do {
+        next = 0x10000;
+        pick = WC_COMPOSITE_NONE;
+        for (type = wc_CompositeTypeNext(WC_COMPOSITE_NONE);
+                type != WC_COMPOSITE_NONE; type = wc_CompositeTypeNext(type)) {
+            if ((wc_CompositeTypeGetTlsScheme(type, &scheme, &certOnly) == 0) &&
+                    !certOnly && (scheme > last) && (scheme < next)) {
+                next = scheme;
+                pick = type;
+            }
+        }
+        if (pick != WC_COMPOSITE_NONE) {
+            AddSuiteHashSigAlgo(hashSigAlgo, no_mac, COMPOSITE_SA_ALGO(pick),
+                keySz, inOutIdx);
+            last = next;
+        }
+    } while (pick != WC_COMPOSITE_NONE);
+}
+#endif
+
 void InitSuitesHashSigAlgo(byte* hashSigAlgo, int haveSig, int tls1_2,
     int tls1_3, int keySz, word16* len)
 {
@@ -4264,6 +4309,11 @@ void InitSuitesHashSigAlgo(byte* hashSigAlgo, int haveSig, int tls1_2,
     #endif
     }
 #endif /* HAVE_FALCON */
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if ((haveSig & SIG_COMPOSITE) && tls1_3) {
+        AddCompositeHashSigAlgos(hashSigAlgo, keySz, &idx);
+    }
+#endif
 #ifdef WOLFSSL_HAVE_MLDSA
     if ((haveSig & SIG_MLDSA) && tls1_3) {
     #ifndef WOLFSSL_NO_ML_DSA_44
@@ -5716,11 +5766,23 @@ byte SlhDsaParamToType(int param)
  */
 void DecodeSigAlg(const byte* input, byte* hashAlgo, byte* hsType)
 {
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    int compType = wc_CompositeTypeFromTlsScheme(
+        (word16)(((word16)input[0] << 8) | input[1]));
+#endif
 #ifdef WOLFSSL_HAVE_SLHDSA
     byte slhType;
 #endif
 
     *hsType = invalid_sa_algo;
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (compType != WC_COMPOSITE_NONE) {
+        *hsType = COMPOSITE_SA_ALGO(compType);
+        /* Hash performed as part of sign/verify operation. */
+        *hashAlgo = sha512_mac;
+    }
+    else
+#endif
     switch (input[0]) {
         case NEW_SA_MAJOR:
     #ifdef HAVE_ED25519
@@ -5829,6 +5891,12 @@ void DecodeSigAlg(const byte* input, byte* hashAlgo, byte* hsType)
         default:
             *hashAlgo = input[0];
             *hsType   = input[1];
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            /* Composite values come only from their own code points. */
+            if (IS_COMPOSITE_SA_ALGO(*hsType)) {
+                *hsType = invalid_sa_algo;
+            }
+        #endif
             break;
     }
 }
@@ -9999,6 +10067,11 @@ void FreeKey(WOLFSSL* ssl, int type, void** pKey)
                 wc_SlhDsaKey_Free((SlhDsaKey*)*pKey);
                 break;
         #endif /* WOLFSSL_HAVE_SLHDSA */
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            case DYNAMIC_TYPE_COMPOSITE:
+                wc_CompositeKey_Free((wc_CompositeKey*)*pKey);
+                break;
+        #endif
         #ifndef NO_DH
             case DYNAMIC_TYPE_DH:
             #if defined(WC_DH_NONBLOCK) && defined(WOLFSSL_ASYNC_CRYPT_SW) && \
@@ -10108,6 +10181,11 @@ int AllocKey(WOLFSSL* ssl, int type, void** pKey)
             sz = sizeof(wc_MlDsaKey);
             break;
     #endif /* WOLFSSL_HAVE_MLDSA */
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case DYNAMIC_TYPE_COMPOSITE:
+            sz = sizeof(wc_CompositeKey);
+            break;
+    #endif
     #if defined(WOLFSSL_HAVE_SLHDSA)
         case DYNAMIC_TYPE_SLHDSA:
             sz = sizeof(SlhDsaKey);
@@ -10247,6 +10325,14 @@ int AllocKey(WOLFSSL* ssl, int type, void** pKey)
                 key_inited = 1;
             break;
     #endif /* WOLFSSL_HAVE_MLDSA */
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case DYNAMIC_TYPE_COMPOSITE:
+            ret = wc_CompositeKey_Init((wc_CompositeKey*)*pKey, ssl->heap,
+                ssl->devId);
+            if (ret == 0)
+                key_inited = 1;
+            break;
+    #endif
     #if defined(WOLFSSL_HAVE_SLHDSA)
         case DYNAMIC_TYPE_SLHDSA:
             /* SLH-DSA requires the parameter set at init; use an always-present
@@ -10441,6 +10527,13 @@ static int ReuseKey(WOLFSSL* ssl, int type, void* pKey)
             ret = wc_MlDsaKey_Init((wc_MlDsaKey*)pKey, NULL, INVALID_DEVID);
             break;
     #endif /* WOLFSSL_HAVE_MLDSA */
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case DYNAMIC_TYPE_COMPOSITE:
+            wc_CompositeKey_Free((wc_CompositeKey*)pKey);
+            ret = wc_CompositeKey_Init((wc_CompositeKey*)pKey, ssl->heap,
+                ssl->devId);
+            break;
+    #endif
     #if defined(WOLFSSL_HAVE_SLHDSA)
         case DYNAMIC_TYPE_SLHDSA:
             wc_SlhDsaKey_Free((SlhDsaKey*)pKey);
@@ -10604,6 +10697,10 @@ void FreePeerCertKeys(WOLFSSL* ssl)
     ssl->peerSlhDsaKeyPresent = 0;
     FreeKey(ssl, DYNAMIC_TYPE_SLHDSA, (void**)&ssl->peerSlhDsaKey);
 #endif /* WOLFSSL_HAVE_SLHDSA */
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    ssl->peerCompositeKeyPresent = 0;
+    FreeKey(ssl, DYNAMIC_TYPE_COMPOSITE, (void**)&ssl->peerCompositeKey);
+#endif
 }
 
 /* Free up all memory used by Suites structure from WOLFSSL */
@@ -11035,6 +11132,10 @@ void wolfSSL_ResourceFree(WOLFSSL* ssl)
 #if defined(WOLFSSL_HAVE_SLHDSA)
     FreeKey(ssl, DYNAMIC_TYPE_SLHDSA, (void**)&ssl->peerSlhDsaKey);
     ssl->peerSlhDsaKeyPresent = 0;
+#endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    FreeKey(ssl, DYNAMIC_TYPE_COMPOSITE, (void**)&ssl->peerCompositeKey);
+    ssl->peerCompositeKeyPresent = 0;
 #endif
 #if defined(HAVE_FALCON)
     FreeKey(ssl, DYNAMIC_TYPE_FALCON, (void**)&ssl->peerFalconKey);
@@ -15968,6 +16069,24 @@ int CheckCompositeKeySize(word32 keyOID, short minRsaKeySz, short minEccKeySz,
     }
     return ret;
 }
+
+#ifdef WC_COMPOSITE_SIGN
+/* Decode a composite private key; type NONE takes the type from the OID. */
+int DecodeCompositePrivateKey(wc_CompositeKey* key, int type,
+    const byte* der, word32 derSz)
+{
+    word32 idx = 0;
+    int ret;
+
+    ret = (type != WC_COMPOSITE_NONE) ? wc_CompositeKey_SetType(key, type) : 0;
+    PRIVATE_KEY_UNLOCK();
+    if (ret == 0) {
+        ret = wc_CompositeKey_PrivateKeyDecode(key, der, derSz, &idx);
+    }
+    PRIVATE_KEY_LOCK();
+    return ret;
+}
+#endif
 #endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
 
 /* Check that alternative names, if they exists, match the domain.
@@ -20089,6 +20208,35 @@ static int ProcessPeerCertDecodeKey(WOLFSSL* ssl, ProcPeerCertArgs* args,
         }
     #endif /* WOLFSSL_HAVE_SLHDSA */
         default:
+        #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_VERIFY)
+            if (wc_CompositeTypeFromOid(args->dCert->keyOID) !=
+                    WC_COMPOSITE_NONE) {
+                int keyRet = 0;
+
+                if (ssl->peerCompositeKey == NULL) {
+                    keyRet = AllocKey(ssl, DYNAMIC_TYPE_COMPOSITE,
+                        (void**)&ssl->peerCompositeKey);
+                }
+                else if (ssl->peerCompositeKeyPresent) {
+                    keyRet = ReuseKey(ssl, DYNAMIC_TYPE_COMPOSITE,
+                        ssl->peerCompositeKey);
+                    ssl->peerCompositeKeyPresent = 0;
+                }
+                if (keyRet == 0) {
+                    keyRet = wc_CompositeKey_SetType(ssl->peerCompositeKey,
+                        wc_CompositeTypeFromOid(args->dCert->keyOID));
+                }
+                if ((keyRet != 0) ||
+                        (wc_CompositeKey_ImportPublic(ssl->peerCompositeKey,
+                            args->dCert->publicKey,
+                            args->dCert->pubKeySize) != 0)) {
+                    ret = PEER_KEY_ERROR;
+                }
+                else {
+                    ssl->peerCompositeKeyPresent = 1;
+                }
+            }
+        #endif
             break;
     }
 
@@ -35462,6 +35610,9 @@ static int ParseCipherList(Suites* suites,
                 #ifdef WOLFSSL_HAVE_SLHDSA
                     haveSig |= SIG_SLHDSA;
                 #endif /* WOLFSSL_HAVE_SLHDSA */
+                #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+                    haveSig |= SIG_COMPOSITE;
+                #endif
                 }
                 else
             #ifdef BUILD_TLS_SM4_GCM_SM3
@@ -35662,6 +35813,7 @@ int SetCipherListFromBytes(WOLFSSL_CTX* ctx, Suites* suites, const byte* list,
     int haveFalconSig    = 0;
     int haveMlDsaSig     = 0;
     int haveSlhDsaSig    = 0;
+    int haveCompositeSig = 0;
     int haveAnon         = 0;
     int tls1_3           = 0;
 
@@ -35739,6 +35891,9 @@ int SetCipherListFromBytes(WOLFSSL_CTX* ctx, Suites* suites, const byte* list,
         #ifdef WOLFSSL_HAVE_SLHDSA
             haveSlhDsaSig = 1;
         #endif /* WOLFSSL_HAVE_SLHDSA */
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            haveCompositeSig = 1;
+        #endif
         }
         else
     #endif /* WOLFSSL_TLS13 */
@@ -35778,6 +35933,7 @@ int SetCipherListFromBytes(WOLFSSL_CTX* ctx, Suites* suites, const byte* list,
         haveSig |= haveFalconSig ? SIG_FALCON : 0;
         haveSig |= haveMlDsaSig ? SIG_MLDSA : 0;
         haveSig |= haveSlhDsaSig ? SIG_SLHDSA : 0;
+        haveSig |= haveCompositeSig ? SIG_COMPOSITE : 0;
         haveSig |= haveAnon ? SIG_ANON : 0;
         InitSuitesHashSigAlgo(suites->hashSigAlgo, haveSig, 1, tls1_3,
             keySz, &suites->hashSigAlgoSz);
@@ -35911,6 +36067,11 @@ static byte GetSigAlgFromName(const char* name, int len)
 {
     byte alg = anonymous_sa_algo;
     int i;
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    const char* compName;
+    int certOnly;
+    int type;
+#endif
 
     for (i = 0; i < SIG_NAMES_SZ; i++) {
         if (((int)XSTRLEN(sig_names[i].name) == len) &&
@@ -35919,6 +36080,21 @@ static byte GetSigAlgFromName(const char* name, int len)
             break;
         }
     }
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    /* RFC 10073 names, e.g. "MLDSA65-ECDSA-P256-SHA512"; the cert-only
+     * PKCS #1 v1.5 rows are not allowed in signature_algorithms. */
+    for (type = wc_CompositeTypeNext(WC_COMPOSITE_NONE);
+            (alg == anonymous_sa_algo) && (type != WC_COMPOSITE_NONE);
+            type = wc_CompositeTypeNext(type)) {
+        compName = wc_CompositeTypeToName(type);
+        if ((compName != NULL) && ((int)XSTRLEN(compName) == len) &&
+                (XMEMCMP(compName, name, (size_t)len) == 0) &&
+                (wc_CompositeTypeGetTlsScheme(type, NULL, &certOnly) == 0) &&
+                !certOnly) {
+            alg = COMPOSITE_SA_ALGO(type);
+        }
+    }
+#endif
 
     return alg;
 }
@@ -35927,6 +36103,10 @@ static byte GetSigAlgFromName(const char* name, int len)
  * list without a "+<digest>" suffix. */
 static int SigAlgHasImpliedHash(byte sigAlg)
 {
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (IS_COMPOSITE_SA_ALGO(sigAlg))
+        return 1;
+#endif
 #ifdef HAVE_ED25519
     if (sigAlg == ed25519_sa_algo)
         return 1;
@@ -35987,6 +36167,12 @@ int SetHashSigAlgoList(byte* hashSigAlgo, word16 maxSz, word16* hashSigAlgoSz,
             /* ML-DSA has no digest: reject e.g. "MLDSA44+SHA256". */
             if (sig_alg == mldsa_44_sa_algo || sig_alg == mldsa_65_sa_algo ||
                     sig_alg == mldsa_87_sa_algo) {
+                ret = 0;
+                break;
+            }
+        #endif
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (IS_COMPOSITE_SA_ALGO(sig_alg)) {
                 ret = 0;
                 break;
             }
@@ -36115,6 +36301,18 @@ static int MatchSigAlgo(WOLFSSL* ssl, int hashAlgo, int sigAlgo)
 
     (void)hashAlgo;
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (IS_COMPOSITE_SA_ALGO(ssl->options.sigAlgo) ||
+            IS_COMPOSITE_SA_ALGO(sigAlgo)) {
+        int certOnly = 1;
+
+        /* Only the key's own row, TLS 1.3 only, never a cert-only scheme. */
+        return IsAtLeastTLSv1_3(ssl->version) &&
+               (sigAlgo == ssl->options.sigAlgo) &&
+               (wc_CompositeTypeGetTlsScheme(COMPOSITE_SA_TYPE(sigAlgo), NULL,
+                   &certOnly) == 0) && !certOnly;
+    }
+#endif
 #ifdef WOLFSSL_HAVE_SLHDSA
     slhParam = wc_SlhDsaOidToParam((int)ssl->pkCurveOID);
     if (slhParam >= 0) {
@@ -36445,6 +36643,14 @@ int PickHashSigAlgo(WOLFSSL* ssl, const byte* hashSigAlgo, word32 hashSigAlgoSz,
             break;
         }
     #endif /* WOLFSSL_HAVE_MLDSA */
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        if (IS_COMPOSITE_SA_ALGO(sigAlgo)) {
+            ssl->options.sigAlgo = sigAlgo;
+            ssl->options.hashAlgo = hashAlgo;
+            ret = 0;
+            break;
+        }
+    #endif
     #if defined(WOLFSSL_HAVE_SLHDSA)
         if (wc_SlhDsaOidToParam((int)ssl->pkCurveOID) >= 0) {
             /* Matched SLH-DSA - set chosen and finished. */
@@ -37607,6 +37813,32 @@ static int DecodePrivateKey_ex(WOLFSSL *ssl, byte keyType, const DerBuffer* key,
         }
     }
 #endif /* WOLFSSL_HAVE_SLHDSA */
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+    if (IS_COMPOSITE_SA_ALGO(keyType)) {
+        int compType = COMPOSITE_SA_TYPE(keyType);
+
+    #if !defined(NO_RSA) || defined(HAVE_ECC)
+        FreeKey(ssl, (int)*hsType, hsKey);
+    #endif
+        *hsType = DYNAMIC_TYPE_COMPOSITE;
+        ret = AllocKey(ssl, (int)*hsType, hsKey);
+        if (ret == 0) {
+            ret = DecodeCompositePrivateKey((wc_CompositeKey*)*hsKey, compType,
+                key->buffer, key->length);
+        }
+        if (ret == 0) {
+            ret = CheckCompositeKeySize(wc_CompositeTypeToOid(compType),
+                COMPOSITE_MIN_RSA_SZ(&ssl->options),
+                COMPOSITE_MIN_ECC_SZ(&ssl->options),
+                ssl->options.minMlDsaKeySz);
+        }
+        if (ret == 0) {
+            WOLFSSL_MSG("Using composite private key");
+            ret = wc_CompositeKey_GetSigLen((wc_CompositeKey*)*hsKey, sigLen);
+        }
+        goto exit_dpk;
+    }
+#endif
 
     (void)idx;
     (void)keySzDecoded;
@@ -41723,7 +41955,8 @@ int SendCertificateVerify(WOLFSSL* ssl)
              * buffer's uninitialized tail. */
             if (ssl->hsType == DYNAMIC_TYPE_FALCON ||
                     ssl->hsType == DYNAMIC_TYPE_MLDSA ||
-                    ssl->hsType == DYNAMIC_TYPE_SLHDSA) {
+                    ssl->hsType == DYNAMIC_TYPE_SLHDSA ||
+                    ssl->hsType == DYNAMIC_TYPE_COMPOSITE) {
                 WOLFSSL_MSG("PQC private key requires TLS 1.3");
                 ERROR_OUT(SIG_TYPE_E, exit_scv);
             }

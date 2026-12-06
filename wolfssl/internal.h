@@ -135,6 +135,9 @@
 #ifdef WOLFSSL_HAVE_SLHDSA
     #include <wolfssl/wolfcrypt/wc_slhdsa.h>
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    #include <wolfssl/wolfcrypt/wc_composite.h>
+#endif
 #ifdef HAVE_HKDF
     #include <wolfssl/wolfcrypt/kdf.h>
 #endif
@@ -2521,6 +2524,10 @@ WOLFSSL_LOCAL void CopyDecodedName(WOLFSSL_X509_NAME* name, DecodedCert* dCert, 
 WOLFSSL_LOCAL int  CheckCompositeKeySize(word32 keyOID, short minRsaKeySz,
                                          short minEccKeySz,
                                          short minMlDsaKeySz);
+#ifdef WC_COMPOSITE_SIGN
+WOLFSSL_LOCAL int  DecodeCompositePrivateKey(wc_CompositeKey* key, int type,
+                                             const byte* der, word32 derSz);
+#endif
 #ifndef NO_RSA
     #define COMPOSITE_MIN_RSA_SZ(o) ((o)->minRsaKeySz)
 #else
@@ -5189,9 +5196,10 @@ enum KeyExchangeAlgorithm {
 #define SIG_MLDSA       0x10
 #define SIG_ANON        0x20
 #define SIG_SLHDSA      0x40
+#define SIG_COMPOSITE   0x80
 /* SIG_ANON is omitted by default */
 #define SIG_ALL         (SIG_ECDSA | SIG_RSA | SIG_SM2 | SIG_FALCON | \
-                         SIG_MLDSA | SIG_SLHDSA)
+                         SIG_MLDSA | SIG_SLHDSA | SIG_COMPOSITE)
 
 /* Supported Authentication Schemes */
 enum SignatureAlgorithm {
@@ -5223,8 +5231,19 @@ enum SignatureAlgorithm {
     slhdsa_shake_192f_sa_algo    = 29,
     slhdsa_shake_256s_sa_algo    = 30,
     slhdsa_shake_256f_sa_algo    = 31,
+    /* Plus enum wc_CompositeType; kept clear of the values listed above. */
+    composite_sa_algo_first      = 200,
     invalid_sa_algo              = 255
 };
+
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+#define COMPOSITE_SA_ALGO(type)  ((byte)(composite_sa_algo_first + (type)))
+#define COMPOSITE_SA_TYPE(sa)    ((int)(sa) - (int)composite_sa_algo_first)
+#define IS_COMPOSITE_SA_ALGO(sa) (((int)(sa) > (int)composite_sa_algo_first) \
+    && ((int)(sa) <= (int)composite_sa_algo_first + WC_COMPOSITE_TYPE_MAX))
+wc_static_assert((int)composite_sa_algo_first + WC_COMPOSITE_TYPE_MAX <
+                 (int)invalid_sa_algo);
+#endif
 
 #define PSS_RSAE_TO_PSS_PSS(macAlgo) \
     ((macAlgo) + (pss_sha256 - sha256_mac))
@@ -7352,6 +7371,10 @@ struct WOLFSSL {
 #ifdef WOLFSSL_HAVE_SLHDSA
     SlhDsaKey*      peerSlhDsaKey;
     byte            peerSlhDsaKeyPresent;
+#endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    wc_CompositeKey* peerCompositeKey;
+    byte            peerCompositeKeyPresent;
 #endif
 #ifdef HAVE_LIBZ
     z_stream        c_stream;           /* compression   stream */

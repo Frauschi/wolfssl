@@ -4814,7 +4814,16 @@ int wolfSSL_set_compression(WOLFSSL* ssl)
             break;
         case invalid_sa_algo:
         case any_sa_algo:
+        case composite_sa_algo_first:
         default:
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (IS_COMPOSITE_SA_ALGO(sigType) &&
+                    (wc_CompositeTypeToOid(COMPOSITE_SA_TYPE(sigType)) != 0)) {
+                *sigAlgo = (int)wc_CompositeTypeToOid(
+                    COMPOSITE_SA_TYPE(sigType));
+                break;
+            }
+        #endif
             *hashAlgo = WC_HASH_TYPE_NONE;
             *sigAlgo = 0;
             return BAD_FUNC_ARG;

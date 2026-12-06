@@ -96,6 +96,8 @@ struct wc_CompositeParams {
     byte           phType;
     word32         oidSum;
     byte           oid[COMP_OID_SZ];
+    word16         tlsScheme;
+    byte           tlsCertOnly;
 };
 
 #ifdef WC_COMPOSITE_SIGN
@@ -960,103 +962,122 @@ static const char compPrefix2025[] = "CompositeAlgorithmSignatures2025";
 #define COMP_OID(arc, sum) \
     sum, { 0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x06, arc }
 
+#define COMP_TLS(name)          WOLFSSL_COMPOSITE_SCHEME_##name, 0
+#define COMP_TLS_CERT(name)     WOLFSSL_COMPOSITE_SCHEME_##name, 1
+
 /* The ECDSA maximum is wc_ecc_sig_size_calc() of the curve size. */
 static const wc_CompositeParams compParams[] = {
 #ifdef WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PSS_SHA256
     { COMP_LABEL("COMPSIG-MLDSA44-RSA2048-PSS-SHA256"), COMP_MLDSA44,
       COMP_RSA_PSS(2048, WC_HASH_TYPE_SHA256, WC_MGF1SHA256),
       WC_COMPOSITE_MLDSA44_RSA2048_PSS_SHA256, WC_HASH_TYPE_SHA256,
-      COMP_OID(37, MLDSA44_RSA2048_PSS_SHA256k) },
+      COMP_OID(37, MLDSA44_RSA2048_PSS_SHA256k),
+      COMP_TLS(MLDSA44_RSA2048_PSS_SHA256) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256
     { COMP_LABEL("COMPSIG-MLDSA44-RSA2048-PKCS15-SHA256"), COMP_MLDSA44,
       COMP_RSA_PKCS15(2048, WC_HASH_TYPE_SHA256),
       WC_COMPOSITE_MLDSA44_RSA2048_PKCS15_SHA256, WC_HASH_TYPE_SHA256,
-      COMP_OID(38, MLDSA44_RSA2048_PKCS15_SHA256k) },
+      COMP_OID(38, MLDSA44_RSA2048_PKCS15_SHA256k),
+      COMP_TLS_CERT(MLDSA44_RSA2048_PKCS15_SHA256) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512
     { COMP_LABEL("COMPSIG-MLDSA44-Ed25519-SHA512"), COMP_MLDSA44, COMP_ED25519,
       WC_COMPOSITE_MLDSA44_ED25519_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(39, MLDSA44_ED25519_SHA512k) },
+      COMP_OID(39, MLDSA44_ED25519_SHA512k),
+      COMP_TLS(MLDSA44_ED25519_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA44_ECDSA_P256_SHA256
     { COMP_LABEL("COMPSIG-MLDSA44-ECDSA-P256-SHA256"), COMP_MLDSA44,
       COMP_ECDSA(ECC_SECP256R1, 65, 72, WC_HASH_TYPE_SHA256),
       WC_COMPOSITE_MLDSA44_ECDSA_P256_SHA256, WC_HASH_TYPE_SHA256,
-      COMP_OID(40, MLDSA44_ECDSA_P256_SHA256k) },
+      COMP_OID(40, MLDSA44_ECDSA_P256_SHA256k),
+      COMP_TLS(MLDSA44_ECDSA_P256_SHA256) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PSS_SHA512
     { COMP_LABEL("COMPSIG-MLDSA65-RSA3072-PSS-SHA512"), COMP_MLDSA65,
       COMP_RSA_PSS(3072, WC_HASH_TYPE_SHA256, WC_MGF1SHA256),
       WC_COMPOSITE_MLDSA65_RSA3072_PSS_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(41, MLDSA65_RSA3072_PSS_SHA512k) },
+      COMP_OID(41, MLDSA65_RSA3072_PSS_SHA512k),
+      COMP_TLS(MLDSA65_RSA3072_PSS_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PKCS15_SHA512
     { COMP_LABEL("COMPSIG-MLDSA65-RSA3072-PKCS15-SHA512"), COMP_MLDSA65,
       COMP_RSA_PKCS15(3072, WC_HASH_TYPE_SHA256),
       WC_COMPOSITE_MLDSA65_RSA3072_PKCS15_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(42, MLDSA65_RSA3072_PKCS15_SHA512k) },
+      COMP_OID(42, MLDSA65_RSA3072_PKCS15_SHA512k),
+      COMP_TLS_CERT(MLDSA65_RSA3072_PKCS15_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA4096_PSS_SHA512
     { COMP_LABEL("COMPSIG-MLDSA65-RSA4096-PSS-SHA512"), COMP_MLDSA65,
       COMP_RSA_PSS(4096, WC_HASH_TYPE_SHA384, WC_MGF1SHA384),
       WC_COMPOSITE_MLDSA65_RSA4096_PSS_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(43, MLDSA65_RSA4096_PSS_SHA512k) },
+      COMP_OID(43, MLDSA65_RSA4096_PSS_SHA512k),
+      COMP_TLS(MLDSA65_RSA4096_PSS_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA4096_PKCS15_SHA512
     { COMP_LABEL("COMPSIG-MLDSA65-RSA4096-PKCS15-SHA512"), COMP_MLDSA65,
       COMP_RSA_PKCS15(4096, WC_HASH_TYPE_SHA384),
       WC_COMPOSITE_MLDSA65_RSA4096_PKCS15_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(44, MLDSA65_RSA4096_PKCS15_SHA512k) },
+      COMP_OID(44, MLDSA65_RSA4096_PKCS15_SHA512k),
+      COMP_TLS_CERT(MLDSA65_RSA4096_PKCS15_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512
     { COMP_LABEL("COMPSIG-MLDSA65-ECDSA-P256-SHA512"), COMP_MLDSA65,
       COMP_ECDSA(ECC_SECP256R1, 65, 72, WC_HASH_TYPE_SHA256),
       WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(45, MLDSA65_ECDSA_P256_SHA512k) },
+      COMP_OID(45, MLDSA65_ECDSA_P256_SHA512k),
+      COMP_TLS(MLDSA65_ECDSA_P256_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P384_SHA512
     { COMP_LABEL("COMPSIG-MLDSA65-ECDSA-P384-SHA512"), COMP_MLDSA65,
       COMP_ECDSA(ECC_SECP384R1, 97, 104, WC_HASH_TYPE_SHA384),
       WC_COMPOSITE_MLDSA65_ECDSA_P384_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(46, MLDSA65_ECDSA_P384_SHA512k) },
+      COMP_OID(46, MLDSA65_ECDSA_P384_SHA512k),
+      COMP_TLS(MLDSA65_ECDSA_P384_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA65_ED25519_SHA512
     { COMP_LABEL("COMPSIG-MLDSA65-Ed25519-SHA512"), COMP_MLDSA65, COMP_ED25519,
       WC_COMPOSITE_MLDSA65_ED25519_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(48, MLDSA65_ED25519_SHA512k) },
+      COMP_OID(48, MLDSA65_ED25519_SHA512k),
+      COMP_TLS(MLDSA65_ED25519_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA87_ECDSA_P384_SHA512
     { COMP_LABEL("COMPSIG-MLDSA87-ECDSA-P384-SHA512"), COMP_MLDSA87,
       COMP_ECDSA(ECC_SECP384R1, 97, 104, WC_HASH_TYPE_SHA384),
       WC_COMPOSITE_MLDSA87_ECDSA_P384_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(49, MLDSA87_ECDSA_P384_SHA512k) },
+      COMP_OID(49, MLDSA87_ECDSA_P384_SHA512k),
+      COMP_TLS(MLDSA87_ECDSA_P384_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA87_ED448_SHAKE256
     { COMP_LABEL("COMPSIG-MLDSA87-Ed448-SHAKE256"), COMP_MLDSA87, COMP_ED448,
       WC_COMPOSITE_MLDSA87_ED448_SHAKE256, WC_HASH_TYPE_SHAKE256,
-      COMP_OID(51, MLDSA87_ED448_SHAKE256k) },
+      COMP_OID(51, MLDSA87_ED448_SHAKE256k),
+      COMP_TLS(MLDSA87_ED448_SHAKE256) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA87_RSA3072_PSS_SHA512
     { COMP_LABEL("COMPSIG-MLDSA87-RSA3072-PSS-SHA512"), COMP_MLDSA87,
       COMP_RSA_PSS(3072, WC_HASH_TYPE_SHA256, WC_MGF1SHA256),
       WC_COMPOSITE_MLDSA87_RSA3072_PSS_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(52, MLDSA87_RSA3072_PSS_SHA512k) },
+      COMP_OID(52, MLDSA87_RSA3072_PSS_SHA512k),
+      COMP_TLS(MLDSA87_RSA3072_PSS_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA87_RSA4096_PSS_SHA512
     { COMP_LABEL("COMPSIG-MLDSA87-RSA4096-PSS-SHA512"), COMP_MLDSA87,
       COMP_RSA_PSS(4096, WC_HASH_TYPE_SHA384, WC_MGF1SHA384),
       WC_COMPOSITE_MLDSA87_RSA4096_PSS_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(53, MLDSA87_RSA4096_PSS_SHA512k) },
+      COMP_OID(53, MLDSA87_RSA4096_PSS_SHA512k),
+      COMP_TLS(MLDSA87_RSA4096_PSS_SHA512) },
 #endif
 #ifdef WC_COMPOSITE_HAVE_MLDSA87_ECDSA_P521_SHA512
     { COMP_LABEL("COMPSIG-MLDSA87-ECDSA-P521-SHA512"), COMP_MLDSA87,
       COMP_ECDSA(ECC_SECP521R1, 133, 141, WC_HASH_TYPE_SHA512),
       WC_COMPOSITE_MLDSA87_ECDSA_P521_SHA512, WC_HASH_TYPE_SHA512,
-      COMP_OID(54, MLDSA87_ECDSA_P521_SHA512k) },
+      COMP_OID(54, MLDSA87_ECDSA_P521_SHA512k),
+      COMP_TLS(MLDSA87_ECDSA_P521_SHA512) },
 #endif
     { NULL, NULL, 0, { NULL, 0, 0, 0, 0, 0, 0, 0, 0 },
-      { NULL, 0, 0, 0, 0, 0, 0, 0, 0 }, WC_COMPOSITE_NONE, 0, 0, { 0 } }
+      { NULL, 0, 0, 0, 0, 0, 0, 0, 0 }, WC_COMPOSITE_NONE, 0, 0, { 0 }, 0, 0 }
 };
 
 static const wc_CompositeParams* compParamsGet(int type)
@@ -1824,6 +1845,7 @@ int wc_CompositeKey_PrivateKeyDecode(wc_CompositeKey* key, const byte* input,
     word32 oid = 0;
     int len = 0;
     int typed = 0;
+    int pkcs8 = 0;
     int ret = 0;
 
     if ((key == NULL) || (input == NULL) || (inOutIdx == NULL) ||
@@ -1841,6 +1863,7 @@ int wc_CompositeKey_PrivateKeyDecode(wc_CompositeKey* key, const byte* input,
     if (ret >= 0) {
         word32 privSz = (word32)ret;
 
+        pkcs8 = 1;
         ret = compTypeFromOid(key, oid, &typed);
         if (ret == 0) {
             ret = wc_CompositeKey_ImportPrivate(key, input + idx, privSz);
@@ -1854,6 +1877,12 @@ int wc_CompositeKey_PrivateKeyDecode(wc_CompositeKey* key, const byte* input,
         else {
             ret = wc_CompositeKey_CheckPubKey(key, pub + 1, pubSz - 1);
         }
+    }
+    if ((ret != 0) && (!pkcs8) && (key->params != NULL) &&
+            (wc_CompositeKey_ImportPrivate(key, input + *inOutIdx,
+                inSz - *inOutIdx) == 0)) {
+        ret = 0;
+        end = inSz;
     }
     if (ret == 0) {
         *inOutIdx = end;
@@ -1961,6 +1990,17 @@ word32 wc_CompositeTypeToOid(int type)
     return (p != NULL) ? p->oidSum : 0;
 }
 
+int wc_CompositeTypeFromTlsScheme(word16 scheme)
+{
+    const wc_CompositeParams* p = compParams;
+
+    /* Scheme 0 marks a row without a TLS scheme. */
+    while ((p->label != NULL) && ((scheme == 0) || (p->tlsScheme != scheme))) {
+        p++;
+    }
+    return p->type;
+}
+
 const byte* wc_CompositeOidFromSum(word32 oidSum, word32* oidSz)
 {
     const wc_CompositeParams* p = compParamsFromOid(oidSum);
@@ -1987,6 +2027,22 @@ int wc_CompositeTypeGetInfo(int type, wc_CompositeInfo* info)
     info->maxSigSz = (word32)p->first.sigSz + p->second.sigSz;
     info->firstKeySz = p->first.keySz;
     info->secondKeySz = p->second.keySz;
+    return 0;
+}
+
+int wc_CompositeTypeGetTlsScheme(int type, word16* scheme, int* certOnly)
+{
+    const wc_CompositeParams* p = compParamsGet(type);
+
+    if (p == NULL) {
+        return BAD_FUNC_ARG;
+    }
+    if (scheme != NULL) {
+        *scheme = p->tlsScheme;
+    }
+    if (certOnly != NULL) {
+        *certOnly = p->tlsCertOnly;
+    }
     return 0;
 }
 

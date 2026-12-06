@@ -1067,6 +1067,73 @@ static int ProcessBufferTryDecodeMlDsa(WOLFSSL_CTX* ctx, WOLFSSL* ssl,
 }
 #endif /* WOLFSSL_HAVE_MLDSA */
 
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+/* Try to decode the DER encoding as a composite ML-DSA private key.
+ *
+ * @param [in]      ctx        SSL context object.
+ * @param [in]      ssl        SSL object.
+ * @param [in]      der        DER encoding.
+ * @param [in, out] keyFormat  On in, expected format. 0 means unknown.
+ * @param [in]      heap       Dynamic memory allocation hint.
+ * @param [out]     keyType    Type of key.
+ * @param [out]     keySize    Size of key.
+ * @return  0 on success or not a composite key and format unknown.
+ * @return  Key size error when a component is below its minimum size.
+ * @return  SIG_TYPE_E for a certificate-only (PKCS #1 v1.5) row.
+ */
+static int ProcessBufferTryDecodeComposite(WOLFSSL_CTX* ctx, WOLFSSL* ssl,
+    DerBuffer* der, int* keyFormat, void* heap, byte* keyType, int* keySize)
+{
+    int ret;
+    int type = wc_CompositeTypeFromOid((word32)*keyFormat);
+    wc_CompositeKey* key;
+    wc_CompositeInfo info;
+    int certOnly = 0;
+
+    key = (wc_CompositeKey*)XMALLOC(sizeof(wc_CompositeKey), heap,
+        DYNAMIC_TYPE_COMPOSITE);
+    if (key == NULL) {
+        return MEMORY_E;
+    }
+    ret = wc_CompositeKey_Init(key, heap, INVALID_DEVID);
+    if (ret == 0) {
+        ret = DecodeCompositePrivateKey(key, type, der->buffer, der->length);
+        if (ret == 0) {
+            type = wc_CompositeKey_GetType(key);
+            ret = wc_CompositeTypeGetInfo(type, &info);
+        }
+        if (ret == 0) {
+            ret = wc_CompositeTypeGetTlsScheme(type, NULL, &certOnly);
+        }
+        if ((ret == 0) && certOnly) {
+            WOLFSSL_MSG("Composite PKCS #1 v1.5 key cannot sign in TLS");
+            ret = SIG_TYPE_E;
+        }
+        if (ret == 0) {
+            ret = CheckCompositeKeySize(wc_CompositeTypeToOid(type),
+                ssl ? COMPOSITE_MIN_RSA_SZ(&ssl->options) :
+                      COMPOSITE_MIN_RSA_SZ(ctx),
+                ssl ? COMPOSITE_MIN_ECC_SZ(&ssl->options) :
+                      COMPOSITE_MIN_ECC_SZ(ctx),
+                ssl ? ssl->options.minMlDsaKeySz : ctx->minMlDsaKeySz);
+        }
+        if (ret == 0) {
+            *keyFormat = (int)wc_CompositeTypeToOid(type);
+            *keyType = COMPOSITE_SA_ALGO(type);
+            *keySize = (int)info.firstKeySz;
+        }
+        else if ((*keyFormat == 0) &&
+                (ret == WC_NO_ERR_TRACE(ASN_PARSE_E))) {
+            WOLFSSL_MSG("Not a composite key");
+            ret = 0;
+        }
+        wc_CompositeKey_Free(key);
+    }
+    XFREE(key, heap, DYNAMIC_TYPE_COMPOSITE);
+    return ret;
+}
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG && WC_COMPOSITE_SIGN */
+
 #if defined(WOLFSSL_HAVE_SLHDSA) && !defined(WOLFSSL_SLHDSA_VERIFY_ONLY)
 /* Try to decode the DER encoding as an SLH-DSA private key.
  *
@@ -1284,6 +1351,15 @@ static int ProcessBufferTryDecode(WOLFSSL_CTX* ctx, WOLFSSL* ssl,
         matchAnyKey = 1;
     }
 #endif /* HAVE_FALCON */
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+    if ((ret == 0) && ((*keyFormat == 0) ||
+            (wc_CompositeTypeFromOid((word32)*keyFormat) !=
+                WC_COMPOSITE_NONE))) {
+        ret = ProcessBufferTryDecodeComposite(ctx, ssl, der, keyFormat, heap,
+            keyType, keySz);
+        matchAnyKey = 1;
+    }
+#endif
 #if defined(WOLFSSL_HAVE_MLDSA) && !defined(WOLFSSL_MLDSA_NO_SIGN) && \
     !defined(WOLFSSL_MLDSA_NO_ASN1)
     /* Try Falcon if key format is Dilithium level 2k, 3k or 5k or yet unknown.
@@ -1340,14 +1416,15 @@ static int ProcessBufferTryDecode(WOLFSSL_CTX* ctx, WOLFSSL* ssl,
 #if defined(WOLFSSL_ENCRYPTED_KEYS) && !defined(NO_PWDBASED)
 /* Decrypt PKCS#8 private key.
  *
- * @param [in] info   Encryption information.
- * @param [in] der    DER encoded data.
- * @param [in] heap   Dynamic memory allocation hint.
+ * @param [in]  info       Encryption information.
+ * @param [in]  der        DER encoded data.
+ * @param [in]  heap       Dynamic memory allocation hint.
+ * @param [out] keyFormat  Algorithm id of a decrypted composite key.
  * @return  0 on success.
  * @return  MEMORY_E when dynamic memory allocation fails.
  */
 static int ProcessBufferPrivPkcs8Dec(EncryptedInfo* info, DerBuffer* der,
-    void* heap)
+    void* heap, int* keyFormat)
 {
     int ret = 0;
     word32 algId;
@@ -1355,6 +1432,7 @@ static int ProcessBufferPrivPkcs8Dec(EncryptedInfo* info, DerBuffer* der,
     WC_DECLARE_VAR(password, char, NAME_SZ, 0);
 
     (void)heap;
+    (void)keyFormat;
 #ifdef WOLFSSL_SMALL_STACK
     /* Allocate memory for password. */
     password = (char*)XMALLOC(passwordSz, heap, DYNAMIC_TYPE_STRING);
@@ -1384,6 +1462,12 @@ static int ProcessBufferPrivPkcs8Dec(EncryptedInfo* info, DerBuffer* der,
         ForceZero(der->buffer + ret, der->length - (word32)ret);
         /* Set decrypted data length. */
         der->length = (word32)ret;
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        /* A bare composite key cannot be recognised without its type. */
+        if (wc_CompositeTypeFromOid(algId) != WC_COMPOSITE_NONE) {
+            *keyFormat = (int)algId;
+        }
+    #endif
     }
 
 #ifdef WOLFSSL_SMALL_STACK
@@ -1528,7 +1612,7 @@ static int ProcessBufferPrivateKey(WOLFSSL_CTX* ctx, WOLFSSL* ssl,
     if (((ret != 0) || (algId == 0)) && (format != WOLFSSL_FILETYPE_PEM) &&
             (info->passwd_cb != NULL) && (algId == 0)) {
         /* Try to decrypt DER data as a PKCS#8 private key. */
-        ret = ProcessBufferPrivPkcs8Dec(info, der, heap);
+        ret = ProcessBufferPrivPkcs8Dec(info, der, heap, &algId);
         if (ret >= 0) {
             /* Try to decode decrypted data.  */
             ret = ProcessBufferTryDecode(ctx, ssl, der, &algId, heap, type);
@@ -2054,6 +2138,28 @@ static int ProcessBufferCertPublicKey(WOLFSSL_CTX* ctx, WOLFSSL* ssl,
     #endif /* WOLFSSL_HAVE_SLHDSA */
 
         default:
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (wc_CompositeTypeFromOid(cert->keyOID) != WC_COMPOSITE_NONE) {
+                int type = wc_CompositeTypeFromOid(cert->keyOID);
+                wc_CompositeInfo info;
+
+                ret = wc_CompositeTypeGetInfo(type, &info);
+                if (ret == 0) {
+                    keyType = COMPOSITE_SA_ALGO(type);
+                    keySz = (int)info.firstKeySz;
+                }
+                if ((ret == 0) && checkKeySz) {
+                    ret = CheckCompositeKeySize(cert->keyOID,
+                        ssl ? COMPOSITE_MIN_RSA_SZ(&ssl->options) :
+                              COMPOSITE_MIN_RSA_SZ(ctx),
+                        ssl ? COMPOSITE_MIN_ECC_SZ(&ssl->options) :
+                              COMPOSITE_MIN_ECC_SZ(ctx),
+                        ssl ? ssl->options.minMlDsaKeySz :
+                              ctx->minMlDsaKeySz);
+                }
+                break;
+            }
+        #endif
             WOLFSSL_MSG("No key size check done on public key in certificate");
             break;
     }

@@ -9620,8 +9620,22 @@ static int SendTls13CertificateRequest(WOLFSSL* ssl, byte* reqCtx,
 static WC_INLINE void EncodeSigAlg(const WOLFSSL * ssl, byte hashAlgo,
     byte hsType, byte* output)
 {
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    word16 scheme = 0;
+#endif
+
     (void)ssl;
     (void)hashAlgo;
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (IS_COMPOSITE_SA_ALGO(hsType)) {
+        /* 0x0000 when the type is not compiled in. */
+        (void)wc_CompositeTypeGetTlsScheme(COMPOSITE_SA_TYPE(hsType), &scheme,
+            NULL);
+        output[0] = (byte)(scheme >> 8);
+        output[1] = (byte)scheme;
+    }
+    else
+#endif
     switch (hsType) {
 #ifdef HAVE_ECC
         case ecc_dsa_sa_algo:
@@ -9920,7 +9934,19 @@ static WC_INLINE int DecodeTls13SigAlg(byte* input, byte* hashAlgo,
 #if defined(WOLFSSL_HAVE_SLHDSA)
     byte slhType;
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    int compType = wc_CompositeTypeFromTlsScheme(
+        (word16)(((word16)input[0] << 8) | input[1]));
+#endif
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (compType != WC_COMPOSITE_NONE) {
+        *hsType = COMPOSITE_SA_ALGO(compType);
+        /* Hash performed as part of sign/verify operation. */
+        *hashAlgo = sha512_mac;
+    }
+    else
+#endif
     switch (input[0]) {
     #if defined(WOLFSSL_SM2) && defined(WOLFSSL_SM3)
         case SM2_SA_MAJOR:
@@ -10024,6 +10050,11 @@ static WC_INLINE int DecodeTls13SigAlg(byte* input, byte* hashAlgo,
         default:
             *hashAlgo = input[0];
             *hsType   = input[1];
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (IS_COMPOSITE_SA_ALGO(*hsType)) {
+                ret = INVALID_PARAMETER;
+            }
+        #endif
             break;
     }
 
@@ -11806,6 +11837,11 @@ static int SendTls13CertificateVerify(WOLFSSL* ssl)
                 args->sigAlgo = ssl->buffers.keyType;
             }
         #endif /* WOLFSSL_HAVE_SLHDSA */
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            else if (ssl->hsType == DYNAMIC_TYPE_COMPOSITE) {
+                args->sigAlgo = ssl->buffers.keyType;
+            }
+        #endif
             else {
                 ERROR_OUT(ALGO_ID_E, exit_scv);
             }
@@ -11958,6 +11994,15 @@ static int SendTls13CertificateVerify(WOLFSSL* ssl)
                 args->sigLen = (word32)slhSigSz;
             }
         #endif /* WOLFSSL_HAVE_SLHDSA */
+        #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+            if (ssl->hsType == DYNAMIC_TYPE_COMPOSITE) {
+                ret = wc_CompositeKey_GetSigLen((wc_CompositeKey*)ssl->hsKey,
+                    &args->sigLen);
+                if (ret != 0) {
+                    goto exit_scv;
+                }
+            }
+        #endif
 
         #ifdef WOLFSSL_DUAL_ALG_CERTS
             if (ssl->sigSpec != NULL &&
@@ -12097,6 +12142,15 @@ static int SendTls13CertificateVerify(WOLFSSL* ssl)
                 args->length = args->sigLen;
             }
         #endif /* WOLFSSL_HAVE_SLHDSA */
+        #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+            if (ssl->hsType == DYNAMIC_TYPE_COMPOSITE) {
+                /* The length varies with an ECDSA component. */
+                ret = wc_CompositeKey_Sign((wc_CompositeKey*)ssl->hsKey, NULL,
+                    0, sigOut, &args->sigLen, args->sigData, args->sigDataSz,
+                    ssl->rng);
+                args->length = args->sigLen;
+            }
+        #endif
         #if !defined(NO_RSA) && !defined(WOLFSSL_RSA_PUBLIC_ONLY) && \
             !defined(WOLFSSL_RSA_VERIFY_ONLY)
             if (ssl->hsType == DYNAMIC_TYPE_RSA) {
@@ -13357,6 +13411,20 @@ static int DoTls13CertificateVerify(WOLFSSL* ssl, byte* input,
                 validSigAlgo = MlDsaPeerKeyIsLevel(ssl, WC_ML_DSA_87);
             }
         #endif
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (IS_COMPOSITE_SA_ALGO(ssl->options.peerSigAlgo)) {
+                int certOnly = 1;
+
+                WOLFSSL_MSG("Peer sent composite sig");
+                validSigAlgo = (wc_CompositeTypeGetTlsScheme(
+                        COMPOSITE_SA_TYPE(ssl->options.peerSigAlgo), NULL,
+                        &certOnly) == 0) && (!certOnly) &&
+                    (ssl->peerCompositeKey != NULL) &&
+                    ssl->peerCompositeKeyPresent &&
+                    (wc_CompositeKey_GetType(ssl->peerCompositeKey) ==
+                        COMPOSITE_SA_TYPE(ssl->options.peerSigAlgo));
+            }
+        #endif
         #ifdef WOLFSSL_HAVE_SLHDSA
             if (IsSlhDsaSigAlgo(ssl->options.peerSigAlgo)) {
                 WOLFSSL_MSG("Peer sent SLH-DSA sig");
@@ -13671,6 +13739,27 @@ static int DoTls13CertificateVerify(WOLFSSL* ssl, byte* input,
                 }
             }
         #endif /* WOLFSSL_HAVE_MLDSA */
+        #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_VERIFY)
+            if (IS_COMPOSITE_SA_ALGO(ssl->options.peerSigAlgo) &&
+                    ssl->peerCompositeKeyPresent) {
+                int res = 0;
+
+                WOLFSSL_MSG("Doing composite peer cert verify");
+                ret = wc_CompositeKey_Verify(ssl->peerCompositeKey, sig,
+                    args->sigSz, NULL, 0, args->sigData, args->sigDataSz,
+                    &res);
+                if ((ret >= 0) && (res == 1)) {
+                    ssl->options.peerAuthGood = 1;
+                    FreeKey(ssl, DYNAMIC_TYPE_COMPOSITE,
+                        (void**)&ssl->peerCompositeKey);
+                    ssl->peerCompositeKeyPresent = 0;
+                }
+                else if ((ret >= 0) && (res == 0)) {
+                    WOLFSSL_MSG("Composite signature verification failed");
+                    ret = SIG_VERIFY_E;
+                }
+            }
+        #endif
         #if defined(WOLFSSL_HAVE_SLHDSA)
             if (IsSlhDsaSigAlgo(ssl->options.peerSigAlgo) &&
                 (ssl->peerSlhDsaKeyPresent)) {
