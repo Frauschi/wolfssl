@@ -33,6 +33,9 @@
 #endif
 #include <wolfssl/error-ssl.h>
 #include <wolfssl/internal.h>
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    #include <wolfssl/wolfcrypt/wc_composite.h>
+#endif
 
 #if defined(WOLFSSL_SHA384) && defined(WOLFSSL_AES_256)
     #define DEFAULT_TLS_DIGEST_SZ WC_SHA384_DIGEST_SIZE
@@ -2146,6 +2149,60 @@ static int test_quic_cert_req_rejected(int verbose) {
 }
 #endif /* WOLFSSL_POST_HANDSHAKE_AUTH */
 
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+    defined(WC_COMPOSITE_VERIFY) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA87_RSA4096_PSS_SHA512) && \
+    !defined(NO_FILESYSTEM) && !defined(NO_WOLFSSL_CLIENT) && \
+    !defined(NO_WOLFSSL_SERVER)
+#define QUIC_COMPOSITE_TEST
+#define QUIC_COMP_CERTS "./certs/composite/mldsa87-rsa4096-pss-"
+
+/* Both sides authenticate with the largest composite ML-DSA chain. */
+static int test_quic_composite(int verbose) {
+    EXPECT_DECLS;
+    WOLFSSL_CTX * ctx_c = NULL;
+    WOLFSSL_CTX * ctx_s = NULL;
+    QuicTestContext tclient, tserver;
+    QuicConversation conv;
+
+    ExpectNotNull(ctx_c = wolfSSL_CTX_new(wolfTLSv1_3_client_method()));
+    ExpectNotNull(ctx_s = wolfSSL_CTX_new(wolfTLSv1_3_server_method()));
+    ExpectTrue(wolfSSL_CTX_use_certificate_chain_file(ctx_s,
+        QUIC_COMP_CERTS "chain.pem"));
+    ExpectTrue(wolfSSL_CTX_use_PrivateKey_file(ctx_s,
+        QUIC_COMP_CERTS "leaf-key.pem", WOLFSSL_FILETYPE_PEM));
+    ExpectTrue(wolfSSL_CTX_load_verify_locations(ctx_s,
+        QUIC_COMP_CERTS "root-cert.pem", NULL));
+    ExpectTrue(wolfSSL_CTX_use_certificate_chain_file(ctx_c,
+        QUIC_COMP_CERTS "chain.pem"));
+    ExpectTrue(wolfSSL_CTX_use_PrivateKey_file(ctx_c,
+        QUIC_COMP_CERTS "leaf-key.pem", WOLFSSL_FILETYPE_PEM));
+    ExpectTrue(wolfSSL_CTX_load_verify_locations(ctx_c,
+        QUIC_COMP_CERTS "root-cert.pem", NULL));
+
+    QuicTestContext_init(&tclient, ctx_c, "client", verbose);
+    QuicTestContext_init(&tserver, ctx_s, "server", verbose);
+    wolfSSL_set_verify(tclient.ssl, WOLFSSL_VERIFY_PEER, NULL);
+    wolfSSL_set_verify(tserver.ssl, WOLFSSL_VERIFY_PEER |
+        WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, NULL);
+    QuicConversation_init(&conv, &tclient, &tserver);
+    QuicConversation_do(&conv);
+    ExpectIntEQ(tclient.ssl->options.peerSigAlgo,
+        COMPOSITE_SA_ALGO(WC_COMPOSITE_MLDSA87_RSA4096_PSS_SHA512));
+    ExpectIntEQ(tserver.ssl->options.peerSigAlgo,
+        COMPOSITE_SA_ALGO(WC_COMPOSITE_MLDSA87_RSA4096_PSS_SHA512));
+    ExpectTrue(wolfSSL_quic_read_level(tclient.ssl) ==
+        wolfssl_encryption_application);
+
+    QuicTestContext_free(&tclient);
+    QuicTestContext_free(&tserver);
+    wolfSSL_CTX_free(ctx_c);
+    wolfSSL_CTX_free(ctx_s);
+    printf("    test_quic_composite: %s\n", EXPECT_RESULT() ? pass : fail);
+    return EXPECT_RESULT();
+}
+#endif
+
 /* This has gotten a bit out of hand. */
 #if (defined(OPENSSL_ALL) || (defined(OPENSSL_EXTRA) && \
     (defined(HAVE_STUNNEL) || defined(WOLFSSL_NGINX) || \
@@ -2876,6 +2933,9 @@ int QuicTest(void)
     if ((ret = test_quic_key_update_rejected(verbose)) != TEST_SUCCESS) goto leave;
 #ifdef WOLFSSL_POST_HANDSHAKE_AUTH
     if ((ret = test_quic_cert_req_rejected(verbose)) != TEST_SUCCESS) goto leave;
+#endif
+#ifdef QUIC_COMPOSITE_TEST
+    if ((ret = test_quic_composite(verbose)) != TEST_SUCCESS) goto leave;
 #endif
 #ifdef REALLY_HAVE_ALPN_AND_SNI
     if ((ret = test_quic_alpn(verbose)) != TEST_SUCCESS) goto leave;

@@ -34,6 +34,9 @@ int test_wc_composite_ocsp(void);
 int test_wc_composite_tls13(void);
 int test_wc_composite_tls13_sigalgs(void);
 int test_wc_composite_tls13_enc_key(void);
+int test_wc_composite_dtls13(void);
+int test_wc_composite_tls13_pha(void);
+int test_wc_composite_tls13_static_mem(void);
 int test_wc_composite_dual_alg(void);
 int test_wc_composite_roundtrip(void);
 int test_wc_composite_sizes(void);
@@ -52,6 +55,9 @@ int test_wc_composite_bad_keys(void);
     TEST_DECL_GROUP("composite", test_wc_composite_tls13),                     \
     TEST_DECL_GROUP("composite", test_wc_composite_tls13_sigalgs),             \
     TEST_DECL_GROUP("composite", test_wc_composite_tls13_enc_key),             \
+    TEST_DECL_GROUP("composite", test_wc_composite_dtls13),                    \
+    TEST_DECL_GROUP("composite", test_wc_composite_tls13_pha),                 \
+    TEST_DECL_GROUP("composite", test_wc_composite_tls13_static_mem),          \
     TEST_DECL_GROUP("composite", test_wc_composite_dual_alg),                  \
     TEST_DECL_GROUP("composite", test_wc_composite_roundtrip),                 \
     TEST_DECL_GROUP("composite", test_wc_composite_sizes),                     \

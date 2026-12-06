@@ -58,6 +58,7 @@ EXTRA_DIST += tests/unit.h \
               tests/test-tls13-slhdsa-entity-sha2-128s.conf \
               tests/test-tls13-composite.conf \
               tests/test-tls13-composite-fail.conf \
+              tests/test-dtls13-composite.conf \
               tests/test-dtls13-slhdsa-entity.conf \
               tests/test-dtls13-slhdsa-entity-128s.conf \
               tests/test-dtls13-pq-standalone.conf \

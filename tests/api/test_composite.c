@@ -1731,10 +1731,17 @@ typedef struct test_comp_tls {
     const byte* cliCa;   /* issuer of cliCert */
     int cliCaSz;
     const char* sigalgs;
+    const char* serverSigalgs; /* also the CertificateRequest's list */
     method_provider clientMethod;
+    method_provider serverMethod; /* NULL for wolfSSLv23_server_method */
     int mutual;
+    int pha;            /* with mutual, the client authenticates afterwards */
     int hsRet;
+    int phaRet;         /* the server's read after the client's answer */
+    int phaErr;         /* and its error */
+    int phaCliRet;      /* the client's read that answers the request */
     int clientErr;
+    byte clientAlert;   /* last alert the client received */
     byte clientPeerSigAlgo;
     byte serverPeerSigAlgo;
     int nidRet;
@@ -1766,13 +1773,17 @@ static int test_comp_tls_handshake(test_comp_tls* t)
     WOLFSSL_CTX *ctx_c = NULL, *ctx_s = NULL;
     WOLFSSL *ssl_c = NULL, *ssl_s = NULL;
     struct test_memio_ctx test_ctx;
+    WOLFSSL_ALERT_HISTORY alerts;
+    method_provider serverMethod = (t->serverMethod != NULL) ?
+        t->serverMethod : wolfSSLv23_server_method;
 #ifdef OPENSSL_EXTRA
     int nid = 0;
 #endif
 
     XMEMSET(&test_ctx, 0, sizeof(test_ctx));
+    XMEMSET(&alerts, 0, sizeof(alerts));
     ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, NULL, NULL,
-        t->clientMethod, wolfSSLv23_server_method), 0);
+        t->clientMethod, serverMethod), 0);
     ExpectIntEQ(wolfSSL_CTX_use_certificate_buffer(ctx_s, t->cert, t->certSz,
         WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
     ExpectIntEQ(wolfSSL_CTX_use_PrivateKey_buffer(ctx_s, t->key, t->keySz,
@@ -1795,26 +1806,63 @@ static int test_comp_tls_handshake(test_comp_tls* t)
             t->cliKeySz, WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
         ExpectIntEQ(wolfSSL_CTX_load_verify_buffer(ctx_s, t->cliCa,
             t->cliCaSz, WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
-        wolfSSL_CTX_set_verify(ctx_s, WOLFSSL_VERIFY_PEER |
-            WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, NULL);
+        if (!t->pha) {
+            wolfSSL_CTX_set_verify(ctx_s, WOLFSSL_VERIFY_PEER |
+                WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, NULL);
+        }
     }
     ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, &ssl_c, &ssl_s,
-        t->clientMethod, wolfSSLv23_server_method), 0);
+        t->clientMethod, serverMethod), 0);
 #ifdef OPENSSL_EXTRA
     if (t->sigalgs != NULL) {
         ExpectIntEQ(wolfSSL_set1_sigalgs_list(ssl_c, t->sigalgs),
             WOLFSSL_SUCCESS);
     }
+    if (t->serverSigalgs != NULL) {
+        ExpectIntEQ(wolfSSL_set1_sigalgs_list(ssl_s, t->serverSigalgs),
+            WOLFSSL_SUCCESS);
+    }
+#endif
+#ifdef WOLFSSL_POST_HANDSHAKE_AUTH
+    if (t->pha) {
+        ExpectIntEQ(wolfSSL_allow_post_handshake_auth(ssl_c), 0);
+    }
 #endif
     if (EXPECT_SUCCESS()) {
         t->hsRet = test_memio_do_handshake(ssl_c, ssl_s, 10, NULL);
         t->clientErr = wolfSSL_get_error(ssl_c, WOLFSSL_FATAL_ERROR);
+        if ((t->hsRet != 0) && (t->clientErr == WOLFSSL_ERROR_WANT_READ)) {
+            /* Let the client read what the server sent last. */
+            (void)wolfSSL_connect(ssl_c);
+            t->clientErr = wolfSSL_get_error(ssl_c, WOLFSSL_FATAL_ERROR);
+        }
+        if (wolfSSL_get_alert_history(ssl_c, &alerts) == WOLFSSL_SUCCESS) {
+            t->clientAlert = (byte)alerts.last_rx.code;
+        }
         t->clientPeerSigAlgo = ssl_c->options.peerSigAlgo;
         t->serverPeerSigAlgo = ssl_s->options.peerSigAlgo;
     #ifdef OPENSSL_EXTRA
         t->nidRet = wolfSSL_get_peer_signature_type_nid(ssl_c, &nid);
     #endif
     }
+#ifdef WOLFSSL_POST_HANDSHAKE_AUTH
+    if (t->pha && EXPECT_SUCCESS() && (t->hsRet == 0)) {
+        byte b = 0;
+
+        wolfSSL_set_verify(ssl_s, WOLFSSL_VERIFY_PEER |
+            WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, NULL);
+        ExpectIntEQ(wolfSSL_request_certificate(ssl_s), WOLFSSL_SUCCESS);
+        ExpectIntEQ(wolfSSL_write(ssl_s, &b, 1), 1);
+        /* The client answers the request while reading. */
+        t->phaCliRet = wolfSSL_read(ssl_c, &b, 1);
+        if (t->phaCliRet == 1) {
+            ExpectIntEQ(wolfSSL_write(ssl_c, &b, 1), 1);
+        }
+        t->phaRet = wolfSSL_read(ssl_s, &b, 1);
+        t->phaErr = wolfSSL_get_error(ssl_s, t->phaRet);
+        t->serverPeerSigAlgo = ssl_s->options.peerSigAlgo;
+    }
+#endif
     wolfSSL_free(ssl_c);
     wolfSSL_free(ssl_s);
     wolfSSL_CTX_free(ctx_c);
@@ -1833,6 +1881,43 @@ static int test_comp_tls_next(int type)
         ((wc_CompositeTypeGetTlsScheme(type, NULL, &certOnly) != 0) ||
          certOnly));
     return type;
+}
+
+/* The type TLS may sign with that has the largest signature, or NONE. */
+WC_MAYBE_UNUSED static int test_comp_tls_largest(void)
+{
+    wc_CompositeInfo info;
+    word32 maxSz = 0;
+    int best = WC_COMPOSITE_NONE;
+    int type;
+
+    for (type = test_comp_tls_next(WC_COMPOSITE_NONE);
+            type != WC_COMPOSITE_NONE; type = test_comp_tls_next(type)) {
+        if ((wc_CompositeTypeGetInfo(type, &info) == 0) &&
+                (info.maxSigSz > maxSz)) {
+            maxSz = info.maxSigSz;
+            best = type;
+        }
+    }
+    return best;
+}
+
+/* test_comp_cred into buffers it allocates. */
+WC_MAYBE_UNUSED static int test_comp_cred_alloc(int type, WC_RNG* rng,
+    byte** ca, int* caSz, byte** cert, int* certSz, byte** key, int* keySz)
+{
+    EXPECT_DECLS;
+
+    ExpectIntNE(type, WC_COMPOSITE_NONE);
+    ExpectNotNull(*ca = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(*cert = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(*key = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntEQ(test_comp_cred(type, rng, *ca, caSz, *cert, certSz, *key,
+        keySz), TEST_SUCCESS);
+    return EXPECT_RESULT();
 }
 #endif
 
@@ -1989,20 +2074,8 @@ int test_wc_composite_tls13_sigalgs(void)
     #endif
     }
 
-    ExpectNotNull(ca = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
-        DYNAMIC_TYPE_TMP_BUFFER));
-    ExpectNotNull(cert = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
-        DYNAMIC_TYPE_TMP_BUFFER));
-    ExpectNotNull(key = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
-        DYNAMIC_TYPE_TMP_BUFFER));
-    ExpectNotNull(ca2 = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
-        DYNAMIC_TYPE_TMP_BUFFER));
-    ExpectNotNull(cert2 = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
-        DYNAMIC_TYPE_TMP_BUFFER));
-    ExpectNotNull(key2 = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
-        DYNAMIC_TYPE_TMP_BUFFER));
-    ExpectIntEQ(test_comp_cred(first, &rng, ca, &caSz, cert, &certSz, key,
-        &keySz), TEST_SUCCESS);
+    ExpectIntEQ(test_comp_cred_alloc(first, &rng, &ca, &caSz, &cert, &certSz,
+        &key, &keySz), TEST_SUCCESS);
     XMEMSET(&t, 0, sizeof(t));
     t.cert = cert;
     t.certSz = certSz;
@@ -2022,8 +2095,8 @@ int test_wc_composite_tls13_sigalgs(void)
 
     /* The server signs with another row's key than its certificate's. */
     if (second != WC_COMPOSITE_NONE) {
-        ExpectIntEQ(test_comp_cred(second, &rng, ca2, &ca2Sz, cert2,
-            &cert2Sz, key2, &key2Sz), TEST_SUCCESS);
+        ExpectIntEQ(test_comp_cred_alloc(second, &rng, &ca2, &ca2Sz, &cert2,
+            &cert2Sz, &key2, &key2Sz), TEST_SUCCESS);
         t.key = key2;
         t.keySz = key2Sz;
         ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
@@ -2059,6 +2132,7 @@ int test_wc_composite_tls13_sigalgs(void)
         t.sigalgs = wc_CompositeTypeToName(second);
         ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
         ExpectIntEQ(t.hsRet, -1);
+        ExpectIntEQ(t.clientAlert, handshake_failure);
     }
 
     /* A composite name takes no digest, and cert-only rows are refused. */
@@ -2079,6 +2153,214 @@ int test_wc_composite_tls13_sigalgs(void)
     XFREE(key2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(cert2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(ca2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+/* DTLS 1.3 mutual auth with the largest row, whose Certificate and
+ * CertificateVerify each span several datagrams. */
+int test_wc_composite_dtls13(void)
+{
+    EXPECT_DECLS;
+#if defined(TEST_COMP_TLS13) && defined(WOLFSSL_DTLS13)
+    test_comp_tls t;
+    WC_RNG rng;
+    byte* ca = NULL;
+    byte* cert = NULL;
+    byte* key = NULL;
+    int caSz = 0;
+    int certSz = 0;
+    int keySz = 0;
+    int type = test_comp_tls_largest();
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(test_comp_cred_alloc(type, &rng, &ca, &caSz, &cert, &certSz,
+        &key, &keySz), TEST_SUCCESS);
+    XMEMSET(&t, 0, sizeof(t));
+    t.cert = cert;
+    t.certSz = certSz;
+    t.key = key;
+    t.keySz = keySz;
+    t.ca = ca;
+    t.caSz = caSz;
+    t.clientMethod = wolfDTLSv1_3_client_method;
+    t.serverMethod = wolfDTLSv1_3_server_method;
+    t.mutual = 1;
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntEQ(t.hsRet, 0);
+    ExpectIntEQ(t.clientPeerSigAlgo, COMPOSITE_SA_ALGO(type));
+    ExpectIntEQ(t.serverPeerSigAlgo, COMPOSITE_SA_ALGO(type));
+
+    XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+/* Post-handshake auth with another row on the client side, over TLS and
+ * DTLS 1.3, then with a CertificateRequest listing none of its schemes. */
+int test_wc_composite_tls13_pha(void)
+{
+    EXPECT_DECLS;
+#if defined(TEST_COMP_TLS13) && defined(WOLFSSL_POST_HANDSHAKE_AUTH)
+    test_comp_tls t;
+    WC_RNG rng;
+    byte* ca = NULL;
+    byte* cert = NULL;
+    byte* key = NULL;
+    byte* ca2 = NULL;
+    byte* cert2 = NULL;
+    byte* key2 = NULL;
+    int caSz = 0;
+    int certSz = 0;
+    int keySz = 0;
+    int ca2Sz = 0;
+    int cert2Sz = 0;
+    int key2Sz = 0;
+    int first = test_comp_tls_next(WC_COMPOSITE_NONE);
+    int second = test_comp_tls_next(first);
+
+    if (second == WC_COMPOSITE_NONE) {
+        second = first;
+    }
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(test_comp_cred_alloc(first, &rng, &ca, &caSz, &cert, &certSz,
+        &key, &keySz), TEST_SUCCESS);
+    ExpectIntEQ(test_comp_cred_alloc(second, &rng, &ca2, &ca2Sz, &cert2,
+        &cert2Sz, &key2, &key2Sz), TEST_SUCCESS);
+
+    XMEMSET(&t, 0, sizeof(t));
+    t.cert = cert;
+    t.certSz = certSz;
+    t.key = key;
+    t.keySz = keySz;
+    t.ca = ca;
+    t.caSz = caSz;
+    t.cliCert = cert2;
+    t.cliCertSz = cert2Sz;
+    t.cliKey = key2;
+    t.cliKeySz = key2Sz;
+    t.cliCa = ca2;
+    t.cliCaSz = ca2Sz;
+    t.clientMethod = wolfTLSv1_3_client_method;
+    t.mutual = 1;
+    t.pha = 1;
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntEQ(t.hsRet, 0);
+    ExpectIntEQ(t.phaCliRet, 1);
+    ExpectIntEQ(t.phaRet, 1);
+    ExpectIntEQ(t.serverPeerSigAlgo, COMPOSITE_SA_ALGO(second));
+
+#ifdef WOLFSSL_DTLS13
+    t.clientMethod = wolfDTLSv1_3_client_method;
+    t.serverMethod = wolfDTLSv1_3_server_method;
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntEQ(t.hsRet, 0);
+    ExpectIntEQ(t.phaCliRet, 1);
+    ExpectIntEQ(t.phaRet, 1);
+    ExpectIntEQ(t.serverPeerSigAlgo, COMPOSITE_SA_ALGO(second));
+    t.clientMethod = wolfTLSv1_3_client_method;
+    t.serverMethod = NULL;
+#endif
+
+#ifdef OPENSSL_EXTRA
+    /* The server fails rather than waiting for an answer. */
+    if (second != first) {
+        t.serverSigalgs = wc_CompositeTypeToName(first);
+        ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+        ExpectIntEQ(t.hsRet, 0);
+        ExpectIntEQ(t.phaRet, -1);
+        ExpectIntNE(t.phaErr, WOLFSSL_ERROR_WANT_READ);
+    }
+#endif
+
+    XFREE(key2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(ca2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+/* The default buckets are sized for ML-DSA only without SESSION_CERTS. */
+#if defined(TEST_COMP_TLS13) && defined(WOLFSSL_STATIC_MEMORY) && \
+    !defined(WOLFSSL_STATIC_MEMORY_LEAN) && !defined(WOLFSSL_NO_MALLOC) && \
+    !defined(SESSION_CERTS) && (LARGEST_MEM_BUCKET >= 131072)
+    #define TEST_COMP_STATIC_MEM
+    #define TEST_COMP_STATIC_MEM_SZ (2 * 1024 * 1024)
+#endif
+
+/* A handshake with the largest row fits the default static memory buckets. */
+int test_wc_composite_tls13_static_mem(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_STATIC_MEM
+    WOLFSSL_CTX *ctx_c = NULL, *ctx_s = NULL;
+    WOLFSSL *ssl_c = NULL, *ssl_s = NULL;
+    struct test_memio_ctx test_ctx;
+    WC_RNG rng;
+    byte* memC = NULL;
+    byte* memS = NULL;
+    byte* ca = NULL;
+    byte* cert = NULL;
+    byte* key = NULL;
+    int caSz = 0;
+    int certSz = 0;
+    int keySz = 0;
+    int type = test_comp_tls_largest();
+
+    XMEMSET(&test_ctx, 0, sizeof(test_ctx));
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(test_comp_cred_alloc(type, &rng, &ca, &caSz, &cert, &certSz,
+        &key, &keySz), TEST_SUCCESS);
+    ExpectNotNull(memC = (byte*)XMALLOC(TEST_COMP_STATIC_MEM_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(memS = (byte*)XMALLOC(TEST_COMP_STATIC_MEM_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntEQ(wolfSSL_CTX_load_static_memory(&ctx_c,
+        wolfTLSv1_3_client_method_ex, memC, TEST_COMP_STATIC_MEM_SZ,
+        WOLFMEM_GENERAL, 1), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_CTX_load_static_memory(&ctx_s,
+        wolfTLSv1_3_server_method_ex, memS, TEST_COMP_STATIC_MEM_SZ,
+        WOLFMEM_GENERAL, 1), WOLFSSL_SUCCESS);
+    if (EXPECT_SUCCESS()) {
+        wolfSSL_SetIORecv(ctx_c, test_memio_read_cb);
+        wolfSSL_SetIOSend(ctx_c, test_memio_write_cb);
+        wolfSSL_SetIORecv(ctx_s, test_memio_read_cb);
+        wolfSSL_SetIOSend(ctx_s, test_memio_write_cb);
+    }
+    ExpectIntEQ(wolfSSL_CTX_use_certificate_buffer(ctx_s, cert, certSz,
+        WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_CTX_use_PrivateKey_buffer(ctx_s, key, keySz,
+        WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_CTX_load_verify_buffer(ctx_c, ca, caSz,
+        WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+    wolfSSL_CTX_set_verify(ctx_c, WOLFSSL_VERIFY_PEER, NULL);
+    ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, &ssl_c, &ssl_s,
+        NULL, NULL), 0);
+    ExpectIntEQ(test_memio_do_handshake(ssl_c, ssl_s, 10, NULL), 0);
+    if (EXPECT_SUCCESS()) {
+        ExpectIntEQ(ssl_c->options.peerSigAlgo, COMPOSITE_SA_ALGO(type));
+    }
+
+    wolfSSL_free(ssl_c);
+    wolfSSL_free(ssl_s);
+    wolfSSL_CTX_free(ctx_c);
+    wolfSSL_CTX_free(ctx_s);
+    XFREE(memS, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(memC, NULL, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
