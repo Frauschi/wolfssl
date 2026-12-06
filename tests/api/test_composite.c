@@ -31,6 +31,7 @@
 #define USE_CERT_BUFFERS_4096
 
 #include <tests/unit.h>
+#include <tests/utils.h>
 
 #include <wolfssl/wolfcrypt/types.h>
 #include <wolfssl/wolfcrypt/wc_composite.h>
@@ -83,6 +84,15 @@ static void test_comp_delete(wc_CompositeKey* key)
     defined(WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PSS_SHA512) || \
     defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512)
     #define TEST_COMP_KAT_ROWS
+#endif
+#if defined(WC_COMPOSITE_SIGN) && defined(WC_COMPOSITE_VERIFY) && \
+    defined(WOLFSSL_CERT_GEN) && defined(WOLFSSL_CERT_EXT) && \
+    defined(WOLFSSL_ASN_TEMPLATE) && !defined(NO_CERTS) && \
+    !defined(WOLFCRYPT_ONLY)
+    #define TEST_COMP_CERTGEN
+    #ifdef HAVE_CRL
+        #define TEST_COMP_CERTGEN_CRL
+    #endif
 #endif
 #if defined(WC_COMPOSITE_SIGN) && defined(WC_COMPOSITE_VERIFY)
 static int test_comp_is_rsa(int type)
@@ -288,7 +298,7 @@ int test_wc_composite_kat(void)
     return EXPECT_RESULT();
 }
 
-#ifdef TEST_COMP_KAT_ROWS
+#if defined(TEST_COMP_KAT_ROWS) || defined(TEST_COMP_CERTGEN_CRL)
 /* Write a minimal DER header for tag and len; returns its size. */
 static word32 test_comp_hdr(byte* out, byte tag, word32 len)
 {
@@ -305,6 +315,9 @@ static word32 test_comp_hdr(byte* out, byte tag, word32 len)
     out[i++] = (byte)len;
     return i;
 }
+#endif
+
+#ifdef TEST_COMP_KAT_ROWS
 
 /* Re-encode der with a NULL after the OID of its first AlgorithmIdentifier,
  * found at algOff past the outer header. */
@@ -672,6 +685,27 @@ int test_wc_composite_der(void)
     #define TEST_COMP_STRIP
 #endif
 
+#if defined(TEST_COMP_CERT_VERIFY) || defined(TEST_COMP_CERTGEN)
+/* Verify cert with ca loaded as a user CA. */
+static int test_comp_cm_verify(const byte* ca, word32 caSz, const byte* cert,
+    word32 certSz)
+{
+    WOLFSSL_CERT_MANAGER* cm = wolfSSL_CertManagerNew();
+    int ret = WC_NO_ERR_TRACE(MEMORY_E);
+
+    if (cm != NULL) {
+        ret = wolfSSL_CertManagerLoadCABufferType(cm, ca, (long)caSz,
+            WOLFSSL_FILETYPE_ASN1, 0, 0, WOLFSSL_USER_CA);
+    }
+    if (ret == WOLFSSL_SUCCESS) {
+        ret = wolfSSL_CertManagerVerifyBuffer(cm, cert, (long)certSz,
+            WOLFSSL_FILETYPE_ASN1);
+    }
+    wolfSSL_CertManagerFree(cm);
+    return ret;
+}
+#endif
+
 #ifdef TEST_COMP_KAT_ROWS
 #ifdef TEST_COMP_CERT_VERIFY
 /* Last OID arc of each in-tree App E row. */
@@ -702,25 +736,6 @@ static byte test_comp_other_arc(int type)
         }
     }
     return 0;
-}
-
-/* Verify cert with ca loaded as a user CA. */
-static int test_comp_cm_verify(const byte* ca, word32 caSz, const byte* cert,
-    word32 certSz)
-{
-    WOLFSSL_CERT_MANAGER* cm = wolfSSL_CertManagerNew();
-    int ret = MEMORY_E;
-
-    if (cm != NULL) {
-        ret = wolfSSL_CertManagerLoadCABufferType(cm, ca, (long)caSz,
-            WOLFSSL_FILETYPE_ASN1, 0, 0, WOLFSSL_USER_CA);
-    }
-    if (ret == WOLFSSL_SUCCESS) {
-        ret = wolfSSL_CertManagerVerifyBuffer(cm, cert, (long)certSz,
-            WOLFSSL_FILETYPE_ASN1);
-    }
-    wolfSSL_CertManagerFree(cm);
-    return ret;
 }
 #endif
 
@@ -1042,6 +1057,534 @@ int test_wc_composite_cert(void)
             COMPOSITE_KAT_MLDSA65_ECDSA_P256_SK_OFF,
         sizeof(composite_kat_mldsa65_ecdsa_p256_sk_pkcs8) -
             COMPOSITE_KAT_MLDSA65_ECDSA_P256_SK_OFF, &rng), TEST_SUCCESS);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_VERIFY) && \
+    !defined(NO_CERTS) && !defined(WOLFCRYPT_ONLY) && \
+    !defined(NO_FILESYSTEM) && defined(WOLFSSL_PEM_TO_DER)
+    #define TEST_COMP_CERT_FILES
+
+/* The committed leaf verifies under its root and, when given, its CA. */
+static int test_comp_file_chain(const char* root, const char* ca,
+    const char* leaf)
+{
+    EXPECT_DECLS;
+    WOLFSSL_CERT_MANAGER* cm = NULL;
+
+    ExpectNotNull(cm = wolfSSL_CertManagerNew());
+    ExpectIntEQ(wolfSSL_CertManagerLoadCA(cm, root, NULL), WOLFSSL_SUCCESS);
+    if (ca != NULL) {
+        ExpectIntEQ(wolfSSL_CertManagerLoadCA(cm, ca, NULL), WOLFSSL_SUCCESS);
+    }
+    ExpectIntEQ(wolfSSL_CertManagerVerify(cm, leaf, WOLFSSL_FILETYPE_PEM),
+        WOLFSSL_SUCCESS);
+    wolfSSL_CertManagerFree(cm);
+    return EXPECT_RESULT();
+}
+#endif
+
+int test_wc_composite_cert_files(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_CERT_FILES
+    XFILE f = XFOPEN("./certs/composite/README.txt", "rb");
+
+    /* A tarball made without composite enabled leaves out certs/composite. */
+    if (f == XBADFILE) {
+        return TEST_SKIPPED;
+    }
+    XFCLOSE(f);
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512
+    ExpectIntEQ(test_comp_file_chain(
+        "./certs/composite/mldsa65-ecdsa-p256-root-cert.pem",
+        "./certs/composite/mldsa65-ecdsa-p256-ca-cert.pem",
+        "./certs/composite/mldsa65-ecdsa-p256-leaf-cert.pem"), TEST_SUCCESS);
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512
+    ExpectIntEQ(test_comp_file_chain(
+        "./certs/composite/mldsa44-ed25519-root-cert.pem",
+        "./certs/composite/mldsa44-ed25519-ca-cert.pem",
+        "./certs/composite/mldsa44-ed25519-leaf-cert.pem"), TEST_SUCCESS);
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA87_RSA4096_PSS_SHA512
+    ExpectIntEQ(test_comp_file_chain(
+        "./certs/composite/mldsa87-rsa4096-pss-root-cert.pem",
+        "./certs/composite/mldsa87-rsa4096-pss-ca-cert.pem",
+        "./certs/composite/mldsa87-rsa4096-pss-leaf-cert.pem"), TEST_SUCCESS);
+#endif
+#if defined(WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512)
+    ExpectIntEQ(test_comp_file_chain(
+        "./certs/composite/mldsa44-rsa2048-pkcs15-root-cert.pem", NULL,
+        "./certs/composite/mldsa44-rsa2048-pkcs15-leaf-cert.pem"),
+        TEST_SUCCESS);
+#endif
+#endif
+    return EXPECT_RESULT();
+}
+
+#ifdef TEST_COMP_CERTGEN
+#define TEST_COMP_CERT_SZ   12288
+
+#if !defined(WOLFSSL_NO_ML_DSA_87) && !defined(WOLFSSL_MLDSA_NO_SIGN) && \
+    !defined(WOLFSSL_MLDSA_NO_MAKE_KEY) && !defined(WOLFSSL_MLDSA_NO_ASN1)
+    #define TEST_COMP_CHAIN_MLDSA
+#endif
+#if defined(HAVE_ECC) && defined(HAVE_ECC_SIGN) && defined(HAVE_ECC_VERIFY) && \
+    defined(HAVE_ECC_KEY_EXPORT) && !defined(NO_SHA256) && \
+    (!defined(NO_ECC256) || defined(HAVE_ALL_CURVES)) && \
+    (ECC_MIN_KEY_SZ <= 256)
+    #define TEST_COMP_CHAIN_ECC
+#endif
+
+/* Issue a cert for the subject key signed by the issuer key, self-signed when
+ * iss is NULL. Returns the DER size. */
+static int test_comp_issue(byte* der, const char* cn, int isCA, int subjType,
+    void* subjKey, const byte* iss, int issSz, int issType, void* issKey,
+    int sigType, WC_RNG* rng)
+{
+    Cert cert;
+    int ret = wc_InitCert(&cert);
+
+    if (ret == 0) {
+        XSTRNCPY(cert.subject.commonName, cn, CTC_NAME_SIZE - 1);
+        cert.isCA = isCA;
+        cert.sigType = sigType;
+        ret = wc_SetKeyUsage(&cert, isCA ? "keyCertSign,cRLSign" :
+            "digitalSignature");
+    }
+    if (ret == 0) {
+        ret = wc_SetSubjectKeyIdFromPublicKey_ex(&cert, subjType, subjKey);
+    }
+    if ((ret == 0) && (iss != NULL)) {
+        ret = wc_SetIssuerBuffer(&cert, iss, issSz);
+    }
+    if (ret == 0) {
+        ret = wc_SetAuthKeyIdFromPublicKey_ex(&cert, issType, issKey);
+    }
+    if (ret == 0) {
+        ret = wc_MakeCert_ex(&cert, der, TEST_COMP_CERT_SZ, subjType, subjKey,
+            rng);
+    }
+    if (ret > 0) {
+        ret = wc_SignCert_ex(cert.bodySz, sigType, der, TEST_COMP_CERT_SZ,
+            issType, issKey, rng);
+    }
+    return ret;
+}
+
+/* Copy the SKID and AKID of der. */
+static int test_comp_ids(const byte* der, int derSz, byte* skid, byte* akid)
+{
+    EXPECT_DECLS;
+    DecodedCert dc;
+
+    wc_InitDecodedCert(&dc, der, (word32)derSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&dc, CERT_TYPE, NO_VERIFY, NULL), 0);
+    ExpectIntEQ(dc.extSubjKeyIdSz, WC_ASN_KEYID_SZ);
+    ExpectIntEQ(dc.extAuthKeyIdSz, WC_ASN_KEYID_SZ);
+    if (EXPECT_SUCCESS()) {
+        XMEMCPY(skid, dc.extSubjKeyId, WC_ASN_KEYID_SZ);
+        XMEMCPY(akid, dc.extAuthKeyId, WC_ASN_KEYID_SZ);
+    }
+    wc_FreeDecodedCert(&dc);
+    return EXPECT_RESULT();
+}
+
+#ifdef WOLFSSL_CERT_REQ
+/* A composite CSR verifies its own signature, and fails once it changes. */
+static int test_comp_csr(wc_CompositeKey* key, int sigType, byte* der,
+    WC_RNG* rng)
+{
+    EXPECT_DECLS;
+    DecodedCert dc;
+    Cert cert;
+    int derSz = 0;
+
+    ExpectIntEQ(wc_InitCert(&cert), 0);
+    XSTRNCPY(cert.subject.commonName, "composite csr", CTC_NAME_SIZE - 1);
+    cert.sigType = sigType;
+    ExpectIntGT(wc_MakeCertReq_ex(&cert, der, TEST_COMP_CERT_SZ,
+        COMPOSITE_TYPE, key), 0);
+    ExpectIntGT(derSz = wc_SignCert_ex(cert.bodySz, sigType, der,
+        TEST_COMP_CERT_SZ, COMPOSITE_TYPE, key, rng), 0);
+    if (EXPECT_SUCCESS()) {
+        wc_InitDecodedCert(&dc, der, (word32)derSz, NULL);
+        ExpectIntEQ(wc_ParseCert(&dc, CERTREQ_TYPE, VERIFY, NULL), 0);
+        ExpectIntEQ(dc.signatureOID, sigType);
+        wc_FreeDecodedCert(&dc);
+        der[derSz - 1] ^= 0x01;
+        wc_InitDecodedCert(&dc, der, (word32)derSz, NULL);
+        ExpectIntNE(wc_ParseCert(&dc, CERTREQ_TYPE, VERIFY, NULL), 0);
+        wc_FreeDecodedCert(&dc);
+    }
+    return EXPECT_RESULT();
+}
+#endif
+
+#ifdef TEST_COMP_CERTGEN_CRL
+/* Load crl into a fresh cert manager holding only ca. */
+static int test_comp_crl_load(const byte* ca, int caSz, const byte* crl,
+    int crlSz)
+{
+    WOLFSSL_CERT_MANAGER* cm = wolfSSL_CertManagerNew();
+    int ret = WC_NO_ERR_TRACE(MEMORY_E);
+
+    if (cm != NULL) {
+        ret = wolfSSL_CertManagerLoadCABuffer(cm, ca, (long)caSz,
+            WOLFSSL_FILETYPE_ASN1);
+    }
+    if (ret == WOLFSSL_SUCCESS) {
+        ret = wolfSSL_CertManagerEnableCRL(cm, 0);
+    }
+    if (ret == WOLFSSL_SUCCESS) {
+        ret = wolfSSL_CertManagerLoadCRLBuffer(cm, crl, (long)crlSz,
+            WOLFSSL_FILETYPE_ASN1);
+    }
+    wolfSSL_CertManagerFree(cm);
+    return ret;
+}
+
+/* A CRL signed by the composite CA loads under it, and fails once the
+ * signature changes. */
+static int test_comp_crl(const byte* ca, int caSz, wc_CompositeKey* key,
+    int sigType, WC_RNG* rng)
+{
+    EXPECT_DECLS;
+    static const byte thisUpdate[] = "260101000000Z";
+    static const byte nextUpdate[] = "491231235959Z";
+    DecodedCert dc;
+    byte issuer[256];
+    byte* tbs = NULL;
+    byte* crl = NULL;
+    word32 issuerSz = 0;
+    int tbsSz = 0;
+    int crlSz = 0;
+
+    wc_InitDecodedCert(&dc, ca, (word32)caSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&dc, CERT_TYPE, NO_VERIFY, NULL), 0);
+    ExpectIntLT(dc.subjectRawLen, (int)sizeof(issuer) - 4);
+    if (EXPECT_SUCCESS()) {
+        issuerSz = test_comp_hdr(issuer, ASN_SEQUENCE | ASN_CONSTRUCTED,
+            (word32)dc.subjectRawLen);
+        XMEMCPY(issuer + issuerSz, dc.subjectRaw, (size_t)dc.subjectRawLen);
+        issuerSz += (word32)dc.subjectRawLen;
+    }
+    wc_FreeDecodedCert(&dc);
+
+    ExpectNotNull(tbs = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(crl = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntGT(tbsSz = wc_MakeCRL_ex(issuer, issuerSz, thisUpdate,
+        ASN_UTC_TIME, nextUpdate, ASN_UTC_TIME, NULL, NULL, 0, sigType, 2, tbs,
+        TEST_COMP_CERT_SZ), 0);
+    ExpectIntGT(crlSz = wc_SignCRL_ex2(tbs, tbsSz, sigType, crl,
+        TEST_COMP_CERT_SZ, COMPOSITE_TYPE, key, rng), 0);
+
+    ExpectIntEQ(test_comp_crl_load(ca, caSz, crl, crlSz), WOLFSSL_SUCCESS);
+    if (EXPECT_SUCCESS()) {
+        crl[crlSz - 1] ^= 0x01;
+        ExpectIntEQ(test_comp_crl_load(ca, caSz, crl, crlSz),
+            WC_NO_ERR_TRACE(ASN_CRL_CONFIRM_E));
+    }
+
+    XFREE(crl, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(tbs, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    return EXPECT_RESULT();
+}
+#endif
+
+/* Self-signed cert, CSR and CRL for one row. */
+static int test_comp_certgen_row(int type, WC_RNG* rng)
+{
+    EXPECT_DECLS;
+    wc_CompositeKey* key = NULL;
+    byte* der = NULL;
+    byte* pub = NULL;
+    byte skid[WC_ASN_KEYID_SZ];
+    byte akid[WC_ASN_KEYID_SZ];
+    byte hash[WC_ASN_KEYID_SZ];
+    int sigType = (int)wc_CompositeTypeToOid(type);
+    int other = wc_CompositeTypeNext(type);
+    int derSz = 0;
+    int pubSz = 0;
+
+    if (other == WC_COMPOSITE_NONE) {
+        other = wc_CompositeTypeNext(WC_COMPOSITE_NONE);
+    }
+    ExpectNotNull(key = test_comp_new(type));
+    ExpectIntEQ(test_comp_make(key, type, rng), 0);
+    ExpectNotNull(der = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(pub = (byte*)XMALLOC(WC_COMPOSITE_MAX_PUB_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+
+    /* The SKID hashes the BIT STRING contents of the public key. */
+    ExpectIntGT(derSz = test_comp_issue(der, "composite root", 1,
+        COMPOSITE_TYPE, key, NULL, 0, COMPOSITE_TYPE, key, sigType, rng), 0);
+    ExpectIntEQ(test_comp_cm_verify(der, (word32)derSz, der, (word32)derSz),
+        WOLFSSL_SUCCESS);
+    ExpectIntEQ(test_comp_ids(der, derSz, skid, akid), TEST_SUCCESS);
+    ExpectIntGT(pubSz = wc_CompositeKey_PublicKeyToDer(key, pub,
+        WC_COMPOSITE_MAX_PUB_SZ, 0), 0);
+    ExpectIntEQ(wc_Hash(WC_ASN_KEYID_HASH_TYPE, pub, (word32)pubSz, hash,
+        sizeof(hash)), 0);
+    ExpectBufEQ(skid, hash, sizeof(hash));
+    ExpectBufEQ(akid, hash, sizeof(hash));
+#ifdef TEST_COMP_CERTGEN_CRL
+    ExpectIntEQ(test_comp_crl(der, derSz, key, sigType, rng), TEST_SUCCESS);
+#endif
+    /* Another algorithm's OID and an ECDSA OID do not sign with this key. */
+    if (other != type) {
+        ExpectIntEQ(test_comp_issue(der, "composite root", 1, COMPOSITE_TYPE,
+            key, NULL, 0, COMPOSITE_TYPE, key,
+            (int)wc_CompositeTypeToOid(other), rng),
+            WC_NO_ERR_TRACE(ALGO_ID_E));
+    }
+    ExpectIntEQ(test_comp_issue(der, "composite root", 1, COMPOSITE_TYPE, key,
+        NULL, 0, COMPOSITE_TYPE, key, CTC_SHA256wECDSA, rng),
+        WC_NO_ERR_TRACE(ALGO_ID_E));
+#ifdef WOLFSSL_CERT_REQ
+    ExpectIntEQ(test_comp_csr(key, sigType, der, rng), TEST_SUCCESS);
+#endif
+
+    XFREE(pub, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(der, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    test_comp_delete(key);
+    return EXPECT_RESULT();
+}
+
+/* The leaf verifies under the root, and its AKID is the root's SKID. */
+static int test_comp_chain(int rootType, void* rootKey, int sigType,
+    int leafType, void* leafKey, WC_RNG* rng)
+{
+    EXPECT_DECLS;
+    byte* root = NULL;
+    byte* leaf = NULL;
+    byte rootSkid[WC_ASN_KEYID_SZ];
+    byte leafSkid[WC_ASN_KEYID_SZ];
+    byte leafAkid[WC_ASN_KEYID_SZ];
+    int rootSz = 0;
+    int leafSz = 0;
+
+    ExpectNotNull(root = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(leaf = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntGT(rootSz = test_comp_issue(root, "chain root", 1, rootType,
+        rootKey, NULL, 0, rootType, rootKey, sigType, rng), 0);
+    ExpectIntGT(leafSz = test_comp_issue(leaf, "chain leaf", 0, leafType,
+        leafKey, root, rootSz, rootType, rootKey, sigType, rng), 0);
+    ExpectIntEQ(test_comp_cm_verify(root, (word32)rootSz, leaf,
+        (word32)leafSz), WOLFSSL_SUCCESS);
+    ExpectIntEQ(test_comp_ids(root, rootSz, rootSkid, leafAkid),
+        TEST_SUCCESS);
+    ExpectIntEQ(test_comp_ids(leaf, leafSz, leafSkid, leafAkid),
+        TEST_SUCCESS);
+    ExpectBufEQ(leafAkid, rootSkid, sizeof(rootSkid));
+    ExpectBufNE(leafSkid, rootSkid, sizeof(rootSkid));
+
+    XFREE(leaf, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(root, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    return EXPECT_RESULT();
+}
+
+/* Composite root and leaf, composite to ML-DSA-87 both ways, and an ECDSA
+ * P-256 root over a composite leaf. */
+static int test_comp_chains(int rootType, int leafType, WC_RNG* rng)
+{
+    EXPECT_DECLS;
+    wc_CompositeKey* root = NULL;
+    wc_CompositeKey* leaf = NULL;
+    int sigType = (int)wc_CompositeTypeToOid(rootType);
+#ifdef TEST_COMP_CHAIN_MLDSA
+    wc_MlDsaKey mldsa;
+#endif
+#ifdef TEST_COMP_CHAIN_ECC
+    ecc_key ecc;
+#endif
+
+    ExpectNotNull(root = test_comp_new(rootType));
+    ExpectIntEQ(test_comp_make(root, rootType, rng), 0);
+    ExpectNotNull(leaf = test_comp_new(leafType));
+    ExpectIntEQ(test_comp_make(leaf, leafType, rng), 0);
+    ExpectIntEQ(test_comp_chain(COMPOSITE_TYPE, root, sigType, COMPOSITE_TYPE,
+        leaf, rng), TEST_SUCCESS);
+#ifdef TEST_COMP_CHAIN_MLDSA
+    ExpectIntEQ(wc_MlDsaKey_Init(&mldsa, NULL, INVALID_DEVID), 0);
+    ExpectIntEQ(wc_MlDsaKey_SetParams(&mldsa, WC_ML_DSA_87), 0);
+    ExpectIntEQ(wc_MlDsaKey_MakeKey(&mldsa, rng), 0);
+    ExpectIntEQ(test_comp_chain(COMPOSITE_TYPE, root, sigType, ML_DSA_87_TYPE,
+        &mldsa, rng), TEST_SUCCESS);
+    ExpectIntEQ(test_comp_chain(ML_DSA_87_TYPE, &mldsa, CTC_ML_DSA_87,
+        COMPOSITE_TYPE, leaf, rng), TEST_SUCCESS);
+    wc_MlDsaKey_Free(&mldsa);
+#endif
+#ifdef TEST_COMP_CHAIN_ECC
+    ExpectIntEQ(wc_ecc_init(&ecc), 0);
+    ExpectIntEQ(wc_ecc_make_key(rng, 32, &ecc), 0);
+    ExpectIntEQ(test_comp_chain(ECC_TYPE, &ecc, CTC_SHA256wECDSA,
+        COMPOSITE_TYPE, leaf, rng), TEST_SUCCESS);
+    wc_ecc_free(&ecc);
+#endif
+
+    test_comp_delete(leaf);
+    test_comp_delete(root);
+    return EXPECT_RESULT();
+}
+#endif /* TEST_COMP_CERTGEN */
+
+int test_wc_composite_certgen(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_CERTGEN
+    WC_RNG rng;
+    int first = WC_COMPOSITE_NONE;
+    int last = WC_COMPOSITE_NONE;
+    int type;
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    for (type = wc_CompositeTypeNext(WC_COMPOSITE_NONE);
+            type != WC_COMPOSITE_NONE; type = wc_CompositeTypeNext(type)) {
+        if (test_comp_can_make(type)) {
+            ExpectIntEQ(test_comp_certgen_row(type, &rng), TEST_SUCCESS);
+            if (first == WC_COMPOSITE_NONE) {
+                first = type;
+            }
+            last = type;
+        }
+    }
+    if (first != WC_COMPOSITE_NONE) {
+        ExpectIntEQ(test_comp_chains(first, last, &rng), TEST_SUCCESS);
+    }
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+#if defined(TEST_COMP_CERTGEN) && \
+    defined(HAVE_MANUAL_MEMIO_TESTS_DEPENDENCIES) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512) && \
+    (defined(HAVE_ECC384) || defined(HAVE_ALL_CURVES)) && \
+    (ECC_MIN_KEY_SZ <= 384) && defined(TEST_COMP_CHAIN_ECC) && \
+    defined(WOLFSSL_DER_TO_PEM)
+    #define TEST_COMP_TLS_CHAIN
+
+/* Append der to pem as a PEM certificate. */
+static int test_comp_add_pem(byte* pem, int* pemSz, const byte* der,
+    int derSz)
+{
+    int ret = wc_DerToPem(der, (word32)derSz, pem + *pemSz,
+        (word32)(3 * TEST_COMP_CERT_SZ - *pemSz), CERT_TYPE);
+
+    if (ret > 0) {
+        *pemSz += ret;
+        ret = 0;
+    }
+    return ret;
+}
+#endif
+
+/* A composite intermediate with a P-256 component fails a 264-bit client ECC
+ * minimum, while the P-384 leaf passes it. */
+int test_wc_composite_tls_chain(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_TLS_CHAIN
+    const int type = WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512;
+    const int sigType = (int)wc_CompositeTypeToOid(type);
+    WOLFSSL_CTX *ctx_c = NULL, *ctx_s = NULL;
+    WOLFSSL *ssl_c = NULL, *ssl_s = NULL;
+    struct test_memio_ctx test_ctx;
+    wc_CompositeKey* rootKey = NULL;
+    wc_CompositeKey* caKey = NULL;
+    ecc_key leafKey;
+    WC_RNG rng;
+    byte* root = NULL;
+    byte* ca = NULL;
+    byte* leaf = NULL;
+    byte* pem = NULL;
+    int rootSz = 0;
+    int caSz = 0;
+    int leafSz = 0;
+    int pemSz = 0;
+    int keySz = 0;
+    int i;
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    XMEMSET(&leafKey, 0, sizeof(leafKey));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectNotNull(rootKey = test_comp_new(type));
+    ExpectIntEQ(test_comp_make(rootKey, type, &rng), 0);
+    ExpectNotNull(caKey = test_comp_new(type));
+    ExpectIntEQ(test_comp_make(caKey, type, &rng), 0);
+    ExpectIntEQ(wc_ecc_init(&leafKey), 0);
+    ExpectIntEQ(wc_ecc_make_key(&rng, 48, &leafKey), 0);
+    ExpectNotNull(root = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(ca = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(leaf = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(pem = (byte*)XMALLOC(3 * TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntGT(rootSz = test_comp_issue(root, "tls root", 1, COMPOSITE_TYPE,
+        rootKey, NULL, 0, COMPOSITE_TYPE, rootKey, sigType, &rng), 0);
+    ExpectIntGT(caSz = test_comp_issue(ca, "tls ca", 1, COMPOSITE_TYPE, caKey,
+        root, rootSz, COMPOSITE_TYPE, rootKey, sigType, &rng), 0);
+    ExpectIntGT(leafSz = test_comp_issue(leaf, "tls leaf", 0, ECC_TYPE,
+        &leafKey, ca, caSz, COMPOSITE_TYPE, caKey, sigType, &rng), 0);
+    ExpectIntEQ(test_comp_add_pem(pem, &pemSz, leaf, leafSz), 0);
+    ExpectIntEQ(test_comp_add_pem(pem, &pemSz, ca, caSz), 0);
+    /* The leaf key DER reuses the leaf buffer. */
+    ExpectIntGT(keySz = wc_EccKeyToDer(&leafKey, leaf, TEST_COMP_CERT_SZ), 0);
+
+    for (i = 0; i < 2; i++) {
+        XMEMSET(&test_ctx, 0, sizeof(test_ctx));
+        ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, NULL, NULL,
+            wolfSSLv23_client_method, wolfSSLv23_server_method), 0);
+        ExpectIntEQ(wolfSSL_CTX_use_certificate_chain_buffer(ctx_s, pem,
+            pemSz), WOLFSSL_SUCCESS);
+        ExpectIntEQ(wolfSSL_CTX_use_PrivateKey_buffer(ctx_s, leaf, keySz,
+            WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+        ExpectIntEQ(wolfSSL_CTX_load_verify_buffer(ctx_c, root, rootSz,
+            WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+        wolfSSL_CTX_set_verify(ctx_c, WOLFSSL_VERIFY_PEER, NULL);
+        /* Raised after the root loads, so only the peer chain sees it. */
+        if (i == 1) {
+            ExpectIntEQ(wolfSSL_CTX_SetMinEccKey_Sz(ctx_c, 264),
+                WOLFSSL_SUCCESS);
+        }
+        ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, &ssl_c,
+            &ssl_s, wolfSSLv23_client_method, wolfSSLv23_server_method), 0);
+        ExpectIntEQ(test_memio_do_handshake(ssl_c, ssl_s, 10, NULL),
+            (i == 0) ? 0 : -1);
+        if (i == 1) {
+            ExpectIntEQ(wolfSSL_get_error(ssl_c, WOLFSSL_FATAL_ERROR),
+                WC_NO_ERR_TRACE(ECC_KEY_SIZE_E));
+        }
+        wolfSSL_free(ssl_c);
+        wolfSSL_free(ssl_s);
+        wolfSSL_CTX_free(ctx_c);
+        wolfSSL_CTX_free(ctx_s);
+        ssl_c = NULL;
+        ssl_s = NULL;
+        ctx_c = NULL;
+        ctx_s = NULL;
+    }
+
+    XFREE(pem, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(leaf, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(root, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_ecc_free(&leafKey);
+    test_comp_delete(caKey);
+    test_comp_delete(rootKey);
     wc_FreeRng(&rng);
 #endif
     return EXPECT_RESULT();

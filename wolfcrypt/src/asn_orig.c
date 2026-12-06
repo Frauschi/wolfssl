@@ -6716,7 +6716,7 @@ static int MakeAnyCert(Cert* cert, byte* derBuffer, word32 derSz,
                        ed448_key* ed448Key, falcon_key* falconKey,
                        wc_MlDsaKey* mldsaKey, SlhDsaKey* slhDsaKey,
                        LmsKey* lmsKey, XmssKey* xmssKey, void* frodoKey,
-                       void* mlKemKey)
+                       void* mlKemKey, void* compositeKey)
 {
     int ret;
     WC_DECLARE_VAR(der, DerCert, 1, 0);
@@ -6741,6 +6741,7 @@ static int MakeAnyCert(Cert* cert, byte* derBuffer, word32 derSz,
                     "WOLFSSL_ASN_TEMPLATE");
         return ALGO_ID_E;
     }
+    (void)compositeKey;
 
     if (derBuffer == NULL)
         return BAD_FUNC_ARG;
@@ -7375,7 +7376,7 @@ static int MakeCertReq(Cert* cert, byte* derBuffer, word32 derSz,
                    ed25519_key* ed25519Key, ed448_key* ed448Key,
                    falcon_key* falconKey, wc_MlDsaKey* mldsaKey,
                    SlhDsaKey* slhDsaKey, LmsKey* lmsKey, XmssKey* xmssKey,
-                   void* frodoKey, void* mlKemKey)
+                   void* frodoKey, void* mlKemKey, void* compositeKey)
 {
     int ret;
     WC_DECLARE_VAR(der, DerCert, 1, 0);
@@ -7397,6 +7398,7 @@ static int MakeCertReq(Cert* cert, byte* derBuffer, word32 derSz,
                     "WOLFSSL_ASN_TEMPLATE");
         return ALGO_ID_E;
     }
+    (void)compositeKey;
 
     if (eccKey)
         cert->keyType = ECC_KEY;

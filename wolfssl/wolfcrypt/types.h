@@ -2817,6 +2817,9 @@ enum Max_ASN {
     /* Largest raw SLH-DSA signature (SHAKE-256f) is 49856 bytes; round up
      * to leave headroom for ASN.1 wrapping (BIT STRING tag + length). */
     MAX_ENCODED_SIG_SZ  = 51200,
+#elif defined(WOLFSSL_HAVE_COMPOSITE_SIG)
+    /* ML-DSA-87 (4627) plus RSA-4096 (512), with room for the wrapping. */
+    MAX_ENCODED_SIG_SZ  = 5248,
 #elif defined(HAVE_FALCON) || defined(WOLFSSL_HAVE_MLDSA)
     MAX_ENCODED_SIG_SZ  = 5120,
 #else
@@ -2841,7 +2844,10 @@ enum Max_ASN {
     MAX_DSA_PRIVKEY_SZ  = (DSA_INTS * MAX_DSA_INT_SZ) + MAX_SEQ_SZ +
                           MAX_VERSION_SZ, /* Maximum size of a DSA Private
                                       key taken from DsaKeyIntsToDer. */
-#if defined(HAVE_FALCON) || defined(WOLFSSL_HAVE_MLDSA)
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG)
+    /* ML-DSA-87 public key plus an RSA-4096 RSAPublicKey. */
+    MAX_PQC_PUBLIC_KEY_SZ = 3136,
+#elif defined(HAVE_FALCON) || defined(WOLFSSL_HAVE_MLDSA)
     MAX_PQC_PUBLIC_KEY_SZ = 2592, /* Maximum size of an ML-DSA public key. */
 #endif
     MAX_RSA_E_SZ        =  16,     /* Max RSA public e size */

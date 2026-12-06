@@ -3021,7 +3021,8 @@ enum cert_enums {
     XMSS_KEY                 = 37,
     XMSSMT_KEY               = 38,
     FRODOKEM_KEY             = 39,
-    MLKEM_KEY                = 40
+    MLKEM_KEY                = 40,
+    COMPOSITE_KEY            = 41
 };
 
 #ifndef WOLFSSL_NO_DILITHIUM_LEGACY_NAMES

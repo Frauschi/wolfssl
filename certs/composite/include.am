@@ -1,0 +1,55 @@
+# vim:ft=automake
+# All paths should be given relative to the root
+#
+
+# Only with composite enabled, like certs/frodokem, to keep DISTFILES short.
+if BUILD_COMPOSITE_SIG
+EXTRA_DIST += \
+		 certs/composite/README.txt \
+		 certs/composite/gen_composite.c \
+		 certs/composite/mldsa44-ed25519-ca-cert.der \
+		 certs/composite/mldsa44-ed25519-ca-cert.pem \
+		 certs/composite/mldsa44-ed25519-ca-key.der \
+		 certs/composite/mldsa44-ed25519-ca-key.pem \
+		 certs/composite/mldsa44-ed25519-chain.pem \
+		 certs/composite/mldsa44-ed25519-leaf-cert.der \
+		 certs/composite/mldsa44-ed25519-leaf-cert.pem \
+		 certs/composite/mldsa44-ed25519-leaf-key.der \
+		 certs/composite/mldsa44-ed25519-leaf-key.pem \
+		 certs/composite/mldsa44-ed25519-root-cert.der \
+		 certs/composite/mldsa44-ed25519-root-cert.pem \
+		 certs/composite/mldsa44-ed25519-root-key.der \
+		 certs/composite/mldsa44-ed25519-root-key.pem \
+		 certs/composite/mldsa44-rsa2048-pkcs15-leaf-cert.der \
+		 certs/composite/mldsa44-rsa2048-pkcs15-leaf-cert.pem \
+		 certs/composite/mldsa44-rsa2048-pkcs15-leaf-key.der \
+		 certs/composite/mldsa44-rsa2048-pkcs15-leaf-key.pem \
+		 certs/composite/mldsa44-rsa2048-pkcs15-root-cert.der \
+		 certs/composite/mldsa44-rsa2048-pkcs15-root-cert.pem \
+		 certs/composite/mldsa65-ecdsa-p256-ca-cert.der \
+		 certs/composite/mldsa65-ecdsa-p256-ca-cert.pem \
+		 certs/composite/mldsa65-ecdsa-p256-ca-key.der \
+		 certs/composite/mldsa65-ecdsa-p256-ca-key.pem \
+		 certs/composite/mldsa65-ecdsa-p256-chain.pem \
+		 certs/composite/mldsa65-ecdsa-p256-leaf-cert.der \
+		 certs/composite/mldsa65-ecdsa-p256-leaf-cert.pem \
+		 certs/composite/mldsa65-ecdsa-p256-leaf-key.der \
+		 certs/composite/mldsa65-ecdsa-p256-leaf-key.pem \
+		 certs/composite/mldsa65-ecdsa-p256-root-cert.der \
+		 certs/composite/mldsa65-ecdsa-p256-root-cert.pem \
+		 certs/composite/mldsa65-ecdsa-p256-root-key.der \
+		 certs/composite/mldsa65-ecdsa-p256-root-key.pem \
+		 certs/composite/mldsa87-rsa4096-pss-ca-cert.der \
+		 certs/composite/mldsa87-rsa4096-pss-ca-cert.pem \
+		 certs/composite/mldsa87-rsa4096-pss-ca-key.der \
+		 certs/composite/mldsa87-rsa4096-pss-ca-key.pem \
+		 certs/composite/mldsa87-rsa4096-pss-chain.pem \
+		 certs/composite/mldsa87-rsa4096-pss-leaf-cert.der \
+		 certs/composite/mldsa87-rsa4096-pss-leaf-cert.pem \
+		 certs/composite/mldsa87-rsa4096-pss-leaf-key.der \
+		 certs/composite/mldsa87-rsa4096-pss-leaf-key.pem \
+		 certs/composite/mldsa87-rsa4096-pss-root-cert.der \
+		 certs/composite/mldsa87-rsa4096-pss-root-cert.pem \
+		 certs/composite/mldsa87-rsa4096-pss-root-key.der \
+		 certs/composite/mldsa87-rsa4096-pss-root-key.pem
+endif

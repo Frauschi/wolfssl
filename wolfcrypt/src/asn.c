@@ -4708,14 +4708,14 @@ static int MakeAnyCert(Cert* cert, byte* derBuffer, word32 derSz,
                        ed448_key* ed448Key, falcon_key* falconKey,
                        wc_MlDsaKey* mldsaKey, SlhDsaKey* slhDsaKey,
                        LmsKey* lmsKey, XmssKey* xmssKey, void* frodoKey,
-                       void* mlKemKey);
+                       void* mlKemKey, void* compositeKey);
 #ifdef WOLFSSL_CERT_REQ
 static int MakeCertReq(Cert* cert, byte* derBuffer, word32 derSz,
                        RsaKey* rsaKey, DsaKey* dsaKey, ecc_key* eccKey,
                        ed25519_key* ed25519Key, ed448_key* ed448Key,
                        falcon_key* falconKey, wc_MlDsaKey* mldsaKey,
                        SlhDsaKey* slhDsaKey, LmsKey* lmsKey, XmssKey* xmssKey,
-                       void* frodoKey, void* mlKemKey);
+                       void* frodoKey, void* mlKemKey, void* compositeKey);
 #endif
 #endif
 #endif
@@ -31419,11 +31419,12 @@ static int EncodePublicKey(int keyType, byte* output, int outLen,
                            DsaKey* dsaKey, falcon_key* falconKey,
                            wc_MlDsaKey* mldsaKey, SlhDsaKey* slhDsaKey,
                            LmsKey* lmsKey, XmssKey* xmssKey,
-                           void* frodoKey, void* mlKemKey)
+                           void* frodoKey, void* mlKemKey, void* compositeKey)
 {
     int ret = 0;
 
     (void)outLen;
+    (void)compositeKey;
     (void)rsaKey;
     (void)eccKey;
     (void)ed25519Key;
@@ -31519,6 +31520,15 @@ static int EncodePublicKey(int keyType, byte* output, int outLen,
             }
             break;
     #endif /* WOLFSSL_HAVE_MLKEM && !WOLFSSL_MLKEM_NO_ASN1 */
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case COMPOSITE_KEY:
+            ret = wc_CompositeKey_PublicKeyToDer(
+                (wc_CompositeKey*)compositeKey, output, (word32)outLen, 1);
+            if (ret <= 0) {
+                ret = PUBLIC_KEY_E;
+            }
+            break;
+    #endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
     #if defined(WOLFSSL_HAVE_SLHDSA)
         case SLH_DSA_SHAKE_128F_KEY:
         case SLH_DSA_SHAKE_192F_KEY:
@@ -32334,13 +32344,13 @@ static int InternalSignCb(const byte* in, word32 inLen,
 static int GetSignatureBufferSz(RsaKey* rsaKey, ecc_key* eccKey,
     ed25519_key* ed25519Key, ed448_key* ed448Key, falcon_key* falconKey,
     wc_MlDsaKey* mldsaKey, SlhDsaKey* slhDsaKey, LmsKey* lmsKey,
-    XmssKey* xmssKey)
+    XmssKey* xmssKey, void* compositeKey)
 {
     int sigSz = ALGO_ID_E;
 
     (void)rsaKey;     (void)eccKey;    (void)ed25519Key; (void)ed448Key;
     (void)falconKey;  (void)mldsaKey;  (void)slhDsaKey;  (void)lmsKey;
-    (void)xmssKey;
+    (void)xmssKey;    (void)compositeKey;
 
 #ifndef NO_RSA
     if (rsaKey != NULL)
@@ -32384,6 +32394,14 @@ static int GetSignatureBufferSz(RsaKey* rsaKey, ecc_key* eccKey,
     if (xmssKey != NULL) {
         word32 len = 0;
         int rc = wc_XmssKey_GetSigLen(xmssKey, &len);
+        sigSz = (rc == 0) ? (int)len : rc;
+    }
+#endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (compositeKey != NULL) {
+        word32 len = 0;
+        int rc = wc_CompositeKey_GetSigLen((wc_CompositeKey*)compositeKey,
+            &len);
         sigSz = (rc == 0) ? (int)len : rc;
     }
 #endif
@@ -32447,10 +32465,12 @@ static int IsEccSigType(int sType)
  * certificate/CSR signing entry points. */
 static void* GetSigningKeyHeap(RsaKey* rsaKey, ecc_key* eccKey,
     ed25519_key* ed25519Key, ed448_key* ed448Key, wc_MlDsaKey* mldsaKey,
-    SlhDsaKey* slhDsaKey, LmsKey* lmsKey, XmssKey* xmssKey)
+    SlhDsaKey* slhDsaKey, LmsKey* lmsKey, XmssKey* xmssKey,
+    void* compositeKey)
 {
     (void)rsaKey;    (void)eccKey;   (void)ed25519Key; (void)ed448Key;
     (void)mldsaKey;  (void)slhDsaKey; (void)lmsKey;    (void)xmssKey;
+    (void)compositeKey;
 #ifndef NO_RSA
     if (rsaKey != NULL)
         return rsaKey->heap;
@@ -32483,6 +32503,10 @@ static void* GetSigningKeyHeap(RsaKey* rsaKey, ecc_key* eccKey,
     if (xmssKey != NULL)
         return xmssKey->heap;
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (compositeKey != NULL)
+        return ((wc_CompositeKey*)compositeKey)->heap;
+#endif
     return NULL;
 }
 
@@ -32498,12 +32522,12 @@ static void* GetSigningKeyHeap(RsaKey* rsaKey, ecc_key* eccKey,
 static int CheckSigTypeForKey(int sType, RsaKey* rsaKey, ecc_key* eccKey,
     ed25519_key* ed25519Key, ed448_key* ed448Key, falcon_key* falconKey,
     wc_MlDsaKey* mldsaKey, SlhDsaKey* slhDsaKey, LmsKey* lmsKey,
-    XmssKey* xmssKey)
+    XmssKey* xmssKey, void* compositeKey)
 {
     (void)sType;
     (void)rsaKey;    (void)eccKey;    (void)ed25519Key; (void)ed448Key;
     (void)falconKey; (void)mldsaKey;  (void)slhDsaKey;  (void)lmsKey;
-    (void)xmssKey;
+    (void)xmssKey;   (void)compositeKey;
 
 #ifdef WOLFSSL_DUAL_ALG_CERTS
     /* sigType 0 indicates preTBS encoding: no signatureAlgorithm to validate. */
@@ -32581,6 +32605,13 @@ static int CheckSigTypeForKey(int sType, RsaKey* rsaKey, ecc_key* eccKey,
         return (sType == CTC_XMSS) ? 0 : ALGO_ID_E;
     }
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (compositeKey != NULL) {
+        int type = wc_CompositeKey_GetType((wc_CompositeKey*)compositeKey);
+        return ((type > 0) && ((word32)sType == wc_CompositeTypeToOid(type))) ?
+            0 : ALGO_ID_E;
+    }
+#endif
 
     return 0;
 }
@@ -32593,10 +32624,12 @@ static int MakeSignature(CertSignCtx* certSignCtx, const byte* buf, word32 sz,
     byte* sig, word32 sigSz, RsaKey* rsaKey, ecc_key* eccKey,
     ed25519_key* ed25519Key, ed448_key* ed448Key, falcon_key* falconKey,
     wc_MlDsaKey* mldsaKey, SlhDsaKey* slhDsaKey, LmsKey* lmsKey,
-    XmssKey* xmssKey, WC_RNG* rng, word32 sigAlgoType, void* heap)
+    XmssKey* xmssKey, void* compositeKey, WC_RNG* rng, word32 sigAlgoType,
+    void* heap)
 {
     int ret = 0;
 
+    (void)compositeKey;
     (void)certSignCtx;
     (void)buf;
     (void)sz;
@@ -32724,6 +32757,16 @@ static int MakeSignature(CertSignCtx* certSignCtx, const byte* buf, word32 sz,
             ret = (int)outSz;
     }
 #endif /* WOLFSSL_HAVE_XMSS && !WOLFSSL_XMSS_VERIFY_ONLY */
+
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+    if (compositeKey) {
+        word32 outSz = sigSz;
+        ret = wc_CompositeKey_Sign((wc_CompositeKey*)compositeKey, NULL, 0,
+            sig, &outSz, buf, sz, rng);
+        if (ret == 0)
+            ret = (int)outSz;
+    }
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG && WC_COMPOSITE_SIGN */
 
     if (ret == -1)
         ret = ALGO_ID_E;
@@ -32879,7 +32922,7 @@ static int MakeAnyCert(Cert* cert, byte* derBuffer, word32 derSz,
                        ed448_key* ed448Key, falcon_key* falconKey,
                        wc_MlDsaKey* mldsaKey, SlhDsaKey* slhDsaKey,
                        LmsKey* lmsKey, XmssKey* xmssKey, void* frodoKey,
-                       void* mlKemKey)
+                       void* mlKemKey, void* compositeKey)
 {
     /* TODO: issRaw and sbjRaw should be NUL terminated. */
     DECL_ASNSETDATA(dataASN, x509CertASN_Length);
@@ -32990,6 +33033,11 @@ static int MakeAnyCert(Cert* cert, byte* derBuffer, word32 derSz,
             cert->keyType = MLKEM_KEY;
         }
 #endif /* WOLFSSL_HAVE_MLKEM && !WOLFSSL_MLKEM_NO_ASN1 */
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        else if (compositeKey != NULL) {
+            cert->keyType = COMPOSITE_KEY;
+        }
+#endif
         else {
             ret = BAD_FUNC_ARG;
         }
@@ -33077,7 +33125,8 @@ static int MakeAnyCert(Cert* cert, byte* derBuffer, word32 derSz,
         /* Calculate public key encoding size. */
         ret = EncodePublicKey(cert->keyType, NULL, 0, rsaKey,
                 eccKey, ed25519Key, ed448Key, dsaKey, falconKey,
-                mldsaKey, slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey);
+                mldsaKey, slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey,
+                compositeKey);
         publicKeySz = (word32)ret;
     }
     if (ret >= 0) {
@@ -33274,7 +33323,7 @@ static int MakeAnyCert(Cert* cert, byte* derBuffer, word32 derSz,
                            .data.buffer.length,
             rsaKey, eccKey, ed25519Key, ed448Key, dsaKey,
             falconKey, mldsaKey, slhDsaKey, lmsKey, xmssKey,
-            frodoKey, mlKemKey);
+            frodoKey, mlKemKey, compositeKey);
     }
     if ((ret >= 0) && (!dataASN[X509CERTASN_IDX_TBS_EXT_SEQ].noOut)) {
         /* Encode extensions into buffer. */
@@ -33323,6 +33372,7 @@ int wc_MakeCert_ex(Cert* cert, byte* derBuffer, word32 derSz, int keyType,
     XmssKey*           xmssKey = NULL;
     void*              frodoKey = NULL;
     void*              mlKemKey = NULL;
+    void*              compositeKey = NULL;
 
     if (keyType == RSA_TYPE)
         rsaKey = (RsaKey*)key;
@@ -33382,10 +33432,15 @@ int wc_MakeCert_ex(Cert* cert, byte* derBuffer, word32 derSz, int keyType,
     else if (keyType == MLKEM_TYPE)
         mlKemKey = key;
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    else if (keyType == COMPOSITE_TYPE)
+        compositeKey = key;
+#endif
 
     return MakeAnyCert(cert, derBuffer, derSz, rsaKey, eccKey, rng, dsaKey,
                        ed25519Key, ed448Key, falconKey, mldsaKey,
-                       slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey);
+                       slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey,
+                       compositeKey);
 }
 
 /* Make an x509 Certificate v3 RSA or ECC from cert input, write to buffer */
@@ -33394,7 +33449,7 @@ int wc_MakeCert(Cert* cert, byte* derBuffer, word32 derSz, RsaKey* rsaKey,
              ecc_key* eccKey, WC_RNG* rng)
 {
     return MakeAnyCert(cert, derBuffer, derSz, rsaKey, eccKey, rng, NULL, NULL,
-                       NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+                       NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 }
 
 
@@ -33463,7 +33518,7 @@ static int MakeCertReq(Cert* cert, byte* derBuffer, word32 derSz,
                    ed25519_key* ed25519Key, ed448_key* ed448Key,
                    falcon_key* falconKey, wc_MlDsaKey* mldsaKey,
                    SlhDsaKey* slhDsaKey, LmsKey* lmsKey, XmssKey* xmssKey,
-                   void* frodoKey, void* mlKemKey)
+                   void* frodoKey, void* mlKemKey, void* compositeKey)
 {
     DECL_ASNSETDATA(dataASN, certReqBodyASN_Length);
     word32 publicKeySz = 0;
@@ -33568,6 +33623,11 @@ static int MakeCertReq(Cert* cert, byte* derBuffer, word32 derSz,
             cert->keyType = MLKEM_KEY;
         }
 #endif /* WOLFSSL_HAVE_MLKEM && !WOLFSSL_MLKEM_NO_ASN1 */
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        else if (compositeKey != NULL) {
+            cert->keyType = COMPOSITE_KEY;
+        }
+#endif
         else {
             ret = BAD_FUNC_ARG;
         }
@@ -33590,7 +33650,8 @@ static int MakeCertReq(Cert* cert, byte* derBuffer, word32 derSz,
         /* Determine encode public key size. */
          ret = EncodePublicKey(cert->keyType, NULL, 0, rsaKey,
              eccKey, ed25519Key, ed448Key, dsaKey, falconKey,
-             mldsaKey, slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey);
+             mldsaKey, slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey,
+             compositeKey);
          publicKeySz = (word32)ret;
     }
     if (ret >= 0) {
@@ -33710,7 +33771,8 @@ static int MakeCertReq(Cert* cert, byte* derBuffer, word32 derSz,
                 dataASN[CERTREQBODYASN_IDX_SPUBKEYINFO_SEQ].data.buffer.data,
             (int)dataASN[CERTREQBODYASN_IDX_SPUBKEYINFO_SEQ].data.buffer.length,
             rsaKey, eccKey, ed25519Key, ed448Key, dsaKey, falconKey,
-            mldsaKey, slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey);
+            mldsaKey, slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey,
+            compositeKey);
     }
     if ((ret >= 0 && derBuffer != NULL) &&
             (!dataASN[CERTREQBODYASN_IDX_EXT_BODY].noOut)) {
@@ -33748,6 +33810,7 @@ int wc_MakeCertReq_ex(Cert* cert, byte* derBuffer, word32 derSz, int keyType,
     XmssKey*       xmssKey = NULL;
     void*          frodoKey = NULL;
     void*          mlKemKey = NULL;
+    void*          compositeKey = NULL;
 
     if (keyType == RSA_TYPE)
         rsaKey = (RsaKey*)key;
@@ -33807,10 +33870,15 @@ int wc_MakeCertReq_ex(Cert* cert, byte* derBuffer, word32 derSz, int keyType,
     else if (keyType == MLKEM_TYPE)
         mlKemKey = key;
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    else if (keyType == COMPOSITE_TYPE)
+        compositeKey = key;
+#endif
 
     return MakeCertReq(cert, derBuffer, derSz, rsaKey, dsaKey, eccKey,
                        ed25519Key, ed448Key, falconKey, mldsaKey,
-                       slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey);
+                       slhDsaKey, lmsKey, xmssKey, frodoKey, mlKemKey,
+                       compositeKey);
 }
 
 WOLFSSL_ABI
@@ -33818,7 +33886,7 @@ int wc_MakeCertReq(Cert* cert, byte* derBuffer, word32 derSz,
                    RsaKey* rsaKey, ecc_key* eccKey)
 {
     return MakeCertReq(cert, derBuffer, derSz, rsaKey, NULL, eccKey, NULL,
-                       NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+                       NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 }
 #endif /* WOLFSSL_CERT_REQ */
 
@@ -33967,11 +34035,17 @@ exit_ms:
 
 
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/* The WOLFSSL_NO_MALLOC CertSignCtx buffer holds any composite signature. */
+wc_static_assert((int)WC_COMPOSITE_MAX_SIG_SZ + 8 <= (int)MAX_ENCODED_SIG_SZ);
+#endif
+
 static int SignCert(int requestSz, int sType, byte* buf, word32 buffSz,
                     RsaKey* rsaKey, ecc_key* eccKey, ed25519_key* ed25519Key,
                     ed448_key* ed448Key, falcon_key* falconKey,
                     wc_MlDsaKey* mldsaKey, SlhDsaKey* slhDsaKey,
-                    LmsKey* lmsKey, XmssKey* xmssKey, WC_RNG* rng)
+                    LmsKey* lmsKey, XmssKey* xmssKey, void* compositeKey,
+                    WC_RNG* rng)
 {
     int sigSz = 0;
     int ret;
@@ -34013,13 +34087,13 @@ static int SignCert(int requestSz, int sType, byte* buf, word32 buffSz,
     #endif /* HAVE_ECC */
     }
     heap = GetSigningKeyHeap(rsaKey, eccKey, ed25519Key, ed448Key, mldsaKey,
-        slhDsaKey, lmsKey, xmssKey);
+        slhDsaKey, lmsKey, xmssKey, compositeKey);
 
     /* The signatureAlgorithm OID is written from sType while the signature is
      * produced from the key, so reject a mismatch rather than emit a cert
      * whose advertised algorithm contradicts the signing key. */
     ret = CheckSigTypeForKey(sType, rsaKey, eccKey, ed25519Key, ed448Key,
-        falconKey, mldsaKey, slhDsaKey, lmsKey, xmssKey);
+        falconKey, mldsaKey, slhDsaKey, lmsKey, xmssKey, compositeKey);
     if (ret != 0) {
         WOLFSSL_MSG("Signature type does not match signing key");
         return ret;
@@ -34027,7 +34101,7 @@ static int SignCert(int requestSz, int sType, byte* buf, word32 buffSz,
 
     /* Size the signature buffer from the key in use. */
     maxSigSz = GetSignatureBufferSz(rsaKey, eccKey, ed25519Key, ed448Key,
-        falconKey, mldsaKey, slhDsaKey, lmsKey, xmssKey);
+        falconKey, mldsaKey, slhDsaKey, lmsKey, xmssKey, compositeKey);
     if (maxSigSz <= 0)
         return (maxSigSz < 0) ? maxSigSz : ALGO_ID_E;
 
@@ -34051,8 +34125,8 @@ static int SignCert(int requestSz, int sType, byte* buf, word32 buffSz,
 
     sigSz = MakeSignature(certSignCtx, buf, (word32)requestSz, certSignCtx->sig,
         (word32)maxSigSz, rsaKey, eccKey, ed25519Key, ed448Key,
-        falconKey, mldsaKey, slhDsaKey, lmsKey, xmssKey, rng, (word32)sType,
-        heap);
+        falconKey, mldsaKey, slhDsaKey, lmsKey, xmssKey, compositeKey, rng,
+        (word32)sType, heap);
 #ifdef WOLFSSL_ASYNC_CRYPT
     if (sigSz == WC_NO_ERR_TRACE(WC_PENDING_E)) {
         /* Not free'ing certSignCtx->sig here because it could still be in use
@@ -34193,13 +34267,13 @@ int wc_MakeSigWithBitStr(byte *sig, int sigSz, int sType, byte* buf,
     #endif /* HAVE_ECC */
     }
     heap = GetSigningKeyHeap(rsaKey, eccKey, ed25519Key, ed448Key, mldsaKey,
-        slhDsaKey, NULL, NULL);
+        slhDsaKey, NULL, NULL, NULL);
 
     /* The signatureAlgorithm OID is written from sType while the signature is
      * produced from the key, so reject a mismatch rather than emit a cert
      * whose advertised algorithm contradicts the signing key. */
     ret = CheckSigTypeForKey(sType, rsaKey, eccKey, ed25519Key, ed448Key,
-        falconKey, mldsaKey, slhDsaKey, NULL, NULL);
+        falconKey, mldsaKey, slhDsaKey, NULL, NULL, NULL);
     if (ret != 0) {
         WOLFSSL_MSG("Signature type does not match signing key");
         return ret;
@@ -34207,7 +34281,7 @@ int wc_MakeSigWithBitStr(byte *sig, int sigSz, int sType, byte* buf,
 
     /* Size the signature buffer from the key in use. */
     maxSigSz = GetSignatureBufferSz(rsaKey, eccKey, ed25519Key, ed448Key,
-        falconKey, mldsaKey, slhDsaKey, NULL, NULL);
+        falconKey, mldsaKey, slhDsaKey, NULL, NULL, NULL);
     if (maxSigSz <= 0)
         return (maxSigSz < 0) ? maxSigSz : ALGO_ID_E;
 
@@ -34227,7 +34301,8 @@ int wc_MakeSigWithBitStr(byte *sig, int sigSz, int sType, byte* buf,
 
     ret = MakeSignature(certSignCtx, buf, (word32)bufSz, certSignCtx->sig,
         (word32)maxSigSz, rsaKey, eccKey, ed25519Key, ed448Key,
-        falconKey, mldsaKey, slhDsaKey, NULL, NULL, rng, (word32)sType, heap);
+        falconKey, mldsaKey, slhDsaKey, NULL, NULL, NULL, rng, (word32)sType,
+        heap);
 #ifdef WOLFSSL_ASYNC_CRYPT
     if (ret == WC_NO_ERR_TRACE(WC_PENDING_E)) {
         /* Not free'ing certSignCtx->sig here because it could still be in use
@@ -34289,6 +34364,7 @@ int wc_SignCert_ex(int requestSz, int sType, byte* buf, word32 buffSz,
     SlhDsaKey*         slhDsaKey = NULL;
     LmsKey*            lmsKey = NULL;
     XmssKey*           xmssKey = NULL;
+    void*              compositeKey = NULL;
 
     if (keyType == RSA_TYPE)
         rsaKey = (RsaKey*)key;
@@ -34338,17 +34414,21 @@ int wc_SignCert_ex(int requestSz, int sType, byte* buf, word32 buffSz,
             return BAD_FUNC_ARG;
     }
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    else if (keyType == COMPOSITE_TYPE)
+        compositeKey = key;
+#endif
 
     return SignCert(requestSz, sType, buf, buffSz, rsaKey, eccKey, ed25519Key,
                     ed448Key, falconKey, mldsaKey, slhDsaKey, lmsKey, xmssKey,
-                    rng);
+                    compositeKey, rng);
 }
 
 int wc_SignCert(int requestSz, int sType, byte* buf, word32 buffSz,
                 RsaKey* rsaKey, ecc_key* eccKey, WC_RNG* rng)
 {
     return SignCert(requestSz, sType, buf, buffSz, rsaKey, eccKey, NULL, NULL,
-                    NULL, NULL, NULL, NULL, NULL, rng);
+                    NULL, NULL, NULL, NULL, NULL, NULL, rng);
 }
 
 /* Sign certificate/CSR using a callback function
@@ -34520,13 +34600,20 @@ int wc_GetSubjectRaw(byte **subjectRaw, Cert *cert)
     return rc;
 }
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/* The WC_ASN_NO_HEAP buffer below holds a composite public key whose RSA
+ * exponent is up to 64 bits. */
+wc_static_assert((int)MLDSA_MAX_PUB_KEY_SIZE + WC_COMPOSITE_RSA_MAX_BYTES + 32
+    <= (int)MAX_PQC_PUBLIC_KEY_SZ);
+#endif
+
 /* Set KID from public key */
 static int SetKeyIdFromPublicKey(Cert *cert, RsaKey *rsakey, ecc_key *eckey,
                                  ed25519_key* ed25519Key, ed448_key* ed448Key,
                                  falcon_key* falconKey,
                                  wc_MlDsaKey* mldsaKey,
                                  SlhDsaKey *slhDsaKey, void* frodoKey,
-                                 void* mlKemKey,
+                                 void* mlKemKey, void* compositeKey,
                                  int kid_type)
 {
 #ifdef WC_ASN_NO_HEAP
@@ -34539,7 +34626,8 @@ static int SetKeyIdFromPublicKey(Cert *cert, RsaKey *rsakey, ecc_key *eckey,
     if (cert == NULL ||
         (rsakey == NULL && eckey == NULL && ed25519Key == NULL &&
          ed448Key == NULL && falconKey == NULL && mldsaKey == NULL &&
-         slhDsaKey == NULL && frodoKey == NULL && mlKemKey == NULL) ||
+         slhDsaKey == NULL && frodoKey == NULL && mlKemKey == NULL &&
+         compositeKey == NULL) ||
         (kid_type != SKID_TYPE && kid_type != AKID_TYPE))
         return BAD_FUNC_ARG;
 
@@ -34553,6 +34641,13 @@ static int SetKeyIdFromPublicKey(Cert *cert, RsaKey *rsakey, ecc_key *eckey,
     /* An ML-KEM encapsulation key also exceeds MAX_PUBLIC_KEY_SZ. */
     if (mlKemKey != NULL) {
         bufSz = MLKEM_MAX_PUB_KEY_DER_SIZE;
+    }
+#endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if ((compositeKey != NULL) &&
+        (wc_CompositeKey_GetPubLen((wc_CompositeKey*)compositeKey, &bufSz)
+            != 0)) {
+        bufSz = MAX_PUBLIC_KEY_SZ;
     }
 #endif
 #ifdef WC_ASN_NO_HEAP
@@ -34622,6 +34717,12 @@ static int SetKeyIdFromPublicKey(Cert *cert, RsaKey *rsakey, ecc_key *eckey,
                                               bufSz, 0);
     }
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (compositeKey != NULL) {
+        bufferSz = wc_CompositeKey_PublicKeyToDer(
+            (wc_CompositeKey*)compositeKey, buf, bufSz, 0);
+    }
+#endif
 
     if (bufferSz <= 0) {
     #ifndef WC_ASN_NO_HEAP
@@ -34667,6 +34768,7 @@ int wc_SetSubjectKeyIdFromPublicKey_ex(Cert *cert, int keyType, void* key)
     SlhDsaKey*         slhDsaKey = NULL;
     void*              frodoKey = NULL;
     void*              mlKemKey = NULL;
+    void*              compositeKey = NULL;
 
     if (keyType == RSA_TYPE)
         rsaKey = (RsaKey*)key;
@@ -34706,18 +34808,21 @@ int wc_SetSubjectKeyIdFromPublicKey_ex(Cert *cert, int keyType, void* key)
     else if (keyType == MLKEM_TYPE)
         mlKemKey = key;
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    else if (keyType == COMPOSITE_TYPE)
+        compositeKey = key;
+#endif
 
     return SetKeyIdFromPublicKey(cert, rsaKey, eccKey, ed25519Key, ed448Key,
                                  falconKey, mldsaKey, slhDsaKey, frodoKey,
-                                 mlKemKey,
-                                 SKID_TYPE);
+                                 mlKemKey, compositeKey, SKID_TYPE);
 }
 
 /* Set SKID from RSA or ECC public key */
 int wc_SetSubjectKeyIdFromPublicKey(Cert *cert, RsaKey *rsakey, ecc_key *eckey)
 {
     return SetKeyIdFromPublicKey(cert, rsakey, eckey, NULL, NULL, NULL, NULL,
-                                 NULL, NULL, NULL, SKID_TYPE);
+                                 NULL, NULL, NULL, NULL, SKID_TYPE);
 }
 
 int wc_SetAuthKeyIdFromPublicKey_ex(Cert *cert, int keyType, void* key)
@@ -34730,6 +34835,7 @@ int wc_SetAuthKeyIdFromPublicKey_ex(Cert *cert, int keyType, void* key)
     wc_MlDsaKey*       mldsaKey = NULL;
     SlhDsaKey*         slhDsaKey = NULL;
     void*              mlKemKey    = NULL;
+    void*              compositeKey = NULL;
 
     if (keyType == RSA_TYPE)
         rsaKey = (RsaKey*)key;
@@ -34765,17 +34871,21 @@ int wc_SetAuthKeyIdFromPublicKey_ex(Cert *cert, int keyType, void* key)
     else if (keyType == MLKEM_TYPE)
         mlKemKey = key;
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    else if (keyType == COMPOSITE_TYPE)
+        compositeKey = key;
+#endif
 
     return SetKeyIdFromPublicKey(cert, rsaKey, eccKey, ed25519Key, ed448Key,
                                  falconKey, mldsaKey, slhDsaKey, NULL,
-                                 mlKemKey, AKID_TYPE);
+                                 mlKemKey, compositeKey, AKID_TYPE);
 }
 
 /* Set SKID from RSA or ECC public key */
 int wc_SetAuthKeyIdFromPublicKey(Cert *cert, RsaKey *rsakey, ecc_key *eckey)
 {
     return SetKeyIdFromPublicKey(cert, rsakey, eckey, NULL, NULL, NULL, NULL,
-                                 NULL, NULL, NULL, AKID_TYPE);
+                                 NULL, NULL, NULL, NULL, AKID_TYPE);
 }
 
 
@@ -38958,7 +39068,7 @@ WC_MAYBE_UNUSED static int EncodeBasicOcspResponse(OcspResponse* resp,
                 XMEMSET(&certSignCtx, 0, sizeof(CertSignCtx));
                 ret = MakeSignature(&certSignCtx, respData, respDataSz,
                         sigData, sigSz, rsaKey, eccKey, NULL, NULL, NULL, NULL,
-                        NULL, NULL, NULL, rng, resp->sigOID, resp->heap);
+                        NULL, NULL, NULL, NULL, rng, resp->sigOID, resp->heap);
                 if (ret > 0) {
                     sigSz = (word32)ret;
                     ret = 0;
@@ -41354,9 +41464,10 @@ int wc_SignCRL_ex(const byte* tbsBuf, int tbsSz, int sType,
 
 /* Sign a CRL TBS with any supported key type and produce the complete CRL DER.
  * key is interpreted according to keyType (RSA_TYPE, ECC_TYPE, ED25519_TYPE,
- * ED448_TYPE, FALCON_*, ML_DSA_*, SLH_DSA_*), the same selector wc_SignCert_ex
- * uses. The signature buffer is sized from the key, so post-quantum signatures
- * get enough room. Stateful hash-based schemes (LMS/XMSS) are rejected.
+ * ED448_TYPE, FALCON_*, ML_DSA_*, SLH_DSA_*, COMPOSITE_TYPE), the same
+ * selector wc_SignCert_ex uses. The signature buffer is sized from the key, so
+ * post-quantum signatures get enough room. Stateful hash-based schemes
+ * (LMS/XMSS) are rejected.
  * tbsBuf: contains the TBS at the beginning
  * tbsSz: size of TBS in tbsBuf
  * sType: signature type matching the key (e.g., CTC_ML_DSA_44)
@@ -41385,6 +41496,7 @@ int wc_SignCRL_ex2(const byte* tbsBuf, int tbsSz, int sType,
     falcon_key*  falconKey  = NULL;
     wc_MlDsaKey* mldsaKey   = NULL;
     SlhDsaKey*   slhDsaKey  = NULL;
+    void*        compositeKey = NULL;
 
     if (tbsBuf == NULL || tbsSz <= 0 || buf == NULL || key == NULL ||
             rng == NULL)
@@ -41430,6 +41542,10 @@ int wc_SignCRL_ex2(const byte* tbsBuf, int tbsSz, int sType,
              keyType == SLH_DSA_SHAKE_256S_TYPE ||
              keyType == SLH_DSA_SHAKE_256F_TYPE)
         slhDsaKey = (SlhDsaKey*)key;
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    else if (keyType == COMPOSITE_TYPE)
+        compositeKey = key;
+#endif
     else if (keyType == LMS_TYPE || keyType == XMSS_TYPE ||
              keyType == XMSSMT_TYPE) {
         /* Stateful hash-based schemes are intentionally rejected for CRL
@@ -41446,7 +41562,7 @@ int wc_SignCRL_ex2(const byte* tbsBuf, int tbsSz, int sType,
     /* The CRL's signatureAlgorithm OID is written from sType while the
      * signature is produced from the key, so reject a mismatch. */
     ret = CheckSigTypeForKey(sType, rsaKey, eccKey, ed25519Key, ed448Key,
-        falconKey, mldsaKey, slhDsaKey, NULL, NULL);
+        falconKey, mldsaKey, slhDsaKey, NULL, NULL, compositeKey);
     if (ret != 0) {
         WOLFSSL_MSG("Signature type does not match signing key");
         return ret;
@@ -41455,7 +41571,7 @@ int wc_SignCRL_ex2(const byte* tbsBuf, int tbsSz, int sType,
     XMEMSET(certSignCtx, 0, sizeof(*certSignCtx));
 
     heap = GetSigningKeyHeap(rsaKey, eccKey, ed25519Key, ed448Key, mldsaKey,
-        slhDsaKey, NULL, NULL);
+        slhDsaKey, NULL, NULL, compositeKey);
 
     /* Copy TBS to output buffer first */
     if ((word32)tbsSz > bufSz)
@@ -41466,7 +41582,7 @@ int wc_SignCRL_ex2(const byte* tbsBuf, int tbsSz, int sType,
      * (ML-DSA/SLH-DSA) signatures, which far exceed a classic signature, get
      * enough room. */
     maxSigSz = GetSignatureBufferSz(rsaKey, eccKey, ed25519Key, ed448Key,
-        falconKey, mldsaKey, slhDsaKey, NULL, NULL);
+        falconKey, mldsaKey, slhDsaKey, NULL, NULL, compositeKey);
     if (maxSigSz <= 0)
         return (maxSigSz < 0) ? maxSigSz : ALGO_ID_E;
 
@@ -41493,7 +41609,7 @@ int wc_SignCRL_ex2(const byte* tbsBuf, int tbsSz, int sType,
     sigSz = MakeSignature(certSignCtx, buf, (word32)tbsSz, certSignCtx->sig,
                           (word32)maxSigSz, rsaKey, eccKey, ed25519Key,
                           ed448Key, falconKey, mldsaKey, slhDsaKey, NULL,
-                          NULL, rng, (word32)sType, heap);
+                          NULL, compositeKey, rng, (word32)sType, heap);
     if (sigSz < 0) {
 #ifndef WOLFSSL_NO_MALLOC
         XFREE(certSignCtx->sig, heap, DYNAMIC_TYPE_TMP_BUFFER);
