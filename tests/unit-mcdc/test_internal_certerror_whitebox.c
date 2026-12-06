@@ -128,6 +128,10 @@ static void wb_check_key_size(WOLFSSL* ssl, WOLFSSL_CTX* ctx)
     /* The size relative to the configured minimum, and the negative sentinel
      * that a working configuration never sets. */
     static const int kMins[] = { -1, 0, 1024, 4096 };
+    /* RSAPublicKey with a one-byte modulus, so the RSA arm reads a size. */
+    static const byte kRsaPub[] = {
+        0x30, 0x06, 0x02, 0x01, 0x7f, 0x02, 0x01, 0x03
+    };
     ProcPeerCertArgs args;
     DecodedCert dCert;
     size_t o, m;
@@ -146,7 +150,11 @@ static void wb_check_key_size(WOLFSSL* ssl, WOLFSSL_CTX* ctx)
                 ssl->options.minRsaKeySz = kMins[m];
                 ssl->options.minEccKeySz = kMins[m];
                 dCert.keyOID = kOids[o];
-                dCert.pubKeySize = 2048;
+                dCert.publicKey = kRsaPub;
+                dCert.pubKeySize = (word32)sizeof(kRsaPub);
+            #ifdef HAVE_ECC
+                dCert.pkCurveOID = ECC_SECP256R1_OID;
+            #endif
                 args.dCert = &dCert;
                 (void)ProcessPeerCertCheckKey(ssl, &args);
                 g_checks++;

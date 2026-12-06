@@ -7704,6 +7704,59 @@ int test_tls_ssl_keeps_ctx_certs(void)
     return EXPECT_RESULT();
 }
 
+#if defined(HAVE_MANUAL_MEMIO_TESTS_DEPENDENCIES) && defined(HAVE_ECC) && \
+    !defined(NO_FILESYSTEM) && !defined(NO_CERTS) && \
+    defined(WOLFSSL_PEM_TO_DER)
+#define TEST_TLS_CHAIN_CA_MIN_KEY
+static int test_chain_ca_min_depth;
+
+static int test_chain_ca_min_verify_cb(int preverify,
+    WOLFSSL_X509_STORE_CTX* store)
+{
+    if (!preverify && (store->error_depth > test_chain_ca_min_depth)) {
+        test_chain_ca_min_depth = store->error_depth;
+    }
+    return preverify;
+}
+#endif
+
+/* The P-256 intermediates of a server chain fail a 264-bit client minimum,
+ * so the verify callback sees an error above the leaf. */
+int test_tls_chain_ca_min_key_size(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_TLS_CHAIN_CA_MIN_KEY
+    WOLFSSL_CTX *ctx_c = NULL, *ctx_s = NULL;
+    WOLFSSL *ssl_c = NULL, *ssl_s = NULL;
+    struct test_memio_ctx test_ctx;
+
+    XMEMSET(&test_ctx, 0, sizeof(test_ctx));
+    ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, NULL, NULL,
+        wolfSSLv23_client_method, wolfSSLv23_server_method), 0);
+    ExpectIntEQ(wolfSSL_CTX_use_certificate_chain_file(ctx_s,
+        "./certs/intermediate/server-chain-ecc.pem"), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_CTX_use_PrivateKey_file(ctx_s, "./certs/ecc-key.pem",
+        WOLFSSL_FILETYPE_PEM), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_CTX_load_verify_locations(ctx_c,
+        "./certs/ca-ecc-cert.pem", NULL), WOLFSSL_SUCCESS);
+    wolfSSL_CTX_set_verify(ctx_c, WOLFSSL_VERIFY_PEER,
+        test_chain_ca_min_verify_cb);
+    ExpectIntEQ(wolfSSL_CTX_SetMinEccKey_Sz(ctx_c, 264), WOLFSSL_SUCCESS);
+    ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, &ssl_c, &ssl_s,
+        wolfSSLv23_client_method, wolfSSLv23_server_method), 0);
+
+    test_chain_ca_min_depth = 0;
+    ExpectIntEQ(test_memio_do_handshake(ssl_c, ssl_s, 10, NULL), -1);
+    ExpectIntGT(test_chain_ca_min_depth, 0);
+
+    wolfSSL_free(ssl_c);
+    wolfSSL_free(ssl_s);
+    wolfSSL_CTX_free(ctx_c);
+    wolfSSL_CTX_free(ctx_s);
+#endif
+    return EXPECT_RESULT();
+}
+
 /* Regression test for the post-ALPN_Select PSK-head check.
  * When ALPN_Select runs before CheckPreSharedKeys (so the per-PSK
  * binding check has the negotiated ALPN available), TLSX_SetALPN

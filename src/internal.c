@@ -15882,6 +15882,52 @@ int MatchDomainName(const char* pattern, int patternLen, const char* str,
 }
 
 
+/* Get the size in bytes of a certificate's RSA modulus or ECC curve.
+ *
+ * @param [in] cert  Decoded certificate.
+ * @return  Key size in bytes on success.
+ * @return  Negative when the key cannot be decoded or is not RSA or ECC.
+ */
+int GetCertKeySz(const DecodedCert* cert)
+{
+    int keySz = WC_NO_ERR_TRACE(BAD_FUNC_ARG);
+#ifndef NO_RSA
+    word32 idx = 0;
+    word32 nSz = 0;
+#endif
+
+    switch (cert->keyOID) {
+#ifndef NO_RSA
+    #ifdef WC_RSA_PSS
+        case RSAPSSk:
+    #endif
+        case RSAk:
+            keySz = wc_RsaPublicKeyDecode_ex(cert->publicKey, &idx,
+                cert->pubKeySize, NULL, &nSz, NULL, NULL);
+            if (keySz == 0) {
+                keySz = (int)nSz;
+            }
+            break;
+#endif /* !NO_RSA */
+#ifdef HAVE_ECC
+        case ECDSAk:
+        #ifdef WOLFSSL_CUSTOM_CURVES
+            if ((cert->pkCurveOID == 0) && (cert->pkCurveSize != 0)) {
+                keySz = cert->pkCurveSize;
+                break;
+            }
+        #endif
+            keySz = wc_ecc_get_curve_size_from_id(wc_ecc_get_oid(
+                cert->pkCurveOID, NULL, NULL));
+            break;
+#endif /* HAVE_ECC */
+        default:
+            break;
+    }
+
+    return keySz;
+}
+
 /* Check that alternative names, if they exists, match the domain.
  * Fail if there are wild patterns and they didn't match.
  * Check the common name if no alternative names matched.
@@ -18877,8 +18923,7 @@ static int ProcessPeerCertCheckKey(WOLFSSL* ssl, ProcPeerCertArgs* args)
         #endif
         case RSAk:
             if (ssl->options.minRsaKeySz < 0 ||
-                    args->dCert->pubKeySize <
-                     (word16)ssl->options.minRsaKeySz) {
+                    GetCertKeySz(args->dCert) < ssl->options.minRsaKeySz) {
                 WOLFSSL_MSG(
                     "RSA key size in cert chain error");
                 ret = RSA_KEY_SIZE_E;
@@ -18889,8 +18934,7 @@ static int ProcessPeerCertCheckKey(WOLFSSL* ssl, ProcPeerCertArgs* args)
     #ifdef HAVE_ECC
         case ECDSAk:
             if (ssl->options.minEccKeySz < 0 ||
-                    args->dCert->pubKeySize <
-                     (word16)ssl->options.minEccKeySz) {
+                    GetCertKeySz(args->dCert) < ssl->options.minEccKeySz) {
                 WOLFSSL_MSG(
                     "ECC key size in cert chain error");
                 ret = ECC_KEY_SIZE_E;
