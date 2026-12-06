@@ -2517,6 +2517,21 @@ WOLFSSL_LOCAL int  CheckIPAddr(DecodedCert* dCert, const char* ipasc,
                                size_t ipascLen);
 WOLFSSL_LOCAL void CopyDecodedName(WOLFSSL_X509_NAME* name, DecodedCert* dCert, int nameType);
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+WOLFSSL_LOCAL int  CheckCompositeKeySize(word32 keyOID, short minRsaKeySz,
+                                         short minEccKeySz,
+                                         short minMlDsaKeySz);
+#ifndef NO_RSA
+    #define COMPOSITE_MIN_RSA_SZ(o) ((o)->minRsaKeySz)
+#else
+    #define COMPOSITE_MIN_RSA_SZ(o) 0
+#endif
+#if defined(HAVE_ECC) || defined(HAVE_ED25519) || defined(HAVE_ED448)
+    #define COMPOSITE_MIN_ECC_SZ(o) ((o)->minEccKeySz)
+#else
+    #define COMPOSITE_MIN_ECC_SZ(o) 0
+#endif
+#endif
 WOLFSSL_LOCAL int  SetupTicket(WOLFSSL* ssl);
 WOLFSSL_LOCAL int  CreateTicket(WOLFSSL* ssl);
 WOLFSSL_LOCAL int  DefTicketHintTooLarge(WOLFSSL* ssl);

@@ -15928,6 +15928,48 @@ int GetCertKeySz(const DecodedCert* cert)
     return keySz;
 }
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/* Check each component of a composite key against the minimum key sizes. */
+int CheckCompositeKeySize(word32 keyOID, short minRsaKeySz, short minEccKeySz,
+    short minMlDsaKeySz)
+{
+    wc_CompositeInfo info;
+    int ret = wc_CompositeTypeGetInfo(wc_CompositeTypeFromOid(keyOID), &info);
+
+    if ((ret == 0) && ((info.firstAlgo != WC_COMPOSITE_ALGO_MLDSA) ||
+            (minMlDsaKeySz < 0) || (info.firstKeySz < (word32)minMlDsaKeySz))) {
+        ret = MLDSA_KEY_SIZE_E;
+    }
+    if (ret == 0) {
+        switch (info.secondAlgo) {
+            case WC_COMPOSITE_ALGO_RSA_PSS:
+            case WC_COMPOSITE_ALGO_RSA_PKCS15:
+                if ((minRsaKeySz < 0) ||
+                        (info.secondKeySz < (word32)minRsaKeySz)) {
+                    ret = RSA_KEY_SIZE_E;
+                }
+                break;
+            case WC_COMPOSITE_ALGO_ECDSA:
+            case WC_COMPOSITE_ALGO_ED25519:
+            case WC_COMPOSITE_ALGO_ED448:
+                if ((minEccKeySz < 0) ||
+                        (info.secondKeySz < (word32)minEccKeySz)) {
+                    ret = ECC_KEY_SIZE_E;
+                }
+                break;
+            default:
+                ret = BAD_STATE_E;
+                break;
+        }
+    }
+    if (ret != 0) {
+        WOLFSSL_MSG("Composite component key size error");
+        WOLFSSL_ERROR_VERBOSE(ret);
+    }
+    return ret;
+}
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
+
 /* Check that alternative names, if they exists, match the domain.
  * Fail if there are wild patterns and they didn't match.
  * Check the common name if no alternative names matched.
@@ -19035,6 +19077,16 @@ static int ProcessPeerCertCheckKey(WOLFSSL* ssl, ProcPeerCertArgs* args)
             break;
     #endif /* WOLFSSL_HAVE_MLDSA */
         default:
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (wc_CompositeTypeFromOid(args->dCert->keyOID) !=
+                    WC_COMPOSITE_NONE) {
+                ret = CheckCompositeKeySize(args->dCert->keyOID,
+                    COMPOSITE_MIN_RSA_SZ(&ssl->options),
+                    COMPOSITE_MIN_ECC_SZ(&ssl->options),
+                    ssl->options.minMlDsaKeySz);
+                break;
+            }
+        #endif
             WOLFSSL_MSG("Key size not checked");
             /* key not being checked for size if not in
                switch */

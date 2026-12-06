@@ -6260,6 +6260,9 @@ const byte* OidFromId(word32 id, word32 type, word32* oidSz)
                     break;
             #endif /* WOLFSSL_HAVE_XMSS */
                 default:
+                #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+                    oid = wc_CompositeOidFromSum(id, oidSz);
+                #endif
                     break;
             }
             break;
@@ -14728,6 +14731,12 @@ static int GetCertKey(DecodedCert* cert, const byte* source, word32* inOutIdx,
             break;
     #endif /* NO_DSA */
         default:
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (wc_CompositeTypeFromOid(cert->keyOID) != WC_COMPOSITE_NONE) {
+                ret = StoreKey(cert, source, &srcIdx, maxIdx);
+                break;
+            }
+        #endif
             WOLFSSL_MSG("Unknown or not compiled in key OID");
             WOLFSSL_ERROR_VERBOSE(ASN_UNKNOWN_OID_E);
             ret = ASN_UNKNOWN_OID_E;
@@ -17862,6 +17871,9 @@ static WC_INLINE int IsSigAlgoNoParams(word32 algoOID)
               || (algoOID == XMSSk)
               || (algoOID == XMSSMTk)
         #endif
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+              || (wc_CompositeTypeFromOid(algoOID) != WC_COMPOSITE_NONE)
+        #endif
     );
 }
 
@@ -18244,6 +18256,17 @@ void FreeSignatureCtx(SignatureCtx* sigCtx)
                 break;
         #endif /* WOLFSSL_HAVE_XMSS */
             default:
+            #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+                if (wc_CompositeTypeFromOid(sigCtx->keyOID) !=
+                        WC_COMPOSITE_NONE) {
+                    wc_CompositeKey_Free(sigCtx->key.composite);
+                #ifndef WOLFSSL_NO_MALLOC
+                    XFREE(sigCtx->key.composite, sigCtx->heap,
+                        DYNAMIC_TYPE_COMPOSITE);
+                    sigCtx->key.composite = NULL;
+                #endif
+                }
+            #endif
                 break;
         } /* switch (keyOID) */
     #ifndef WOLFSSL_NO_MALLOC
@@ -18458,6 +18481,18 @@ static int HashForSignature(const byte* buf, word32 bufSz, word32 sigOID,
     #endif
 
         default:
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (wc_CompositeTypeFromOid(sigOID) != WC_COMPOSITE_NONE) {
+                word32 phSz = WC_MAX_DIGEST_SIZE;
+
+                ret = wc_CompositeTypePreHash(wc_CompositeTypeFromOid(sigOID),
+                    buf, bufSz, digest, &phSz, heap, devId);
+                if (ret == 0) {
+                    *digestSz = (int)phSz;
+                }
+                break;
+            }
+        #endif
             ret = HASH_TYPE_E;
             WOLFSSL_MSG("Hash for Signature has unsupported type");
     }
@@ -18665,10 +18700,45 @@ static int SigOidMatchesKeyOid(word32 sigOID, word32 keyOID)
     #endif
     }
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (wc_CompositeTypeFromOid(keyOID) != WC_COMPOSITE_NONE) {
+        return (sigOID == keyOID);
+    }
+#endif
+
     /* Default to reject unknown key types */
     (void)sigOID;
     return 0;
 }
+
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_VERIFY)
+static int ConfirmSigCompositeKey(SignatureCtx* sigCtx, word32 keyOID,
+    const byte* key, word32 keySz)
+{
+    int ret = 0;
+
+    sigCtx->verify = 0;
+#ifndef WOLFSSL_NO_MALLOC
+    sigCtx->key.composite = (wc_CompositeKey*)XMALLOC(sizeof(wc_CompositeKey),
+        sigCtx->heap, DYNAMIC_TYPE_COMPOSITE);
+    if (sigCtx->key.composite == NULL) {
+        ret = MEMORY_E;
+    }
+#endif
+    if (ret == 0) {
+        ret = wc_CompositeKey_Init(sigCtx->key.composite, sigCtx->heap,
+            sigCtx->devId);
+    }
+    if (ret == 0) {
+        ret = wc_CompositeKey_SetType(sigCtx->key.composite,
+            wc_CompositeTypeFromOid(keyOID));
+    }
+    if (ret == 0) {
+        ret = wc_CompositeKey_ImportPublic(sigCtx->key.composite, key, keySz);
+    }
+    return ret;
+}
+#endif
 
 /* Return codes: 0=Success, Negative (see error-crypt.h), ASN_SIG_CONFIRM_E */
 int ConfirmSignature(SignatureCtx* sigCtx,
@@ -19250,6 +19320,14 @@ int ConfirmSignature(SignatureCtx* sigCtx,
                 }
             #endif /* WOLFSSL_HAVE_XMSS */
                 default:
+                #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && \
+                    defined(WC_COMPOSITE_VERIFY)
+                    if (wc_CompositeTypeFromOid(keyOID) != WC_COMPOSITE_NONE) {
+                        ret = ConfirmSigCompositeKey(sigCtx, keyOID, key,
+                            keySz);
+                        break;
+                    }
+                #endif
                     WOLFSSL_MSG("Verify Key type unknown");
                     ret = ASN_UNKNOWN_OID_E;
                     WOLFSSL_ERROR_VERBOSE(ret);
@@ -19494,6 +19572,15 @@ int ConfirmSignature(SignatureCtx* sigCtx,
                 }
             #endif /* WOLFSSL_HAVE_XMSS */
                 default:
+                #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && \
+                    defined(WC_COMPOSITE_VERIFY)
+                    if (wc_CompositeTypeFromOid(keyOID) != WC_COMPOSITE_NONE) {
+                        ret = wc_CompositeKey_VerifyPreHash(
+                            sigCtx->key.composite, sig, sigSz, NULL, 0,
+                            sigCtx->digest, (word32)sigCtx->digestSz,
+                            &sigCtx->verify);
+                    }
+                #endif
                     break;
             }  /* switch (keyOID) */
 
@@ -19745,6 +19832,14 @@ int ConfirmSignature(SignatureCtx* sigCtx,
                 }
             #endif /* WOLFSSL_HAVE_XMSS */
                 default:
+                #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && \
+                    defined(WC_COMPOSITE_VERIFY)
+                    if ((wc_CompositeTypeFromOid(keyOID) !=
+                            WC_COMPOSITE_NONE) && (sigCtx->verify != 1)) {
+                        WOLFSSL_MSG("Composite Verify didn't match");
+                        ret = ASN_SIG_CONFIRM_E;
+                    }
+                #endif
                     break;
             }  /* switch (keyOID) */
 
@@ -26927,6 +27022,18 @@ int ParseCertRelative(DecodedCert* cert, int type, int verify,
                 && !cert->selfIssued
         #endif
         ) {
+            WOLFSSL_ERROR_VERBOSE(KEYUSAGE_E);
+            return KEYUSAGE_E;
+        }
+    #endif
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        /* RFC 10073: a composite key only signs. */
+        if (cert->extKeyUsageSet &&
+                (wc_CompositeTypeFromOid(cert->keyOID) != WC_COMPOSITE_NONE) &&
+                (((cert->extKeyUsage & (KEYUSE_KEY_ENCIPHER |
+                    KEYUSE_DATA_ENCIPHER | KEYUSE_KEY_AGREE |
+                    KEYUSE_ENCIPHER_ONLY | KEYUSE_DECIPHER_ONLY)) != 0) ||
+                 (cert->extKeyUsage == 0))) {
             WOLFSSL_ERROR_VERBOSE(KEYUSAGE_E);
             return KEYUSAGE_E;
         }

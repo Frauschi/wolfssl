@@ -35,6 +35,8 @@
 #include <wolfssl/wolfcrypt/types.h>
 #include <wolfssl/wolfcrypt/wc_composite.h>
 #include <wolfssl/wolfcrypt/asn_public.h>
+#include <wolfssl/wolfcrypt/asn.h>
+#include <wolfssl/internal.h>
 #include <tests/api/api.h>
 #include <tests/api/test_composite.h>
 #include <tests/api/test_composite_vectors.h>
@@ -42,6 +44,7 @@
 #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
 
 #define TEST_COMP_BUF_SZ    6144
+#define TEST_COMP_OID_SZ    8
 
 /* Init without a type, so a decoder sets it. */
 static wc_CompositeKey* test_comp_new_untyped(void)
@@ -286,12 +289,12 @@ int test_wc_composite_kat(void)
 }
 
 #ifdef TEST_COMP_KAT_ROWS
-/* Write a minimal DER SEQUENCE header for len; returns its size. */
-static word32 test_comp_seq_hdr(byte* out, word32 len)
+/* Write a minimal DER header for tag and len; returns its size. */
+static word32 test_comp_hdr(byte* out, byte tag, word32 len)
 {
     word32 i = 0;
 
-    out[i++] = 0x30;
+    out[i++] = tag;
     if (len >= 0x100) {
         out[i++] = 0x82;
         out[i++] = (byte)(len >> 8);
@@ -315,7 +318,7 @@ static int test_comp_add_null(const byte* der, word32 derSz, word32 algOff,
     if ((derSz < at + 12) || (der[at] != 0x30) || (der[at + 1] != 0x0a)) {
         return BAD_FUNC_ARG;
     }
-    i = test_comp_seq_hdr(out, derSz - hdr + 2);
+    i = test_comp_hdr(out, 0x30, derSz - hdr + 2);
     XMEMCPY(out + i, der + hdr, algOff);
     i += algOff;
     out[i++] = 0x30;
@@ -336,7 +339,7 @@ static word32 test_comp_pkcs8_v2(const byte* v1, word32 v1Sz, const byte* pk,
 {
     word32 hdr = (v1[1] < 0x80) ? 2 : (word32)(2 + (v1[1] & 0x7f));
     word32 bodySz = v1Sz - hdr;
-    word32 i = test_comp_seq_hdr(out, bodySz + 4 + 1 + pkSz);
+    word32 i = test_comp_hdr(out, 0x30, bodySz + 4 + 1 + pkSz);
 
     XMEMCPY(out + i, v1 + hdr, bodySz);
     out[i + 2] = 1;
@@ -650,6 +653,395 @@ int test_wc_composite_der(void)
     #endif
 #endif
 #ifdef TEST_COMP_KAT_ROWS
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+#if defined(TEST_COMP_KAT_ROWS) && defined(WC_COMPOSITE_VERIFY) && \
+    !defined(NO_CERTS) && !defined(WOLFCRYPT_ONLY)
+    #define TEST_COMP_CERT_VERIFY
+#endif
+#if defined(TEST_COMP_CERT_VERIFY) && !defined(NO_TLS) && \
+    !defined(NO_WOLFSSL_CLIENT) && !defined(NO_RSA) && defined(HAVE_ECC)
+    #define TEST_COMP_CA_MIN
+#endif
+#if defined(TEST_COMP_CERT_VERIFY) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512) && \
+    defined(HAVE_ECC_SIGN)
+    #define TEST_COMP_STRIP
+#endif
+
+#ifdef TEST_COMP_KAT_ROWS
+#ifdef TEST_COMP_CERT_VERIFY
+/* Last OID arc of each in-tree App E row. */
+static const struct {
+    int type;
+    byte arc;
+} test_comp_kat_arcs[] = {
+#ifdef WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512
+    { WC_COMPOSITE_MLDSA44_ED25519_SHA512, 39 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PSS_SHA512
+    { WC_COMPOSITE_MLDSA65_RSA3072_PSS_SHA512, 41 },
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512
+    { WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512, 45 },
+#endif
+};
+
+/* Arc of another compiled App E row, or 0 when there is none. */
+static byte test_comp_other_arc(int type)
+{
+    size_t i;
+
+    for (i = 0; i < sizeof(test_comp_kat_arcs) / sizeof(*test_comp_kat_arcs);
+            i++) {
+        if (test_comp_kat_arcs[i].type != type) {
+            return test_comp_kat_arcs[i].arc;
+        }
+    }
+    return 0;
+}
+
+/* Verify cert with ca loaded as a user CA. */
+static int test_comp_cm_verify(const byte* ca, word32 caSz, const byte* cert,
+    word32 certSz)
+{
+    WOLFSSL_CERT_MANAGER* cm = wolfSSL_CertManagerNew();
+    int ret = MEMORY_E;
+
+    if (cm != NULL) {
+        ret = wolfSSL_CertManagerLoadCABufferType(cm, ca, (long)caSz,
+            WOLFSSL_FILETYPE_ASN1, 0, 0, WOLFSSL_USER_CA);
+    }
+    if (ret == WOLFSSL_SUCCESS) {
+        ret = wolfSSL_CertManagerVerifyBuffer(cm, cert, (long)certSz,
+            WOLFSSL_FILETYPE_ASN1);
+    }
+    wolfSSL_CertManagerFree(cm);
+    return ret;
+}
+#endif
+
+#ifdef TEST_COMP_CA_MIN
+/* Load ca as a trusted CA under the given RSA and ECC minimums in bits and
+ * ML-DSA minimum in bytes. */
+static int test_comp_ca_min(const byte* ca, word32 caSz, short rsaBits,
+    short eccBits, short mlDsaSz)
+{
+    WOLFSSL_CTX* ctx = wolfSSL_CTX_new(wolfSSLv23_client_method());
+    int ret = WC_NO_ERR_TRACE(MEMORY_E);
+
+    if (ctx != NULL) {
+        wolfSSL_CTX_set_verify(ctx, WOLFSSL_VERIFY_PEER, NULL);
+        ctx->cm->minMlDsaKeySz = mlDsaSz;
+        ret = wolfSSL_CTX_SetMinRsaKey_Sz(ctx, rsaBits);
+    }
+    if (ret == WOLFSSL_SUCCESS) {
+        ret = wolfSSL_CTX_SetMinEccKey_Sz(ctx, eccBits);
+    }
+    if (ret == WOLFSSL_SUCCESS) {
+        ret = wolfSSL_CTX_load_verify_buffer(ctx, ca, (long)caSz,
+            WOLFSSL_FILETYPE_ASN1);
+    }
+    wolfSSL_CTX_free(ctx);
+    return ret;
+}
+#endif
+
+static int test_comp_parse(const byte* der, word32 derSz)
+{
+    DecodedCert cert;
+    int ret;
+
+    wc_InitDecodedCert(&cert, der, derSz, NULL);
+    ret = wc_ParseCert(&cert, CERT_TYPE, NO_VERIFY, NULL);
+    wc_FreeDecodedCert(&cert);
+    return ret;
+}
+
+#ifdef TEST_COMP_CERT_VERIFY
+/* Rebuild x5c into out with the first keep bytes of its signature followed by
+ * tail; returns the new size, or 0 on error. */
+static word32 test_comp_cert_sig(const byte* x5c, word32 x5cSz, word32 keep,
+    const byte* tail, word32 tailSz, byte* out)
+{
+    DecodedCert cert;
+    word32 algSz = 2 + 2 + TEST_COMP_OID_SZ;
+    word32 tbsSz;
+    word32 bitSz = 1 + keep + tailSz;
+    word32 i = 0;
+
+    wc_InitDecodedCert(&cert, x5c, x5cSz, NULL);
+    if ((wc_ParseCert(&cert, CERT_TYPE, NO_VERIFY, NULL) == 0) &&
+            (keep <= cert.sigLength)) {
+        tbsSz = cert.sigIndex - cert.certBegin;
+        i = test_comp_hdr(out, 0x30, tbsSz + algSz + 4 + bitSz);
+        XMEMCPY(out + i, x5c + cert.certBegin, tbsSz);
+        i += tbsSz;
+        XMEMCPY(out + i, x5c + cert.sigIndex, algSz);
+        i += algSz;
+        i += test_comp_hdr(out + i, 0x03, bitSz);
+        out[i++] = 0x00;
+        XMEMCPY(out + i, cert.signature, keep);
+        i += keep;
+        if (tailSz > 0) {
+            XMEMCPY(out + i, tail, tailSz);
+            i += tailSz;
+        }
+    }
+    wc_FreeDecodedCert(&cert);
+    return i;
+}
+#endif
+
+static int test_comp_cert_row(int type, const byte* x5c, word32 x5cSz,
+    word32 pkOff, word32 pkSz, int sizeErr)
+{
+    EXPECT_DECLS;
+    DecodedCert cert;
+    byte* buf = NULL;
+    word32 sigSz = 0;
+    word32 i = 0;
+
+    ExpectNotNull(buf = (byte*)XMALLOC(x5cSz + 8, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+
+    /* The App E certificate parses with the composite key and signature. */
+    wc_InitDecodedCert(&cert, x5c, x5cSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&cert, CERT_TYPE, NO_VERIFY, NULL), 0);
+    ExpectIntEQ(cert.keyOID, wc_CompositeTypeToOid(type));
+    ExpectIntEQ(cert.signatureOID, wc_CompositeTypeToOid(type));
+    ExpectIntEQ(cert.pubKeySize, pkSz);
+    ExpectBufEQ(cert.publicKey, x5c + pkOff, pkSz);
+    sigSz = cert.sigLength;
+    wc_FreeDecodedCert(&cert);
+
+#if defined(WC_COMPOSITE_VERIFY) && \
+    (defined(OPENSSL_EXTRA) || defined(WOLFSSL_SMALL_CERT_VERIFY))
+    ExpectIntEQ(wc_CheckCertSigPubKey(x5c, x5cSz, NULL, x5c + pkOff, pkSz,
+        (int)wc_CompositeTypeToOid(type)), 0);
+#endif
+#ifdef TEST_COMP_CERT_VERIFY
+    /* The self-signed cert verifies against itself, but not when altered. */
+    ExpectIntEQ(test_comp_cm_verify(x5c, x5cSz, x5c, x5cSz),
+        WOLFSSL_SUCCESS);
+    if (buf != NULL) {
+        XMEMCPY(buf, x5c, x5cSz);
+        buf[x5cSz - 1] ^= 0x01;
+    }
+    ExpectIntEQ(test_comp_cm_verify(x5c, x5cSz, buf, x5cSz),
+        WC_NO_ERR_TRACE(ASN_SIG_CONFIRM_E));
+
+    /* A signature one byte short parses but does not verify. */
+    if (buf != NULL) {
+        ExpectIntGT(i = test_comp_cert_sig(x5c, x5cSz, sigSz - 1, NULL, 0,
+            buf), 0);
+    }
+    ExpectIntEQ(test_comp_parse(buf, i), 0);
+    ExpectIntEQ(test_comp_cm_verify(x5c, x5cSz, buf, i),
+        WC_NO_ERR_TRACE(ASN_SIG_CONFIRM_E));
+#else
+    (void)sigSz;
+    (void)i;
+#endif
+#ifdef TEST_COMP_CA_MIN
+    /* The traditional component is held to the RSA and ECC minimums. */
+    ExpectIntEQ(test_comp_ca_min(x5c, x5cSz, 3072, 256, 0), WOLFSSL_SUCCESS);
+    ExpectIntEQ(test_comp_ca_min(x5c, x5cSz, 4096, 528, 0), sizeErr);
+#else
+    (void)sizeErr;
+#endif
+
+    XFREE(buf, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    return EXPECT_RESULT();
+}
+
+/* Rejections that do not depend on the row, run on one App E cert. */
+static int test_comp_cert_neg(int type, const byte* x5c, word32 x5cSz)
+{
+    EXPECT_DECLS;
+    DecodedCert cert;
+    byte* buf = NULL;
+    word32 algOff = 0;
+    word32 tbsOff = 0;
+    word32 tbsAlgOff = 0;
+    word32 i = 0;
+#ifdef TEST_COMP_CERT_VERIFY
+    byte arc = 0;
+#endif
+#ifdef TEST_COMP_CA_MIN
+    wc_CompositeInfo info;
+#endif
+
+    (void)type;
+    ExpectNotNull(buf = (byte*)XMALLOC(x5cSz + 8, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    wc_InitDecodedCert(&cert, x5c, x5cSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&cert, CERT_TYPE, NO_VERIFY, NULL), 0);
+    algOff = cert.sigIndex;
+    tbsOff = cert.certBegin;
+    wc_FreeDecodedCert(&cert);
+    /* The TBS signature AlgorithmIdentifier is the first copy of the outer
+     * one. */
+    tbsAlgOff = tbsOff;
+    while ((tbsAlgOff < algOff) && (XMEMCMP(x5c + tbsAlgOff, x5c + algOff,
+            2 + 2 + TEST_COMP_OID_SZ) != 0)) {
+        tbsAlgOff++;
+    }
+    ExpectIntLT(tbsAlgOff, algOff);
+
+    /* Signature algorithm parameters must be absent. */
+    if ((buf != NULL) && (test_comp_add_null(x5c, x5cSz, algOff - tbsOff, buf,
+            &i) != 0)) {
+        i = 0;
+    }
+    ExpectIntGT(i, 0);
+    ExpectIntEQ(test_comp_parse(buf, i), WC_NO_ERR_TRACE(ASN_PARSE_E));
+    i = 0;
+
+#ifdef TEST_COMP_CERT_VERIFY
+    /* Both signature OIDs naming another composite than the key. */
+    arc = test_comp_other_arc(type);
+    if ((buf != NULL) && (arc != 0) && (tbsAlgOff < algOff)) {
+        XMEMCPY(buf, x5c, x5cSz);
+        buf[algOff + 2 + 2 + TEST_COMP_OID_SZ - 1] = arc;
+        buf[tbsAlgOff + 2 + 2 + TEST_COMP_OID_SZ - 1] = arc;
+        ExpectIntEQ(test_comp_cm_verify(x5c, x5cSz, buf, x5cSz),
+            WC_NO_ERR_TRACE(ASN_SIG_OID_E));
+    }
+#endif
+
+    /* keyUsage with keyEncipherment, or with no signing bit, is rejected. */
+    while ((i + 12 < x5cSz) && (XMEMCMP(x5c + i,
+            "\x06\x03\x55\x1d\x0f\x01\x01\xff\x04\x04\x03\x02", 12) != 0)) {
+        i++;
+    }
+    ExpectIntLT(i + 13, x5cSz);
+    if ((buf != NULL) && (i + 13 < x5cSz)) {
+        XMEMCPY(buf, x5c, x5cSz);
+        buf[i + 12] = 0x05;
+        buf[i + 13] = 0xa0;
+    }
+    ExpectIntEQ(test_comp_parse(buf, x5cSz), WC_NO_ERR_TRACE(KEYUSAGE_E));
+    if ((buf != NULL) && (i + 13 < x5cSz)) {
+        buf[i + 12] = 0x00;
+        buf[i + 13] = 0x00;
+    }
+    ExpectIntEQ(test_comp_parse(buf, x5cSz), WC_NO_ERR_TRACE(KEYUSAGE_E));
+
+#ifdef TEST_COMP_CA_MIN
+    /* The ML-DSA component is held to the ML-DSA minimum. */
+    ExpectIntEQ(wc_CompositeTypeGetInfo(type, &info), 0);
+    ExpectIntEQ(test_comp_ca_min(x5c, x5cSz, 3072, 256,
+        (short)info.firstKeySz), WOLFSSL_SUCCESS);
+    ExpectIntEQ(test_comp_ca_min(x5c, x5cSz, 3072, 256,
+        (short)(info.firstKeySz + 1)), WC_NO_ERR_TRACE(MLDSA_KEY_SIZE_E));
+#endif
+
+    XFREE(buf, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    return EXPECT_RESULT();
+}
+
+#ifdef TEST_COMP_STRIP
+/* Replace the ECDSA part of the App E signature with a valid ECDSA signature
+ * over the TBS alone; the composite must still reject it. */
+static int test_comp_cert_strip(const byte* x5c, word32 x5cSz,
+    const byte* sk, word32 skSz, WC_RNG* rng)
+{
+    EXPECT_DECLS;
+    DecodedCert cert;
+    ecc_key ecc;
+    byte* out = NULL;
+    byte hash[WC_SHA256_DIGEST_SIZE];
+    byte eccSig[ECC_MAX_SIG_SIZE];
+    word32 eccSigSz = sizeof(eccSig);
+    word32 idx = 0;
+    word32 i = 0;
+
+    XMEMSET(&ecc, 0, sizeof(ecc));
+    ExpectNotNull(out = (byte*)XMALLOC(x5cSz + 64, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    wc_InitDecodedCert(&cert, x5c, x5cSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&cert, CERT_TYPE, NO_VERIFY, NULL), 0);
+    ExpectIntEQ(wc_ecc_init(&ecc), 0);
+    ExpectIntEQ(wc_EccPrivateKeyDecode(sk + MLDSA_SEED_SZ, &idx, &ecc,
+        skSz - MLDSA_SEED_SZ), 0);
+    ExpectIntEQ(wc_Sha256Hash(x5c + cert.certBegin,
+        cert.sigIndex - cert.certBegin, hash), 0);
+    wc_FreeDecodedCert(&cert);
+    ExpectIntEQ(wc_ecc_sign_hash(hash, sizeof(hash), eccSig, &eccSigSz, rng,
+        &ecc), 0);
+
+    if ((out != NULL) && EXPECT_SUCCESS()) {
+        ExpectIntGT(i = test_comp_cert_sig(x5c, x5cSz, WC_MLDSA_65_SIG_SIZE,
+            eccSig, eccSigSz, out), 0);
+    }
+    ExpectIntEQ(test_comp_parse(out, i), 0);
+    ExpectIntEQ(test_comp_cm_verify(x5c, x5cSz, out, i),
+        WC_NO_ERR_TRACE(ASN_SIG_CONFIRM_E));
+
+    wc_ecc_free(&ecc);
+    XFREE(out, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    return EXPECT_RESULT();
+}
+#endif
+#endif /* TEST_COMP_KAT_ROWS */
+
+int test_wc_composite_cert(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_STRIP
+    WC_RNG rng;
+#endif
+
+#ifdef WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512
+    ExpectIntEQ(test_comp_cert_row(WC_COMPOSITE_MLDSA44_ED25519_SHA512,
+        composite_kat_mldsa44_ed25519_x5c,
+        sizeof(composite_kat_mldsa44_ed25519_x5c),
+        COMPOSITE_KAT_MLDSA44_ED25519_PK_OFF,
+        COMPOSITE_KAT_MLDSA44_ED25519_PK_SZ,
+        WC_NO_ERR_TRACE(ECC_KEY_SIZE_E)), TEST_SUCCESS);
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PSS_SHA512
+    ExpectIntEQ(test_comp_cert_row(WC_COMPOSITE_MLDSA65_RSA3072_PSS_SHA512,
+        composite_kat_mldsa65_rsa3072_pss_x5c,
+        sizeof(composite_kat_mldsa65_rsa3072_pss_x5c),
+        COMPOSITE_KAT_MLDSA65_RSA3072_PSS_PK_OFF,
+        COMPOSITE_KAT_MLDSA65_RSA3072_PSS_PK_SZ,
+        WC_NO_ERR_TRACE(RSA_KEY_SIZE_E)), TEST_SUCCESS);
+#endif
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512
+    ExpectIntEQ(test_comp_cert_row(WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512,
+        composite_kat_mldsa65_ecdsa_p256_x5c,
+        sizeof(composite_kat_mldsa65_ecdsa_p256_x5c),
+        COMPOSITE_KAT_MLDSA65_ECDSA_P256_PK_OFF,
+        COMPOSITE_KAT_MLDSA65_ECDSA_P256_PK_SZ,
+        WC_NO_ERR_TRACE(ECC_KEY_SIZE_E)), TEST_SUCCESS);
+#endif
+#if defined(WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512)
+    ExpectIntEQ(test_comp_cert_neg(WC_COMPOSITE_MLDSA44_ED25519_SHA512,
+        composite_kat_mldsa44_ed25519_x5c,
+        sizeof(composite_kat_mldsa44_ed25519_x5c)), TEST_SUCCESS);
+#elif defined(WC_COMPOSITE_HAVE_MLDSA65_RSA3072_PSS_SHA512)
+    ExpectIntEQ(test_comp_cert_neg(WC_COMPOSITE_MLDSA65_RSA3072_PSS_SHA512,
+        composite_kat_mldsa65_rsa3072_pss_x5c,
+        sizeof(composite_kat_mldsa65_rsa3072_pss_x5c)), TEST_SUCCESS);
+#elif defined(WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512)
+    ExpectIntEQ(test_comp_cert_neg(WC_COMPOSITE_MLDSA65_ECDSA_P256_SHA512,
+        composite_kat_mldsa65_ecdsa_p256_x5c,
+        sizeof(composite_kat_mldsa65_ecdsa_p256_x5c)), TEST_SUCCESS);
+#endif
+#ifdef TEST_COMP_STRIP
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(test_comp_cert_strip(composite_kat_mldsa65_ecdsa_p256_x5c,
+        sizeof(composite_kat_mldsa65_ecdsa_p256_x5c),
+        composite_kat_mldsa65_ecdsa_p256_sk_pkcs8 +
+            COMPOSITE_KAT_MLDSA65_ECDSA_P256_SK_OFF,
+        sizeof(composite_kat_mldsa65_ecdsa_p256_sk_pkcs8) -
+            COMPOSITE_KAT_MLDSA65_ECDSA_P256_SK_OFF, &rng), TEST_SUCCESS);
     wc_FreeRng(&rng);
 #endif
     return EXPECT_RESULT();

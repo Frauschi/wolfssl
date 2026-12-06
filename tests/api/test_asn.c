@@ -3181,6 +3181,10 @@ int test_ParseCert_spki_null_params(void)
         /* SLH-DSA-SHAKE-128s */
         { 9, { 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x1a } },
     #endif
+    #ifdef WC_COMPOSITE_HAVE_MLDSA44_ED25519_SHA512
+        /* id-MLDSA44-Ed25519-SHA512 */
+        { 8, { 0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x06, 0x27 } },
+    #endif
     };
     byte der[128];
     word32 derSz;

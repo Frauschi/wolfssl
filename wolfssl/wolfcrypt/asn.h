@@ -1751,6 +1751,13 @@ struct SignatureCtx {
         wc_MlDsaKey* mldsa;
         #endif
     #endif
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        #ifdef WOLFSSL_NO_MALLOC
+        wc_CompositeKey  composite[1];
+        #else
+        wc_CompositeKey* composite;
+        #endif
+    #endif
     #ifdef WOLFSSL_HAVE_SLHDSA
         #ifdef WOLFSSL_NO_MALLOC
         SlhDsaKey  slhdsa[1];

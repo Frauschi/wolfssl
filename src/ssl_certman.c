@@ -3391,6 +3391,15 @@ int AddCA(WOLFSSL_CERT_MANAGER* cm, DerBuffer** pDer, int type, int verify)
             #endif /* WOLFSSL_HAVE_MLDSA */
 
             default:
+            #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+                if (wc_CompositeTypeFromOid(cert->keyOID) !=
+                        WC_COMPOSITE_NONE) {
+                    ret = CheckCompositeKeySize(cert->keyOID,
+                        COMPOSITE_MIN_RSA_SZ(cm), COMPOSITE_MIN_ECC_SZ(cm),
+                        cm->minMlDsaKeySz);
+                    break;
+                }
+            #endif
                 WOLFSSL_MSG("\tNo key size check done on CA");
                 break; /* no size check if key type is not in switch */
         }
