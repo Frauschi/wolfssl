@@ -470,18 +470,24 @@ static int test_comp_add_null(const byte* der, word32 derSz, word32 algOff,
 }
 
 #ifdef WC_COMPOSITE_SIGN
-/* Turn a v1 PKCS #8 key into v2 with publicKey [1] = unused || pk. */
+/* Turn a v1 PKCS #8 key into v2 with publicKey [1] = unused || pk, or an
+ * empty [1] when pk is NULL. */
 static word32 test_comp_pkcs8_v2(const byte* v1, word32 v1Sz, const byte* pk,
     word32 pkSz, byte unused, byte* out)
 {
     word32 hdr = (v1[1] < 0x80) ? 2 : (word32)(2 + (v1[1] & 0x7f));
     word32 bodySz = v1Sz - hdr;
-    word32 i = test_comp_hdr(out, 0x30, bodySz + 4 + 1 + pkSz);
+    word32 i = test_comp_hdr(out, 0x30,
+        bodySz + ((pk == NULL) ? 2 : 4 + 1 + pkSz));
 
     XMEMCPY(out + i, v1 + hdr, bodySz);
     out[i + 2] = 1;
     i += bodySz;
     out[i++] = 0x81;
+    if (pk == NULL) {
+        out[i++] = 0;
+        return i;
+    }
     out[i++] = 0x82;
     out[i++] = (byte)((pkSz + 1) >> 8);
     out[i++] = (byte)(pkSz + 1);
@@ -680,8 +686,8 @@ static int test_comp_der_row(int type, const byte* pk, word32 pkSz,
     ExpectBufEQ(der, sk8, sk8Sz);
 #endif
 
-    /* v2 with the matching publicKey decodes; a wrong publicKey or a
-     * non-zero unused-bits byte fails and leaves the key untyped. */
+    /* v2 with the matching publicKey decodes; a wrong or empty publicKey or
+     * a non-zero unused-bits byte fails and leaves the key untyped. */
     derSz = test_comp_pkcs8_v2(sk8, sk8Sz, pk, pkSz, 0, der);
     wc_CompositeKey_Free(dec);
     idx = 0;
@@ -693,6 +699,10 @@ static int test_comp_der_row(int type, const byte* pk, word32 pkSz,
         WC_NO_ERR_TRACE(PUBLIC_KEY_E));
     ExpectIntEQ(wc_CompositeKey_GetType(dec), WC_COMPOSITE_NONE);
     derSz = test_comp_pkcs8_v2(sk8, sk8Sz, pk, pkSz, 1, der);
+    ExpectIntEQ(wc_CompositeKey_PrivateKeyDecode(dec, der, derSz, &idx),
+        WC_NO_ERR_TRACE(ASN_PARSE_E));
+    ExpectIntEQ(wc_CompositeKey_GetType(dec), WC_COMPOSITE_NONE);
+    derSz = test_comp_pkcs8_v2(sk8, sk8Sz, NULL, 0, 0, der);
     ExpectIntEQ(wc_CompositeKey_PrivateKeyDecode(dec, der, derSz, &idx),
         WC_NO_ERR_TRACE(ASN_PARSE_E));
     ExpectIntEQ(wc_CompositeKey_GetType(dec), WC_COMPOSITE_NONE);
@@ -3712,6 +3722,10 @@ static int test_comp_bad_args_type(int type, WC_RNG* rng)
         WC_NO_ERR_TRACE(MISSING_KEY));
     ExpectIntEQ(wc_CompositeKey_Verify(key, sig, 1, NULL, 0, msg,
         sizeof(msg), &res), WC_NO_ERR_TRACE(MISSING_KEY));
+    ExpectIntEQ(wc_CompositeKey_CheckPubKey(key, buf, TEST_COMP_BUF_SZ),
+        WC_NO_ERR_TRACE(MISSING_KEY));
+    ExpectIntEQ(wc_CompositeKey_CheckPubKey(key, NULL, 0),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
 
     ExpectIntEQ(wc_CompositeKey_MakeKey(key, NULL),
         WC_NO_ERR_TRACE(BAD_FUNC_ARG));
@@ -3727,6 +3741,9 @@ static int test_comp_bad_args_type(int type, WC_RNG* rng)
     ExpectIntEQ(test_comp_make(key, type, rng), 0);
     ExpectIntEQ(wc_CompositeKey_GetSigLen(key, &maxSz), 0);
     ExpectIntEQ(wc_CompositeKey_GetPubLen(key, &pubSz), 0);
+    /* A public key shorter than the ML-DSA one does not match. */
+    ExpectIntEQ(wc_CompositeKey_CheckPubKey(key, buf, 1),
+        WC_NO_ERR_TRACE(PUBLIC_KEY_E));
 
     /* Export: NULL arguments, and a short buffer reports the size. */
     bufSz = TEST_COMP_BUF_SZ;
@@ -3828,6 +3845,10 @@ static int test_comp_bad_args_type(int type, WC_RNG* rng)
         sizeof(msg), rng), WC_NO_ERR_TRACE(MISSING_KEY));
     ExpectIntEQ(wc_CompositeKey_ExportPrivate(pubKey, buf, &bufSz),
         WC_NO_ERR_TRACE(MISSING_KEY));
+#ifdef HAVE_PKCS8
+    ExpectIntEQ(wc_CompositeKey_PrivateKeyToDer(pubKey, buf,
+        TEST_COMP_BUF_SZ), WC_NO_ERR_TRACE(MISSING_KEY));
+#endif
 
     /* Import: NULL arguments and lengths that cannot split. */
     ExpectIntEQ(wc_CompositeKey_ImportPublic(NULL, buf, bufSz),
@@ -3866,11 +3887,25 @@ int test_wc_composite_bad_args(void)
     word32 idx = 0;
     byte ph[64];
     word32 phSz = 0;
-#if defined(WC_COMPOSITE_SIGN) && defined(WC_COMPOSITE_VERIFY)
+    word32 len = 0;
+#ifdef WC_COMPOSITE_VERIFY
+    int res = 0;
+#endif
+#ifdef WC_COMPOSITE_SIGN
     WC_RNG rng;
+#endif
+#if defined(WC_COMPOSITE_SIGN) && defined(WC_COMPOSITE_VERIFY)
     int type;
 #endif
+#ifdef WOLF_PRIVATE_KEY_ID
+    byte id[WC_COMPOSITE_MAX_ID_LEN + 1];
+    char label[WC_COMPOSITE_MAX_LABEL_LEN + 2];
+#endif
 
+    XMEMSET(ph, 0, sizeof(ph));
+#ifdef WC_COMPOSITE_SIGN
+    XMEMSET(&rng, 0, sizeof(rng));
+#endif
     ExpectNotNull(key = (wc_CompositeKey*)XMALLOC(sizeof(*key), NULL,
         DYNAMIC_TYPE_TMP_BUFFER));
     ExpectIntEQ(wc_CompositeKey_Init(NULL, NULL, INVALID_DEVID),
@@ -3895,6 +3930,60 @@ int test_wc_composite_bad_args(void)
     ExpectIntEQ(wc_CompositeKey_PrivateKeyDecode(key, NULL, 0, &idx),
         WC_NO_ERR_TRACE(BAD_FUNC_ARG));
 #endif
+    ExpectIntEQ(wc_CompositeKey_GetSigLen(key, &len),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_GetPubLen(key, &len),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    len = sizeof(ph);
+    ExpectIntEQ(wc_CompositeKey_ExportPublic(key, ph, &len),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+#ifdef WC_COMPOSITE_VERIFY
+    ExpectIntEQ(wc_CompositeKey_Verify(key, ph, sizeof(ph), NULL, 0, NULL, 0,
+        &res), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+#endif
+#ifdef WC_COMPOSITE_SIGN
+    ExpectIntEQ(wc_CompositeKey_GetPrivLen(key, &len),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    len = sizeof(ph);
+    ExpectIntEQ(wc_CompositeKey_ExportPrivate(key, ph, &len),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_ImportPrivate(key, ph, sizeof(ph)),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_CheckKey(key), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_MakeKey(NULL, &rng),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_MakeKey(key, &rng),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    len = sizeof(ph);
+    ExpectIntEQ(wc_CompositeKey_Sign(key, NULL, 0, ph, &len, NULL, 0, &rng),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+#endif
+    /* NULL arguments and a start index past the input. */
+    ExpectIntEQ(wc_CompositeKey_CheckPubKey(NULL, ph, 0),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_PublicKeyToDer(NULL, NULL, 0, 1),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_PublicKeyDecode(key, NULL, 0, &idx),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_PublicKeyDecode(key, ph, 0, NULL),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    idx = 1;
+    ExpectIntEQ(wc_CompositeKey_PublicKeyDecode(key, ph, 0, &idx),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+#ifdef WC_COMPOSITE_SIGN
+    ExpectIntEQ(wc_CompositeKey_PrivateKeyDecode(key, ph, 0, &idx),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    idx = 0;
+    ExpectIntEQ(wc_CompositeKey_PrivateKeyDecode(NULL, ph, 0, &idx),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_PrivateKeyDecode(key, ph, 0, NULL),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+#ifdef HAVE_PKCS8
+    ExpectIntEQ(wc_CompositeKey_PrivateKeyToDer(NULL, NULL, 0),
+        WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+#endif
+#endif
+    idx = 0;
     ExpectIntEQ(wc_CompositeKey_SetType(NULL, first),
         WC_NO_ERR_TRACE(BAD_FUNC_ARG));
     ExpectIntEQ(wc_CompositeKey_SetType(key, WC_COMPOSITE_NONE),
@@ -3911,6 +4000,41 @@ int test_wc_composite_bad_args(void)
     ExpectIntEQ(wc_CompositeKey_GetType(key), WC_COMPOSITE_NONE);
     wc_CompositeKey_Free(key);
     wc_CompositeKey_Free(NULL);
+
+#ifdef WOLF_PRIVATE_KEY_ID
+    /* An id up to WC_COMPOSITE_MAX_ID_LEN, or none, is taken. */
+    XMEMSET(id, 0x11, sizeof(id));
+    ExpectIntEQ(wc_CompositeKey_InitId(NULL, first, id, 1, NULL,
+        INVALID_DEVID), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_InitId(key, first, NULL, 1, NULL,
+        INVALID_DEVID), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_InitId(key, first, id, -1, NULL,
+        INVALID_DEVID), WC_NO_ERR_TRACE(BUFFER_E));
+    ExpectIntEQ(wc_CompositeKey_InitId(key, first, id,
+        WC_COMPOSITE_MAX_ID_LEN + 1, NULL, INVALID_DEVID),
+        WC_NO_ERR_TRACE(BUFFER_E));
+    ExpectIntEQ(wc_CompositeKey_InitId(key, first, NULL, 0, NULL,
+        INVALID_DEVID), 0);
+    wc_CompositeKey_Free(key);
+    ExpectIntEQ(wc_CompositeKey_InitId(key, first, id,
+        WC_COMPOSITE_MAX_ID_LEN, NULL, INVALID_DEVID), 0);
+    wc_CompositeKey_Free(key);
+
+    /* A label of 1 to WC_COMPOSITE_MAX_LABEL_LEN characters is taken. */
+    XMEMSET(label, 'a', sizeof(label) - 1);
+    label[sizeof(label) - 1] = '\0';
+    ExpectIntEQ(wc_CompositeKey_InitLabel(NULL, first, "a", NULL,
+        INVALID_DEVID), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_InitLabel(key, first, NULL, NULL,
+        INVALID_DEVID), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_InitLabel(key, WC_COMPOSITE_NONE, "a", NULL,
+        INVALID_DEVID), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
+    ExpectIntEQ(wc_CompositeKey_InitLabel(key, first, label, NULL,
+        INVALID_DEVID), WC_NO_ERR_TRACE(BUFFER_E));
+    ExpectIntEQ(wc_CompositeKey_InitLabel(key, first, label + 1, NULL,
+        INVALID_DEVID), 0);
+    wc_CompositeKey_Free(key);
+#endif
     XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
 
 #ifndef WC_NO_CONSTRUCTORS
@@ -3940,7 +4064,6 @@ int test_wc_composite_bad_args(void)
         INVALID_DEVID), 0);
 
 #if defined(WC_COMPOSITE_SIGN) && defined(WC_COMPOSITE_VERIFY)
-    XMEMSET(&rng, 0, sizeof(rng));
     ExpectIntEQ(wc_InitRng(&rng), 0);
     for (type = first; type != WC_COMPOSITE_NONE;
             type = wc_CompositeTypeNext(type)) {
@@ -3982,6 +4105,79 @@ static int test_comp_import(int type, int priv, const byte* in, word32 inSz)
 }
 #endif
 
+#if defined(TEST_COMP_KAT_ROWS) && defined(WC_COMPOSITE_SIGN) && \
+    defined(WC_COMPOSITE_VERIFY) && \
+    defined(WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256)
+    #define TEST_COMP_BAD_SIGS
+/* Signatures with wrong ML-DSA hints or a wrong RSA PKCS #1 v1.5 payload. */
+static int test_comp_bad_sigs(void)
+{
+    EXPECT_DECLS;
+    static const byte msg[] = "msg";
+    const int type = WC_COMPOSITE_MLDSA44_RSA2048_PKCS15_SHA256;
+    wc_CompositeKey* key = NULL;
+    byte* sig = NULL;
+    byte* sig2 = NULL;
+    word32 sigSz = TEST_COMP_BUF_SZ;
+    word32 sig2Sz = TEST_COMP_BUF_SZ;
+    word32 idx = 0;
+    int res = 0;
+    WC_RNG rng;
+    RsaKey rsa;
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    XMEMSET(&rsa, 0, sizeof(rsa));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectIntEQ(wc_InitRsaKey(&rsa, NULL), 0);
+    ExpectNotNull(sig = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(sig2 = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(key = test_comp_new(type));
+    ExpectIntEQ(test_comp_make(key, type, &rng), 0);
+    ExpectIntEQ(wc_CompositeKey_Sign(key, NULL, 0, sig, &sigSz, msg,
+        sizeof(msg), &rng), 0);
+    ExpectIntEQ(wc_CompositeKey_Sign(key, NULL, 0, sig2, &sig2Sz, msg,
+        sizeof(msg) - 1, &rng), 0);
+    ExpectIntEQ(sig2Sz, WC_MLDSA_44_SIG_SIZE + 256);
+
+    /* The RSA signature of another message gives res 0. */
+    if (EXPECT_SUCCESS()) {
+        XMEMCPY(sig2, sig, WC_MLDSA_44_SIG_SIZE);
+    }
+    res = 1;
+    ExpectIntEQ(wc_CompositeKey_Verify(key, sig2, sig2Sz, NULL, 0, msg,
+        sizeof(msg), &res), 0);
+    ExpectIntEQ(res, 0);
+
+    /* An RSA signature of a payload shorter than the DigestInfo gives res 0. */
+    ExpectIntEQ(wc_RsaPrivateKeyDecode(client_key_der_2048, &idx, &rsa,
+        sizeof_client_key_der_2048), 0);
+    ExpectIntEQ(wc_RsaSSL_Sign(msg, sizeof(msg), sig2 + WC_MLDSA_44_SIG_SIZE,
+        256, &rsa, &rng), 256);
+    res = 1;
+    ExpectIntEQ(wc_CompositeKey_Verify(key, sig2, sig2Sz, NULL, 0, msg,
+        sizeof(msg), &res), 0);
+    ExpectIntEQ(res, 0);
+
+    /* A last ML-DSA hint count over omega gives SIG_VERIFY_E. */
+    if (EXPECT_SUCCESS()) {
+        sig[WC_MLDSA_44_SIG_SIZE - 1] = 0xff;
+    }
+    res = 1;
+    ExpectIntEQ(wc_CompositeKey_Verify(key, sig, sigSz, NULL, 0, msg,
+        sizeof(msg), &res), WC_NO_ERR_TRACE(SIG_VERIFY_E));
+    ExpectIntEQ(res, 0);
+
+    test_comp_delete(key);
+    XFREE(sig2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(sig, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRsaKey(&rsa);
+    wc_FreeRng(&rng);
+    return EXPECT_RESULT();
+}
+#endif
+
 int test_wc_composite_bad_keys(void)
 {
     EXPECT_DECLS;
@@ -4019,6 +4215,9 @@ int test_wc_composite_bad_keys(void)
     ExpectIntEQ(test_comp_import(WC_COMPOSITE_MLDSA65_RSA3072_PSS_SHA512, 0,
         buf, WC_MLDSA_65_PUB_KEY_SIZE + sizeof_client_keypub_der_2048 - 24),
         WC_NO_ERR_TRACE(WC_KEY_SIZE_E));
+    ExpectIntEQ(test_comp_import(WC_COMPOSITE_MLDSA65_RSA3072_PSS_SHA512, 0,
+        buf, WC_MLDSA_65_PUB_KEY_SIZE + sizeof_client_keypub_der_2048 - 23),
+        WC_NO_ERR_TRACE(ASN_PARSE_E));
     /* A SubjectPublicKeyInfo is not an RSAPublicKey. */
     if (buf != NULL) {
         XMEMCPY(buf + WC_MLDSA_65_PUB_KEY_SIZE, client_keypub_der_3072,
@@ -4072,6 +4271,10 @@ int test_wc_composite_bad_keys(void)
         buf, WC_MLDSA_44_PUB_KEY_SIZE + 31), WC_NO_ERR_TRACE(BUFFER_E));
     ExpectIntEQ(test_comp_import(WC_COMPOSITE_MLDSA44_ED25519_SHA512, 1,
         buf, MLDSA_SEED_SZ + 33), WC_NO_ERR_TRACE(BUFFER_E));
+#endif
+
+#ifdef TEST_COMP_BAD_SIGS
+    ExpectIntEQ(test_comp_bad_sigs(), TEST_SUCCESS);
 #endif
 
     (void)sz;
