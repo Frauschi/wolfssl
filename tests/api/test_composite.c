@@ -3316,6 +3316,9 @@ static int test_comp_roundtrip_type(int type, WC_RNG* rng)
     EXPECT_DECLS;
     static const byte msg[] = "composite round trip";
     static const byte ctx[] = "ctx";
+#ifdef HAVE_ECC
+    wc_CompositeInfo info;
+#endif
     wc_CompositeKey* key = NULL;
     wc_CompositeKey* key2 = NULL;
     byte* sig = NULL;
@@ -3394,6 +3397,38 @@ static int test_comp_roundtrip_type(int type, WC_RNG* rng)
     ExpectIntEQ(wc_CompositeKey_Verify(key2, sig, sigSz, NULL, 0, msg,
         sizeof(msg), &res), 0);
     ExpectIntEQ(res, 1);
+
+#ifdef HAVE_ECC
+    /* The same key with its ECDSA point compressed, and with the other Y. */
+    ExpectIntEQ(wc_CompositeTypeGetInfo(type, &info), 0);
+    if (EXPECT_SUCCESS() && (info.secondAlgo == WC_COMPOSITE_ALGO_ECDSA)) {
+        len = bufSz - 1 - 2 * info.secondKeySz;
+        buf[len] = (byte)(ECC_POINT_COMP_EVEN | (buf[bufSz - 1] & 0x01));
+        bufSz = len + 1 + info.secondKeySz;
+    #ifdef HAVE_COMP_KEY
+        ExpectIntEQ(wc_CompositeKey_ImportPublic(key2, buf, bufSz), 0);
+        res = 0;
+        ExpectIntEQ(wc_CompositeKey_Verify(key2, sig, sigSz, NULL, 0, msg,
+            sizeof(msg), &res), 0);
+        ExpectIntEQ(res, 1);
+        ExpectIntEQ(wc_CompositeKey_CheckPubKey(key, buf, bufSz), 0);
+        buf[len] ^= 0x01;
+        ExpectIntEQ(wc_CompositeKey_ImportPublic(key2, buf, bufSz), 0);
+        res = 1;
+        ExpectIntEQ(wc_CompositeKey_Verify(key2, sig, sigSz, NULL, 0, msg,
+            sizeof(msg), &res), 0);
+        ExpectIntEQ(res, 0);
+        /* An X of all ones is not below the field prime. */
+        XMEMSET(buf + len + 1, 0xFF, info.secondKeySz);
+        ExpectIntLT(wc_CompositeKey_ImportPublic(key2, buf, bufSz), 0);
+    #else
+        ExpectIntEQ(wc_CompositeKey_ImportPublic(key2, buf, bufSz),
+            WC_NO_ERR_TRACE(NOT_COMPILED_IN));
+    #endif
+        ExpectIntEQ(wc_CompositeKey_CheckPubKey(key, buf, bufSz),
+            WC_NO_ERR_TRACE(PUBLIC_KEY_E));
+    }
+#endif
 
     /* The exported private key signs in a second key. */
     bufSz = TEST_COMP_BUF_SZ;

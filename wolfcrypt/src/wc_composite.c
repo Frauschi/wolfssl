@@ -299,7 +299,7 @@ static const wc_CompSigOps compMlDsaOps = {
 };
 
 #ifdef WC_COMPOSITE_USE_ECC
-/* ECDSA. Public key is an uncompressed point, private key an ECPrivateKey. */
+/* ECDSA. Public key is an ECPoint, private key an ECPrivateKey. */
 
 static int compEccInit(void* slot, const wc_CompSigComp* c, void* heap,
     int devId)
@@ -313,12 +313,20 @@ static void compEccFree(void* slot)
     (void)wc_ecc_free((ecc_key*)slot);
 }
 
+/* RFC 10073 also allows a compressed point; the ECC layer decides support. */
+static int compEccCompressed(const wc_CompSigComp* c, const byte* in,
+    word32 inSz)
+{
+    return ((in[0] == ECC_POINT_COMP_EVEN) || (in[0] == ECC_POINT_COMP_ODD)) &&
+        (inSz == (word32)c->keySz + 1);
+}
+
 static int compEccImportPub(void* slot, const wc_CompSigComp* c,
     const byte* in, word32 inSz)
 {
     int ret = 0;
 
-    if (in[0] != ECC_POINT_UNCOMP) {
+    if ((in[0] != ECC_POINT_UNCOMP) && !compEccCompressed(c, in, inSz)) {
         ret = ECC_BAD_ARG_E;
     }
     if (ret == 0) {
@@ -340,6 +348,13 @@ static int compEccExportPub(void* slot, const wc_CompSigComp* c,
     }
     return ret;
 }
+
+#ifdef HAVE_COMP_KEY
+static int compEccExportCompressed(void* slot, byte* out, word32* outSz)
+{
+    return wc_ecc_export_x963_ex((ecc_key*)slot, out, outSz, 1);
+}
+#endif
 
 #ifdef WC_COMPOSITE_SIGN
 static int compEccMakeKey(void* slot, const wc_CompSigComp* c,
@@ -1178,6 +1193,21 @@ static void compFreeComponents(wc_CompositeKey* key)
 #endif
 }
 
+/* A compressed ECDSA point in place of the fixed uncompressed size. */
+static int compPubCompressed(const wc_CompSigComp* c, const byte* in,
+    word32 inSz)
+{
+#ifdef WC_COMPOSITE_USE_ECC
+    if (c->algo == WC_COMPOSITE_ALGO_ECDSA) {
+        return compEccCompressed(c, in, inSz);
+    }
+#endif
+    (void)c;
+    (void)in;
+    (void)inSz;
+    return 0;
+}
+
 /* Empty the key, keeping its type. */
 static int compReset(wc_CompositeKey* key)
 {
@@ -1429,7 +1459,9 @@ int wc_CompositeKey_ImportPublic(wc_CompositeKey* key, const byte* in,
         firstSz = p->first.pubSz;
         if ((inSz <= firstSz) ||
                 ((p->second.pubSz != 0) &&
-                 (inSz - firstSz != p->second.pubSz))) {
+                 (inSz - firstSz != p->second.pubSz) &&
+                 !compPubCompressed(&p->second, in + firstSz,
+                     inSz - firstSz))) {
             ret = BUFFER_E;
         }
     }
@@ -2063,6 +2095,9 @@ int wc_CompositeKey_CheckPubKey(wc_CompositeKey* key, const byte* pub,
     word32 pubSz)
 {
     word32 sz = WC_COMPOSITE_MAX_PUB_SZ;
+#if defined(WC_COMPOSITE_USE_ECC) && defined(HAVE_COMP_KEY)
+    word32 firstSz;
+#endif
     int ret = 0;
     WC_DECLARE_VAR(exp, byte, WC_COMPOSITE_MAX_PUB_SZ, NULL);
 
@@ -2072,6 +2107,17 @@ int wc_CompositeKey_CheckPubKey(wc_CompositeKey* key, const byte* pub,
     WC_ALLOC_VAR_EX(exp, byte, WC_COMPOSITE_MAX_PUB_SZ, key->heap,
         DYNAMIC_TYPE_TMP_BUFFER, return MEMORY_E);
     ret = wc_CompositeKey_ExportPublic(key, exp, &sz);
+#if defined(WC_COMPOSITE_USE_ECC) && defined(HAVE_COMP_KEY)
+    /* Compare a compressed point with ours compressed. */
+    firstSz = key->params->first.pubSz;
+    if ((ret == 0) && (pubSz > firstSz) &&
+            compPubCompressed(&key->params->second, pub + firstSz,
+                pubSz - firstSz)) {
+        sz -= firstSz;
+        ret = compEccExportCompressed(&key->second, exp + firstSz, &sz);
+        sz += firstSz;
+    }
+#endif
     if ((ret == 0) && ((sz != pubSz) || (XMEMCMP(exp, pub, sz) != 0))) {
         ret = PUBLIC_KEY_E;
     }

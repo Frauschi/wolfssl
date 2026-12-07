@@ -478,6 +478,8 @@ WOLFSSL_API int  wc_CompositeKey_VerifyPreHash(wc_CompositeKey* key,
     const byte* sig, word32 sigSz, const byte* ctx, byte ctxSz,
     const byte* ph, word32 phSz, int* res);
 #endif
+/* Import, decode and CheckPubKey also take a compressed ECDSA point with
+ * HAVE_COMP_KEY, else NOT_COMPILED_IN. Export writes it uncompressed. */
 WOLFSSL_API int  wc_CompositeKey_ImportPublic(wc_CompositeKey* key,
     const byte* in, word32 inSz);
 WOLFSSL_API int  wc_CompositeKey_ExportPublic(wc_CompositeKey* key,
