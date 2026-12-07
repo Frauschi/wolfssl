@@ -1,0 +1,118 @@
+name: Composite ML-DSA interop Tests
+
+# START OF COMMON SECTION
+on:
+  push:
+    branches: [ 'master', 'main', 'release/**' ]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [ '*' ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+# END OF COMMON SECTION
+
+permissions:
+  contents: read
+
+env:
+  BC_VERSION: '1.87'
+  # IETF hackathon artifacts (RFC 10073 final OIDs, round r5).
+  PQC_CERTS_REF: 9504311933997c3875f9c26616939a8693c28751
+
+jobs:
+  composite_interop:
+    name: Composite ML-DSA vs Bouncy Castle and r5 artifacts
+    if: ${{ (github.repository_owner == 'wolfssl') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout wolfSSL
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Install build tools
+        uses: ./.github/actions/install-apt-deps
+        with:
+          packages: autoconf automake libtool
+          ghcr-debs-tag: ubuntu-24.04-minimal
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Fetch Bouncy Castle
+        run: |
+          mkdir bc
+          for j in bcprov bcutil bcpkix; do
+            curl -fsSL --retry 3 -o bc/$j.jar \
+              https://repo1.maven.org/maven2/org/bouncycastle/$j-jdk18on/$BC_VERSION/$j-jdk18on-$BC_VERSION.jar
+          done
+          sha256sum -c - <<'EOF'
+          12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa  bc/bcprov.jar
+          af46dd381553fdc466cd0c18f8bf2144c7dbcb7337eee3e16cab15e96613ddf0  bc/bcutil.jar
+          a44be2660d72ed88673372b8cc2d53a25a5aaf27122fb803ed93f07147536aa1  bc/bcpkix.jar
+          EOF
+
+      - name: Build wolfSSL with composite ML-DSA
+        run: |
+          ./autogen.sh
+          ./configure --enable-mldsa --enable-composite-sigs --enable-certgen \
+              --enable-certreq --enable-certext --enable-keygen --enable-crl \
+              --enable-ed25519 --enable-ed448 --enable-static
+          make -j$(nproc)
+
+      - name: Build the interop harness
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -I. scripts/composite-interop.c \
+              src/.libs/libwolfssl.a -lm -lpthread -o composite-interop
+          javac -Xlint:all -Werror -cp 'bc/*' -d bc scripts/CompositeInterop.java
+
+      # Each side checks the other's rows and signs with its keys; the second
+      # pass verifies those signatures with the original side.
+      - name: wolfSSL and Bouncy Castle, both ways
+        run: |
+          set -o pipefail
+          ./composite-interop gen out-wolf
+          java -cp 'bc/*:bc' CompositeInterop gen out-bc
+          java -cp 'bc/*:bc' CompositeInterop check out-wolf
+          ./composite-interop check out-bc
+          ./composite-interop check out-wolf | tee wolf.log
+          java -cp 'bc/*:bc' CompositeInterop check out-bc | tee bc.log
+          ! grep -E 'peer_sig=none|wolf_sig(_ctx)?=none' wolf.log bc.log
+
+      - name: Checkout the IETF hackathon artifacts
+        uses: actions/checkout@v5
+        with:
+          repository: IETF-Hackathon/pqc-certificates
+          ref: ${{ env.PQC_CERTS_REF }}
+          path: pqc-certificates
+          fetch-depth: 1
+          sparse-checkout: /providers/*/artifacts_certs_r5.zip
+          sparse-checkout-cone-mode: false
+
+      # Left out: leancrypto CAs set keyEncipherment (RFC 10073 section 5.2), and
+      # a safelogic private key has trailing data, which Bouncy Castle rejects.
+      - name: Verify the r5 artifacts of other implementations
+        run: |
+          fail=0
+          for p in bc carl-redhound cht composite-crypto \
+              composite-sigs-ref-impl crypto4a cryptonext entrust \
+              entrust-pkihub openssl-composite-preliminary-impl qubip-aurora \
+              sanctum-secops-llc seventhsense.ai; do
+            echo "== $p"
+            mkdir -p r5/$p
+            unzip -q -o pqc-certificates/providers/$p/artifacts_certs_r5.zip \
+                -d r5/$p || { fail=1; continue; }
+            dirs=$(find r5/$p -name '*1.3.6.1.5.5.7.6.*_ta.der' \
+                -exec dirname {} \; | sort -u)
+            [ -n "$dirs" ] || { echo "no composite artifacts"; fail=1; }
+            for d in $dirs; do
+              ./composite-interop r5 "$d" || fail=1
+            done
+          done
+          exit $fail
