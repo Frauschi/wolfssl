@@ -85,6 +85,9 @@ static int d2i_make_pkey(WOLFSSL_EVP_PKEY** out, const unsigned char* mem,
     #ifdef WOLFSSL_HAVE_MLDSA
         WOLFSSL_ATOMIC_STORE(pkey->mldsaOID, 0);
     #endif
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        WOLFSSL_ATOMIC_STORE(pkey->compositeOID, 0);
+    #endif
     }
     else {
         pkey = wolfSSL_EVP_PKEY_new();
@@ -1382,6 +1385,196 @@ static int d2iTryMlDsaKey(WOLFSSL_EVP_PKEY** out, const unsigned char* mem,
 }
 #endif /* WOLFSSL_HAVE_MLDSA */
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/**
+ * Decode composite key DER into an untyped key.
+ *
+ * @param [in, out] key    Initialized composite key with no type set.
+ * @param [in]      der    PKCS #8 private key or SubjectPublicKeyInfo DER.
+ * @param [in]      derSz  Size of DER in bytes.
+ * @param [in]      priv   1 for a private key, 0 for a public key.
+ * @param [out]     used   Number of bytes of DER decoded.
+ * @return  0 on success.
+ * @return  Negative on failure.
+ */
+static int wolfssl_i_composite_decode(wc_CompositeKey* key, const byte* der,
+    word32 derSz, int priv, word32* used)
+{
+    int ret;
+
+    *used = 0;
+#ifdef WC_COMPOSITE_SIGN
+    if (priv) {
+        ret = wc_CompositeKey_PrivateKeyDecode(key, der, derSz, used);
+    }
+    else
+#endif
+    if (!priv) {
+        ret = wc_CompositeKey_PublicKeyDecode(key, der, derSz, used);
+    }
+    else {
+        ret = NOT_COMPILED_IN;
+    }
+    return ret;
+}
+
+/**
+ * Decode the key held by a composite EVP PKEY into a new composite key.
+ *
+ * The DER is a private key when it decodes as one, otherwise a public key.
+ * Its type must match the key OID of the EVP PKEY.
+ *
+ * @param [in]  pkey  Composite EVP PKEY.
+ * @param [in]  heap  Heap hint for the new key.
+ * @param [out] priv  1 when the key holds a private key. May be NULL.
+ * @return  Composite key to free with wc_CompositeKey_Free() and XFREE() of
+ *          DYNAMIC_TYPE_COMPOSITE on success.
+ * @return  NULL on failure.
+ */
+static wc_CompositeKey* wolfssl_i_composite_from_pkey(
+    const WOLFSSL_EVP_PKEY* pkey, void* heap, int* priv)
+{
+    wc_CompositeKey* key = NULL;
+    word32 used = 0;
+    int isPriv = 0;
+    int ret = 0;
+
+    if ((pkey == NULL) || (pkey->type != WC_EVP_PKEY_COMPOSITE) ||
+            (pkey->pkey.ptr == NULL) || (pkey->pkey_sz <= 0)) {
+        ret = BAD_FUNC_ARG;
+    }
+    if (ret == 0) {
+        key = (wc_CompositeKey*)XMALLOC(sizeof(wc_CompositeKey), heap,
+            DYNAMIC_TYPE_COMPOSITE);
+        if (key == NULL) {
+            ret = MEMORY_E;
+        }
+    }
+    if (ret == 0) {
+        ret = wc_CompositeKey_Init(key, heap, INVALID_DEVID);
+        if (ret != 0) {
+            XFREE(key, heap, DYNAMIC_TYPE_COMPOSITE);
+            key = NULL;
+        }
+    }
+    if (ret == 0) {
+        isPriv = (wolfssl_i_composite_decode(key, (const byte*)pkey->pkey.ptr,
+            (word32)pkey->pkey_sz, 1, &used) == 0);
+        if (!isPriv) {
+            /* A failed private decode may leave the type set. */
+            wc_CompositeKey_Free(key);
+            ret = wc_CompositeKey_Init(key, heap, INVALID_DEVID);
+        }
+        if ((ret == 0) && !isPriv) {
+            ret = wolfssl_i_composite_decode(key, (const byte*)pkey->pkey.ptr,
+                (word32)pkey->pkey_sz, 0, &used);
+        }
+    }
+    if ((ret == 0) && (wc_CompositeTypeToOid(wc_CompositeKey_GetType(key)) !=
+            (word32)WOLFSSL_ATOMIC_LOAD(pkey->compositeOID))) {
+        WOLFSSL_MSG("Composite key does not match the pkey OID");
+        ret = WOLFSSL_FATAL_ERROR;
+    }
+    if ((ret != 0) && (key != NULL)) {
+        wc_CompositeKey_Free(key);
+        XFREE(key, heap, DYNAMIC_TYPE_COMPOSITE);
+        key = NULL;
+    }
+    if (priv != NULL) {
+        *priv = isPriv;
+    }
+    return key;
+}
+
+/**
+ * Export the raw public key of a composite EVP PKEY.
+ *
+ * @param [in]  pkey   Composite EVP PKEY.
+ * @param [in]  heap   Heap hint for the buffer.
+ * @param [out] pub    Raw public key to free with XFREE() of
+ *                     DYNAMIC_TYPE_PUBLIC_KEY.
+ * @param [out] pubSz  Size of the raw public key in bytes.
+ * @return  0 on success.
+ * @return  WOLFSSL_FATAL_ERROR on failure.
+ */
+WC_MAYBE_UNUSED static int wolfssl_i_composite_pub_raw(
+    const WOLFSSL_EVP_PKEY* pkey, void* heap, byte** pub, word32* pubSz)
+{
+    wc_CompositeKey* key;
+    int ret = WOLFSSL_FATAL_ERROR;
+
+    *pub = NULL;
+    *pubSz = WC_COMPOSITE_MAX_PUB_SZ;
+    key = wolfssl_i_composite_from_pkey(pkey, heap, NULL);
+    if (key != NULL) {
+        *pub = (byte*)XMALLOC(*pubSz, heap, DYNAMIC_TYPE_PUBLIC_KEY);
+    }
+    if ((*pub != NULL) &&
+            (wc_CompositeKey_ExportPublic(key, *pub, pubSz) == 0)) {
+        ret = 0;
+    }
+    if (key != NULL) {
+        wc_CompositeKey_Free(key);
+        XFREE(key, heap, DYNAMIC_TYPE_COMPOSITE);
+    }
+    if (ret != 0) {
+        XFREE(*pub, heap, DYNAMIC_TYPE_PUBLIC_KEY);
+        *pub = NULL;
+    }
+    return ret;
+}
+
+/**
+ * Try to make a composite EVP PKEY from DER.
+ *
+ * @param [in, out] out    On in, an EVP PKEY or NULL.
+ *                         On out, an EVP PKEY or NULL.
+ * @param [in]      mem    PKCS #8 private key or SubjectPublicKeyInfo DER.
+ * @param [in]      memSz  Size of key data in bytes.
+ * @param [in]      priv   1 means private key, 0 means public key.
+ * @param [in]      prePopulated  1 means *out already holds the input bytes.
+ * @return  1 on success.
+ * @return  0 when memory allocation or making the EVP PKEY failed.
+ * @return  WOLFSSL_FATAL_ERROR when input is not this key type.
+ */
+static int d2iTryCompositeKey(WOLFSSL_EVP_PKEY** out, const unsigned char* mem,
+    long memSz, int priv, int prePopulated)
+{
+    wc_CompositeKey* key;
+    word32 used = 0;
+    word32 oidSum = 0;
+    int ret;
+
+    key = (wc_CompositeKey*)XMALLOC(sizeof(wc_CompositeKey), NULL,
+        DYNAMIC_TYPE_COMPOSITE);
+    if (key == NULL) {
+        return 0;
+    }
+    if (wc_CompositeKey_Init(key, NULL, INVALID_DEVID) != 0) {
+        XFREE(key, NULL, DYNAMIC_TYPE_COMPOSITE);
+        return 0;
+    }
+    ret = wolfssl_i_composite_decode(key, mem, (word32)memSz, priv, &used);
+    if (ret == 0) {
+        oidSum = wc_CompositeTypeToOid(wc_CompositeKey_GetType(key));
+    }
+    wc_CompositeKey_Free(key);
+    XFREE(key, NULL, DYNAMIC_TYPE_COMPOSITE);
+    if (ret != 0) {
+        return WOLFSSL_FATAL_ERROR;
+    }
+
+    ret = 1;
+    if (!prePopulated) {
+        ret = d2i_make_pkey(out, mem, used, priv, WC_EVP_PKEY_COMPOSITE);
+    }
+    if ((ret == 1) && (out != NULL) && (*out != NULL)) {
+        WOLFSSL_ATOMIC_STORE((*out)->compositeOID, (int)oidSum);
+    }
+    return ret;
+}
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
+
 /**
  * Try to make a WOLFSSL_EVP_PKEY from data.
  *
@@ -1472,6 +1665,12 @@ static WOLFSSL_EVP_PKEY* d2i_evp_pkey_try(WOLFSSL_EVP_PKEY** out,
     }
     else
 #endif /* WOLFSSL_HAVE_MLDSA */
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (d2iTryCompositeKey(&pkey, *in, inSz, priv, 0) >= 0) {
+        found = 1;
+    }
+    else
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
     {
         WOLFSSL_MSG("d2i_evp_pkey_try couldn't determine key type");
     }
@@ -1716,6 +1915,10 @@ static WOLFSSL_EVP_PKEY* d2i_evp_pkey(int type, WOLFSSL_EVP_PKEY** out,
                 #endif
                    )
             #endif
+            #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+                || (type == WC_EVP_PKEY_COMPOSITE &&
+                    wc_CompositeTypeFromOid(algId) == WC_COMPOSITE_NONE)
+            #endif
                 ) {
                 WOLFSSL_MSG("PKCS8 does not match EVP key type");
                 return NULL;
@@ -1725,6 +1928,12 @@ static WOLFSSL_EVP_PKEY* d2i_evp_pkey(int type, WOLFSSL_EVP_PKEY** out,
             /* Keep the full PKCS#8 wrapper for ML-DSA so i2d retains the
              * parameter set held in the AlgorithmIdentifier. */
             if (type == WC_EVP_PKEY_DILITHIUM) {
+                pkcs8HeaderSz = 0;
+            }
+        #endif
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            /* The bare composite key does not name its type either. */
+            if (type == WC_EVP_PKEY_COMPOSITE) {
                 pkcs8HeaderSz = 0;
             }
         #endif
@@ -1852,6 +2061,15 @@ static WOLFSSL_EVP_PKEY* d2i_evp_pkey(int type, WOLFSSL_EVP_PKEY** out,
             }
             break;
 #endif /* WOLFSSL_HAVE_MLDSA */
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case WC_EVP_PKEY_COMPOSITE:
+            /* local already holds the input bytes: prePopulated=1. */
+            if (d2iTryCompositeKey(&local, p, local->pkey_sz, priv, 1) != 1) {
+                wolfSSL_EVP_PKEY_free(local);
+                return NULL;
+            }
+            break;
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
         default:
             WOLFSSL_MSG("Unsupported key type");
             wolfSSL_EVP_PKEY_free(local);
@@ -2097,8 +2315,16 @@ static int wolfssl_i_alg_id_to_key_type(word32 algId)
             break;
     #endif
         default:
-            WOLFSSL_MSG("PKEY algorithm, from PKCS#8 header, not supported");
             type = WC_EVP_PKEY_NONE;
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (wc_CompositeTypeFromOid(algId) != WC_COMPOSITE_NONE) {
+                type = WC_EVP_PKEY_COMPOSITE;
+            }
+        #endif
+            if (type == WC_EVP_PKEY_NONE) {
+                WOLFSSL_MSG("PKEY algorithm, from PKCS#8 header, not "
+                    "supported");
+            }
             break;
     }
 
@@ -2175,9 +2401,9 @@ WOLFSSL_EVP_PKEY* wolfSSL_d2i_PKCS8PrivateKey_bio(WOLFSSL_BIO* bio,
         return NULL;
     }
 
-    /* preserve the PKCS#8 wrapper for ML-DSA. */
+    /* preserve the PKCS#8 wrapper for ML-DSA and composite. */
     p = der;
-    if (type != WC_EVP_PKEY_DILITHIUM) {
+    if ((type != WC_EVP_PKEY_DILITHIUM) && (type != WC_EVP_PKEY_COMPOSITE)) {
         p += idx;
         len = ret;
     }
@@ -2214,7 +2440,7 @@ WOLFSSL_PKCS8_PRIV_KEY_INFO* wolfSSL_d2i_PKCS8_PKEY(
     DerBuffer rawDer;
     EncryptedInfo info;
     int advanceLen = 0;
-#ifdef HAVE_DILITHIUM
+#if defined(HAVE_DILITHIUM) || defined(WOLFSSL_HAVE_COMPOSITE_SIG)
     word32 outerIdx = 0;
     int    outerLen = 0;
 #endif
@@ -2276,6 +2502,19 @@ WOLFSSL_PKCS8_PRIV_KEY_INFO* wolfSSL_d2i_PKCS8_PKEY(
 
                 /* Keep full PKCS#8 wrapper for level recovery from
                  * AlgorithmIdentifier parameters */
+                rawDer.buffer = pkcs8Der->buffer;
+                if (GetSequence(pkcs8Der->buffer, &outerIdx, &outerLen,
+                    pkcs8Der->length) < 0) {
+                    ret = ASN_PARSE_E;
+                }
+                else {
+                    rawDer.length = outerIdx + (word32)outerLen;
+                }
+            }
+        #endif
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            else if (wc_CompositeTypeFromOid(algId) != WC_COMPOSITE_NONE) {
+                /* The bare composite key does not name its type. */
                 rawDer.buffer = pkcs8Der->buffer;
                 if (GetSequence(pkcs8Der->buffer, &outerIdx, &outerLen,
                     pkcs8Der->length) < 0) {
@@ -2950,6 +3189,67 @@ static int wolfssl_i_i2d_mldsapublickey(const WOLFSSL_EVP_PKEY* key,
 #endif /* WOLFSSL_HAVE_MLDSA && WOLFSSL_MLDSA_PUBLIC_KEY &&
         * !WOLFSSL_MLDSA_NO_ASN1 && WC_ENABLE_ASYM_KEY_EXPORT */
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/* Encode composite key as public key DER.
+ *
+ * @param [in]  key  WOLFSSL_EVP_PKEY object to encode.
+ * @param [out] der  Buffer with DER encoding of public key. May be NULL.
+ * @return  Public key DER encoding size on success.
+ * @return  WOLFSSL_FATAL_ERROR on failure.
+ */
+static int wolfssl_i_i2d_compositepublickey(const WOLFSSL_EVP_PKEY* key,
+    unsigned char** der)
+{
+    wc_CompositeKey* compKey;
+    byte* pubDer = NULL;
+    int pubDerSz = 0;
+    int ret = 0;
+
+    compKey = wolfssl_i_composite_from_pkey(key, NULL, NULL);
+    if (compKey == NULL) {
+        ret = WOLFSSL_FATAL_ERROR;
+    }
+    if (ret == 0) {
+        pubDerSz = wc_CompositeKey_PublicKeyToDer(compKey, NULL, 0, 1);
+        if (pubDerSz <= 0) {
+            ret = WOLFSSL_FATAL_ERROR;
+        }
+    }
+    if (ret == 0) {
+        pubDer = (byte*)XMALLOC((size_t)pubDerSz, NULL,
+            DYNAMIC_TYPE_PUBLIC_KEY);
+        if (pubDer == NULL) {
+            ret = WOLFSSL_FATAL_ERROR;
+        }
+    }
+    if ((ret == 0) && (wc_CompositeKey_PublicKeyToDer(compKey, pubDer,
+            (word32)pubDerSz, 1) != pubDerSz)) {
+        ret = WOLFSSL_FATAL_ERROR;
+    }
+    if ((ret == 0) && (der != NULL)) {
+        if (*der == NULL) {
+            /* Hand the encoding over to the caller. */
+            *der = pubDer;
+            pubDer = NULL;
+        }
+        else {
+            XMEMCPY(*der, pubDer, (size_t)pubDerSz);
+            *der += pubDerSz;
+        }
+    }
+
+    XFREE(pubDer, NULL, DYNAMIC_TYPE_PUBLIC_KEY);
+    if (compKey != NULL) {
+        wc_CompositeKey_Free(compKey);
+        XFREE(compKey, NULL, DYNAMIC_TYPE_COMPOSITE);
+    }
+    if (ret == 0) {
+        ret = pubDerSz;
+    }
+    return ret;
+}
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
+
 /* Encode the WOLFSSL_EVP_PKEY object as public key DER.
  *
  * @param [in]  key  WOLFSSL_EVP_PKEY object to encode.
@@ -3010,6 +3310,10 @@ int wolfSSL_i2d_PUBKEY(const WOLFSSL_EVP_PKEY *key, unsigned char **der)
         /* ML-DSA should not be supported by i2d_PublicKey */
         case WC_EVP_PKEY_DILITHIUM:
             return wolfssl_i_i2d_mldsapublickey(key, der);
+    #endif
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case WC_EVP_PKEY_COMPOSITE:
+            return wolfssl_i_i2d_compositepublickey(key, der);
     #endif
         default:
             return wolfSSL_i2d_PublicKey(key, der);

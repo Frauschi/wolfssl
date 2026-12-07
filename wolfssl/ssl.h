@@ -647,6 +647,9 @@ struct WOLFSSL_EVP_PKEY {
 #ifdef WOLFSSL_HAVE_MLDSA
     wolfSSL_Atomic_Int mldsaOID;
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    wolfSSL_Atomic_Int compositeOID;
+#endif
     word16 pkcs8HeaderSz;
 
     /* option bits */

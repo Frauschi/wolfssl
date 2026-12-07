@@ -11292,6 +11292,10 @@ int wolfSSL_EVP_PKEY_type(int type)
         case WC_EVP_PKEY_DILITHIUM:
             return WC_EVP_PKEY_DILITHIUM;
     #endif
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case WC_EVP_PKEY_COMPOSITE:
+            return WC_EVP_PKEY_COMPOSITE;
+    #endif
         default:
             return WC_NID_undef;
     }
@@ -14004,7 +14008,8 @@ static int PrintPubKeyDH(WOLFSSL_BIO* out, const byte* pkey, int pkeySz,
      !defined(WOLFSSL_MLDSA_NO_ASN1) && defined(WC_ENABLE_ASYM_KEY_EXPORT) && \
      defined(WC_ENABLE_ASYM_KEY_IMPORT)) || \
     (defined(HAVE_ED25519) && defined(HAVE_ED25519_KEY_IMPORT)) || \
-    (defined(HAVE_ED448) && defined(HAVE_ED448_KEY_IMPORT))
+    (defined(HAVE_ED448) && defined(HAVE_ED448_KEY_IMPORT)) || \
+    defined(WOLFSSL_HAVE_COMPOSITE_SIG)
 /* PrintPubKeyRaw is a helper function for wolfSSL_EVP_PKEY_print_public
  * to print a public key held as a single byte string.
  * Parameters:
@@ -14101,6 +14106,44 @@ static int PrintPubKeyMlDsa(WOLFSSL_BIO* out, const byte* pkey, int pkeySz,
         * !WOLFSSL_MLDSA_NO_ASN1 && WC_ENABLE_ASYM_KEY_EXPORT &&
         * WC_ENABLE_ASYM_KEY_IMPORT */
 
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+/* PrintPubKeyComposite is a helper function for wolfSSL_EVP_PKEY_print_public
+ * to print a composite SubjectPublicKeyInfo.
+ * Parameters:
+ * out     bio to output dump data
+ * pkey    buffer holding public key data
+ * pkeySz  public key data size
+ * indent  the number of spaces for indent
+ * Returns 1 on success, 0 on failure.
+*/
+static int PrintPubKeyComposite(WOLFSSL_BIO* out, const byte* pkey, int pkeySz,
+    int indent)
+{
+    const byte* pub = NULL;
+    word32  pubSz = 0;
+    word32  inOutIdx = 0;
+    int     keyType = ANONk;
+    int     res = WOLFSSL_SUCCESS;
+
+    if (out == NULL || pkey == NULL || pkeySz <= 0) {
+        return WOLFSSL_FAILURE;
+    }
+    if (DecodeAsymKeyPublic_Assign(pkey, &inOutIdx, (word32)pkeySz, &pub,
+            &pubSz, &keyType) != 0) {
+        res = WOLFSSL_FAILURE;
+    }
+    if ((res == WOLFSSL_SUCCESS) &&
+            (wc_CompositeTypeFromOid((word32)keyType) == WC_COMPOSITE_NONE)) {
+        res = WOLFSSL_FAILURE;
+    }
+    if (res == WOLFSSL_SUCCESS) {
+        res = PrintPubKeyRaw(out, keyType, pub, pubSz, indent);
+    }
+
+    return res;
+}
+#endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
+
 /* wolfSSL_EVP_PKEY_print_public parses the specified key then
  * outputs public key info in human readable format to the specified BIO.
  * White spaces of the same number which 'indent' gives, will be added to
@@ -14112,7 +14155,7 @@ static int PrintPubKeyMlDsa(WOLFSSL_BIO* out, const byte* pkey, int pkeySz,
  * pctx    context(not used)
  * Returns 1 on success, 0 or negative on error, -2 means specified key
  * algo is not supported.
- * Can handle RSA, ECC, DSA, DH and ML-DSA public keys.
+ * Can handle RSA, ECC, DSA, DH, ML-DSA and composite public keys.
  */
 int wolfSSL_EVP_PKEY_print_public(WOLFSSL_BIO* out,
     const WOLFSSL_EVP_PKEY* pkey, int indent, WOLFSSL_ASN1_PCTX* pctx)
@@ -14223,6 +14266,13 @@ int wolfSSL_EVP_PKEY_print_public(WOLFSSL_BIO* out,
             res = WOLFSSL_UNKNOWN;       /* not supported algo */
 #endif
             break;
+
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case WC_EVP_PKEY_COMPOSITE:
+            res = PrintPubKeyComposite(out, (byte*)(pkey->pkey.ptr),
+                pkey->pkey_sz, indent);
+            break;
+#endif
 
 #if defined(HAVE_ED25519) && defined(HAVE_ED25519_KEY_IMPORT)
         case WC_EVP_PKEY_ED25519:

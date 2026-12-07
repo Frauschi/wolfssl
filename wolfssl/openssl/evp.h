@@ -452,6 +452,7 @@ enum {
     WC_EVP_PKEY_HKDF          = WC_NID_hkdf,
     WC_EVP_PKEY_FALCON        = 300, /* Randomly picked value. */
     WC_EVP_PKEY_DILITHIUM     = 301, /* Randomly picked value. */
+    WC_EVP_PKEY_COMPOSITE     = 302, /* Randomly picked value. */
 #ifdef HAVE_ED25519
     WC_EVP_PKEY_ED25519       = WC_NID_ED25519,
 #endif
@@ -531,6 +532,7 @@ enum {
 #define EVP_PKEY_HKDF WC_EVP_PKEY_HKDF
 #define EVP_PKEY_FALCON WC_EVP_PKEY_FALCON
 #define EVP_PKEY_DILITHIUM WC_EVP_PKEY_DILITHIUM
+#define EVP_PKEY_COMPOSITE WC_EVP_PKEY_COMPOSITE
 #ifdef HAVE_ED25519
 #define EVP_PKEY_ED25519 WC_EVP_PKEY_ED25519
 #endif

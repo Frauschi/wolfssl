@@ -6199,9 +6199,9 @@ int wolfSSL_PEM_def_callback(char* buf, int num, int rwFlag, void* userData)
 int wolfSSL_PEM_write_bio_PUBKEY(WOLFSSL_BIO* bio, WOLFSSL_EVP_PKEY* key)
 {
     int ret = 0;
-#if defined(WOLFSSL_HAVE_MLDSA) && defined(WOLFSSL_MLDSA_PUBLIC_KEY) && \
-    !defined(WOLFSSL_MLDSA_NO_ASN1) && defined(WC_ENABLE_ASYM_KEY_EXPORT) && \
-    !defined(NO_ASN)
+#if (defined(WOLFSSL_HAVE_MLDSA) && defined(WOLFSSL_MLDSA_PUBLIC_KEY) && \
+     !defined(WOLFSSL_MLDSA_NO_ASN1) && defined(WC_ENABLE_ASYM_KEY_EXPORT) && \
+     !defined(NO_ASN)) || defined(WOLFSSL_HAVE_COMPOSITE_SIG)
     unsigned char* derBuf = NULL;
     int derSz = 0;
 #endif
@@ -6237,6 +6237,13 @@ int wolfSSL_PEM_write_bio_PUBKEY(WOLFSSL_BIO* bio, WOLFSSL_EVP_PKEY* key)
     !defined(WOLFSSL_MLDSA_NO_ASN1) && defined(WC_ENABLE_ASYM_KEY_EXPORT) && \
     !defined(NO_ASN)
             case WC_EVP_PKEY_DILITHIUM:
+#endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            case WC_EVP_PKEY_COMPOSITE:
+#endif
+#if (defined(WOLFSSL_HAVE_MLDSA) && defined(WOLFSSL_MLDSA_PUBLIC_KEY) && \
+     !defined(WOLFSSL_MLDSA_NO_ASN1) && defined(WC_ENABLE_ASYM_KEY_EXPORT) && \
+     !defined(NO_ASN)) || defined(WOLFSSL_HAVE_COMPOSITE_SIG)
                 /* Encode as SPKI and write as PUBLIC KEY PEM. */
                 derSz = wolfSSL_i2d_PUBKEY(key, &derBuf);
                 if (derSz > 0) {
@@ -6245,8 +6252,7 @@ int wolfSSL_PEM_write_bio_PUBKEY(WOLFSSL_BIO* bio, WOLFSSL_EVP_PKEY* key)
                 }
                 XFREE(derBuf, NULL, DYNAMIC_TYPE_PUBLIC_KEY);
                 break;
-#endif /* WOLFSSL_HAVE_MLDSA && WOLFSSL_MLDSA_PUBLIC_KEY &&
-        * !WOLFSSL_MLDSA_NO_ASN1 && WC_ENABLE_ASYM_KEY_EXPORT && !NO_ASN */
+#endif
             default:
                 /* Key type not supported. */
                 WOLFSSL_MSG("Unknown Key type!");
@@ -6660,6 +6666,12 @@ WOLFSSL_EVP_PKEY* wolfSSL_PEM_read_bio_PrivateKey(WOLFSSL_BIO* bio,
         #endif
             default:
                 type = WOLFSSL_FATAL_ERROR;
+            #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+                if (wc_CompositeTypeFromOid((word32)keyFormat) !=
+                        WC_COMPOSITE_NONE) {
+                    type = WC_EVP_PKEY_COMPOSITE;
+                }
+            #endif
                 break;
         }
 
@@ -6829,6 +6841,12 @@ WOLFSSL_EVP_PKEY* wolfSSL_PEM_read_PrivateKey(XFILE fp, WOLFSSL_EVP_PKEY **key,
         #endif
             default:
                 type = WOLFSSL_FATAL_ERROR;
+            #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+                if (wc_CompositeTypeFromOid((word32)keyFormat) !=
+                        WC_COMPOSITE_NONE) {
+                    type = WC_EVP_PKEY_COMPOSITE;
+                }
+            #endif
                 break;
         }
 
@@ -7471,7 +7489,8 @@ int pkcs8_encrypt(WOLFSSL_EVP_PKEY* pkey,
             else
 #endif /* HAVE_ED25519 && HAVE_ED25519_KEY_EXPORT */
 #ifdef WOLFSSL_HAVE_MLDSA
-            if (pkey->type == WC_EVP_PKEY_DILITHIUM) {
+            if ((pkey->type == WC_EVP_PKEY_DILITHIUM) ||
+                    (pkey->type == WC_EVP_PKEY_COMPOSITE)) {
                 word32 idx = 0;
                 word32 keyOid = 0;
 
@@ -7613,11 +7632,12 @@ int pkcs8_encode(WOLFSSL_EVP_PKEY* pkey, byte* key, word32* keySz)
     }
 #endif /* HAVE_ED25519 */
 #ifdef WOLFSSL_HAVE_MLDSA
-    else if (pkey->type == WC_EVP_PKEY_DILITHIUM) {
+    else if ((pkey->type == WC_EVP_PKEY_DILITHIUM) ||
+             (pkey->type == WC_EVP_PKEY_COMPOSITE)) {
         word32 idx = 0;
         word32 keyOid = 0;
 
-        /* ML-DSA buffer is expected to be in PKCS8 format */
+        /* ML-DSA and composite buffers are expected to be in PKCS8 format */
         if ((keySz == NULL) || (pkey->pkey.ptr == NULL) ||
                 (pkey->pkey_sz <= 0)) {
             return BAD_FUNC_ARG;
