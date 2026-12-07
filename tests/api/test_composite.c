@@ -31,6 +31,9 @@
 #include <wolfssl/wolfcrypt/asn.h>
 #include <wolfssl/internal.h>
 #include <wolfssl/ocsp.h>
+#ifdef OPENSSL_EXTRA
+    #include <wolfssl/openssl/pem.h>
+#endif
 #include <tests/api/api.h>
 #include <tests/api/test_composite.h>
 #include <tests/api/test_composite_vectors.h>
@@ -3975,6 +3978,322 @@ int test_wc_composite_bad_keys(void)
 
     (void)sz;
     XFREE(buf, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+#endif
+    return EXPECT_RESULT();
+}
+
+#if defined(TEST_COMP_CERTGEN) && defined(OPENSSL_EXTRA) && \
+    defined(HAVE_PKCS8) && !defined(NO_BIO)
+    #define TEST_COMP_OSSL
+#endif
+
+#ifdef TEST_COMP_OSSL
+/* A key of the first, or the largest, row this build can make, as SPKI and
+ * PKCS #8 DER. */
+static int test_comp_ossl_key(int largest, wc_CompositeKey** k, int* type,
+    WC_RNG* rng, byte* spki, int* spkiSz, byte* p8, int* p8Sz)
+{
+    EXPECT_DECLS;
+    wc_CompositeInfo info;
+    word32 maxSz = 0;
+    int t;
+
+    *type = WC_COMPOSITE_NONE;
+    for (t = wc_CompositeTypeNext(WC_COMPOSITE_NONE); t != WC_COMPOSITE_NONE;
+            t = wc_CompositeTypeNext(t)) {
+        if (!test_comp_can_make(t) ||
+                (wc_CompositeTypeGetInfo(t, &info) != 0)) {
+            continue;
+        }
+        if ((*type == WC_COMPOSITE_NONE) ||
+                (largest && (info.maxSigSz + info.secondKeySz > maxSz))) {
+            *type = t;
+            maxSz = info.maxSigSz + info.secondKeySz;
+        }
+    }
+    ExpectNotNull(*k = test_comp_new(*type));
+    ExpectIntEQ(test_comp_make(*k, *type, rng), 0);
+    ExpectIntGT(*spkiSz = wc_CompositeKey_PublicKeyToDer(*k, spki,
+        TEST_COMP_BUF_SZ, 1), 0);
+    ExpectIntGT(*p8Sz = wc_CompositeKey_PrivateKeyToDer(*k, p8,
+        TEST_COMP_BUF_SZ), 0);
+    return EXPECT_RESULT();
+}
+#endif
+
+/* A composite key round trips through the EVP_PKEY DER and PEM APIs, prints,
+ * and every row has OBJ names. */
+int test_wc_composite_ossl_pkey(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_OSSL
+    wc_CompositeKey* k = NULL;
+    WOLFSSL_EVP_PKEY* pub = NULL;
+    WOLFSSL_EVP_PKEY* priv = NULL;
+    WOLFSSL_EVP_PKEY* pem = NULL;
+#if defined(OPENSSL_ALL) && !defined(NO_PWDBASED)
+    WOLFSSL_EVP_PKEY* pkcs8 = NULL;
+#endif
+    WOLFSSL_BIO* bio = NULL;
+    WC_RNG rng;
+    byte* spki = NULL;
+    byte* p8 = NULL;
+    unsigned char* out = NULL;
+    const unsigned char* p;
+    char* txt = NULL;
+    char* str = NULL;
+    const char* ln = NULL;
+    int txtSz = 0;
+#if defined(OPENSSL_ALL) && !defined(NO_PWDBASED) && !defined(NO_AES) && \
+    defined(HAVE_AES_CBC) && defined(WOLFSSL_AES_256)
+    char* name = NULL;
+    char* header = NULL;
+    unsigned char* data = NULL;
+    long len = 0;
+#endif
+    WOLFSSL_ASN1_OBJECT* obj = NULL;
+    char oid[32];
+    char txtOid[32];
+    int spkiSz = 0;
+    int p8Sz = 0;
+    int nid;
+    int type = WC_COMPOSITE_NONE;
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectNotNull(spki = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(p8 = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntEQ(test_comp_ossl_key(0, &k, &type, &rng, spki, &spkiSz, p8,
+        &p8Sz), TEST_SUCCESS);
+
+    /* The SPKI decodes typed by its OID and encodes back unchanged. */
+    p = spki;
+    ExpectNotNull(pub = wolfSSL_d2i_PUBKEY(NULL, &p, spkiSz));
+    ExpectIntEQ(wolfSSL_EVP_PKEY_id(pub), WC_EVP_PKEY_COMPOSITE);
+    ExpectIntEQ(wolfSSL_i2d_PUBKEY(pub, &out), spkiSz);
+    ExpectBufEQ(out, spki, spkiSz);
+    XFREE(out, NULL, DYNAMIC_TYPE_OPENSSL);
+    out = NULL;
+
+    /* PKCS #8 decodes and encodes back unchanged; an SPKI does not. */
+    p = spki;
+    ExpectNull(wolfSSL_d2i_PrivateKey(WC_EVP_PKEY_COMPOSITE, NULL, &p,
+        spkiSz));
+    p = p8;
+    ExpectNotNull(priv = wolfSSL_d2i_PrivateKey(WC_EVP_PKEY_COMPOSITE, NULL,
+        &p, p8Sz));
+    ExpectIntEQ(wolfSSL_i2d_PrivateKey(priv, &out), p8Sz);
+    ExpectBufEQ(out, p8, p8Sz);
+    XFREE(out, NULL, DYNAMIC_TYPE_OPENSSL);
+    out = NULL;
+
+    /* Both keys survive PEM. */
+    ExpectNotNull(bio = wolfSSL_BIO_new(wolfSSL_BIO_s_mem()));
+    ExpectIntEQ(wolfSSL_PEM_write_bio_PUBKEY(bio, pub), WOLFSSL_SUCCESS);
+    ExpectNotNull(pem = wolfSSL_PEM_read_bio_PUBKEY(bio, NULL, NULL, NULL));
+    ExpectIntEQ(wolfSSL_EVP_PKEY_id(pem), WC_EVP_PKEY_COMPOSITE);
+    ExpectIntEQ(wolfSSL_i2d_PUBKEY(pem, &out), spkiSz);
+    ExpectBufEQ(out, spki, spkiSz);
+    XFREE(out, NULL, DYNAMIC_TYPE_OPENSSL);
+    out = NULL;
+    wolfSSL_EVP_PKEY_free(pem);
+    pem = NULL;
+#if defined(OPENSSL_ALL) && !defined(NO_PWDBASED)
+    ExpectIntGT(wolfSSL_PEM_write_bio_PKCS8PrivateKey(bio, priv, NULL, NULL, 0,
+        NULL, NULL), 0);
+    ExpectNotNull(pem = wolfSSL_PEM_read_bio_PrivateKey(bio, NULL, NULL,
+        NULL));
+    ExpectIntEQ(wolfSSL_EVP_PKEY_id(pem), WC_EVP_PKEY_COMPOSITE);
+    ExpectIntEQ(wolfSSL_i2d_PrivateKey(pem, &out), p8Sz);
+    ExpectBufEQ(out, p8, p8Sz);
+    XFREE(out, NULL, DYNAMIC_TYPE_OPENSSL);
+    out = NULL;
+    wolfSSL_EVP_PKEY_free(pem);
+    pem = NULL;
+#if !defined(NO_AES) && defined(HAVE_AES_CBC) && defined(WOLFSSL_AES_256)
+    ExpectIntGT(wolfSSL_PEM_write_bio_PKCS8PrivateKey(bio, priv,
+        wolfSSL_EVP_aes_256_cbc(), (char*)"yassl123", 8, NULL, NULL), 0);
+    ExpectNotNull(pem = wolfSSL_PEM_read_bio_PrivateKey(bio, NULL, NULL,
+        (void*)"yassl123"));
+    ExpectIntEQ(wolfSSL_i2d_PrivateKey(pem, &out), p8Sz);
+    ExpectBufEQ(out, p8, p8Sz);
+    XFREE(out, NULL, DYNAMIC_TYPE_OPENSSL);
+    out = NULL;
+    wolfSSL_EVP_PKEY_free(pem);
+    pem = NULL;
+    /* The same encrypted key as DER, typed from its algorithm OID. */
+    ExpectIntGT(wolfSSL_PEM_write_bio_PKCS8PrivateKey(bio, priv,
+        wolfSSL_EVP_aes_256_cbc(), (char*)"yassl123", 8, NULL, NULL), 0);
+    ExpectIntEQ(wolfSSL_PEM_read_bio(bio, &name, &header, &data, &len), 1);
+    ExpectIntEQ(wolfSSL_BIO_write(bio, data, (int)len), (int)len);
+    ExpectNotNull(pem = wolfSSL_d2i_PKCS8PrivateKey_bio(bio, NULL, NULL,
+        (void*)"yassl123"));
+    ExpectIntEQ(wolfSSL_i2d_PrivateKey(pem, &out), p8Sz);
+    ExpectBufEQ(out, p8, p8Sz);
+    XFREE(out, NULL, DYNAMIC_TYPE_OPENSSL);
+    out = NULL;
+    wolfSSL_EVP_PKEY_free(pem);
+    pem = NULL;
+    XFREE(name, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(header, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(data, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+#endif
+
+    /* The unencrypted PKCS #8 readers type the key from its OID too. */
+    p = p8;
+    ExpectNotNull(pem = wolfSSL_d2i_PKCS8_PKEY(NULL, &p, p8Sz));
+    ExpectNotNull(pkcs8 = wolfSSL_EVP_PKCS82PKEY(pem));
+    ExpectIntEQ(wolfSSL_EVP_PKEY_id(pkcs8), WC_EVP_PKEY_COMPOSITE);
+    wolfSSL_EVP_PKEY_free(pkcs8);
+    pkcs8 = NULL;
+    wolfSSL_EVP_PKEY_free(pem);
+    pem = NULL;
+    p = p8;
+    ExpectNotNull(pem = wolfSSL_d2i_PrivateKey_EVP(NULL, (unsigned char**)&p,
+        p8Sz));
+    ExpectIntEQ(wolfSSL_EVP_PKEY_id(pem), WC_EVP_PKEY_COMPOSITE);
+#endif
+
+    /* The printed key names its row. */
+    ExpectIntEQ(wolfSSL_EVP_PKEY_print_public(bio, pub, 0, NULL),
+        WOLFSSL_SUCCESS);
+    ExpectIntGT(txtSz = wolfSSL_BIO_get_mem_data(bio, &txt), 0);
+    ExpectNotNull(str = (char*)XMALLOC((size_t)txtSz + 1, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    if (EXPECT_SUCCESS()) {
+        XMEMCPY(str, txt, (size_t)txtSz);
+        str[txtSz] = '\0';
+    }
+    ExpectNotNull(ln = wolfSSL_OBJ_nid2ln(WC_NID_composite_base + type));
+    ExpectNotNull(XSTRSTR(str, ln));
+    XFREE(str, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+
+    for (type = wc_CompositeTypeNext(WC_COMPOSITE_NONE);
+            type != WC_COMPOSITE_NONE; type = wc_CompositeTypeNext(type)) {
+        nid = WC_NID_composite_base + type;
+        ExpectIntEQ(wolfSSL_OBJ_sn2nid(wolfSSL_OBJ_nid2sn(nid)), nid);
+        ExpectIntEQ(wolfSSL_OBJ_ln2nid(wolfSSL_OBJ_nid2ln(nid)), nid);
+        ExpectNotNull(obj = wolfSSL_OBJ_nid2obj(nid));
+        ExpectIntEQ(wolfSSL_OBJ_obj2nid(obj), nid);
+        /* The type numbers follow the id-alg arcs, 36 below them. */
+        XSNPRINTF(oid, sizeof(oid), "1.3.6.1.5.5.7.6.%d", 36 + type);
+        ExpectIntGT(wolfSSL_OBJ_obj2txt(txtOid, (int)sizeof(txtOid), obj, 1),
+            0);
+        ExpectStrEQ(txtOid, oid);
+        wolfSSL_ASN1_OBJECT_free(obj);
+        obj = NULL;
+    }
+
+    wolfSSL_BIO_free(bio);
+    wolfSSL_EVP_PKEY_free(pem);
+    wolfSSL_EVP_PKEY_free(priv);
+    wolfSSL_EVP_PKEY_free(pub);
+    test_comp_delete(k);
+    XFREE(p8, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(spki, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRng(&rng);
+#endif
+    return EXPECT_RESULT();
+}
+
+/* A composite root verifies through the X509 APIs, re-signs after its key is
+ * set again, and a CSR signs and verifies. */
+int test_wc_composite_ossl_x509(void)
+{
+    EXPECT_DECLS;
+#if defined(TEST_COMP_OSSL) && defined(WOLFSSL_CERT_REQ)
+    wc_CompositeKey* k = NULL;
+    WOLFSSL_EVP_PKEY* pub = NULL;
+    WOLFSSL_EVP_PKEY* priv = NULL;
+    WOLFSSL_X509* x509 = NULL;
+    WOLFSSL_X509* req = NULL;
+    WOLFSSL_BIO* bio = NULL;
+#ifdef WOLFSSL_DUAL_ALG_CERTS
+    DecodedCert dc;
+#endif
+    WC_RNG rng;
+    byte* spki = NULL;
+    byte* p8 = NULL;
+    byte* ca = NULL;
+    unsigned char* out = NULL;
+    const unsigned char* p;
+    int spkiSz = 0;
+    int p8Sz = 0;
+    int caSz = 0;
+    int outSz = 0;
+    int type = WC_COMPOSITE_NONE;
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectNotNull(spki = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(p8 = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(ca = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntEQ(test_comp_ossl_key(1, &k, &type, &rng, spki, &spkiSz, p8,
+        &p8Sz), TEST_SUCCESS);
+    ExpectIntGT(caSz = test_comp_issue(ca, "ossl root", 1, COMPOSITE_TYPE, k,
+        NULL, 0, COMPOSITE_TYPE, k, (int)wc_CompositeTypeToOid(type), &rng),
+        0);
+    p = p8;
+    ExpectNotNull(priv = wolfSSL_d2i_PrivateKey(WC_EVP_PKEY_COMPOSITE, NULL,
+        &p, p8Sz));
+
+    p = ca;
+    ExpectNotNull(x509 = wolfSSL_d2i_X509(NULL, &p, caSz));
+    ExpectIntEQ(wolfSSL_X509_get_signature_nid(x509),
+        WC_NID_composite_base + type);
+    ExpectNotNull(pub = wolfSSL_X509_get_pubkey(x509));
+    ExpectIntEQ(wolfSSL_EVP_PKEY_id(pub), WC_EVP_PKEY_COMPOSITE);
+    ExpectIntEQ(wolfSSL_X509_verify(x509, pub), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_X509_verify(x509, priv), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_X509_check_private_key(x509, priv), WOLFSSL_SUCCESS);
+    ExpectIntLE(wolfSSL_X509_sign(x509, pub, NULL), 0);
+#ifdef WOLFSSL_DUAL_ALG_CERTS
+    /* A composite key cannot take part in a dual-algorithm certificate. */
+    wc_InitDecodedCert(&dc, ca, (word32)caSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&dc, CERT_TYPE, NO_VERIFY, NULL), 0);
+    ExpectNotNull(out = (unsigned char*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectIntEQ(wc_GeneratePreTBS(&dc, out, TEST_COMP_CERT_SZ),
+        WC_NO_ERR_TRACE(NOT_COMPILED_IN));
+    XFREE(out, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    out = NULL;
+    wc_FreeDecodedCert(&dc);
+#endif
+
+    /* The re-signed root still verifies in wolfCrypt. */
+    ExpectIntEQ(wolfSSL_X509_set_pubkey(x509, priv), WOLFSSL_SUCCESS);
+    ExpectIntGT(wolfSSL_X509_sign(x509, priv, NULL), 0);
+    ExpectIntGT(outSz = wolfSSL_i2d_X509(x509, &out), 0);
+    ExpectIntEQ(test_comp_cm_verify(out, (word32)outSz, out, (word32)outSz),
+        WOLFSSL_SUCCESS);
+    XFREE(out, NULL, DYNAMIC_TYPE_OPENSSL);
+    out = NULL;
+    ExpectNotNull(bio = wolfSSL_BIO_new(wolfSSL_BIO_s_mem()));
+    ExpectIntEQ(wolfSSL_i2d_X509_bio(bio, x509), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_BIO_ctrl_pending(bio), outSz);
+
+    ExpectNotNull(req = wolfSSL_X509_REQ_new());
+    ExpectIntEQ(wolfSSL_X509_REQ_set_pubkey(req, pub), WOLFSSL_SUCCESS);
+    ExpectIntNE(wolfSSL_X509_REQ_sign(req, pub, NULL), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_X509_REQ_sign(req, priv, NULL), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_X509_REQ_verify(req, pub), WOLFSSL_SUCCESS);
+    ExpectIntEQ(wolfSSL_i2d_X509_REQ_bio(bio, req), WOLFSSL_SUCCESS);
+
+    wolfSSL_BIO_free(bio);
+    wolfSSL_X509_REQ_free(req);
+    wolfSSL_X509_free(x509);
+    wolfSSL_EVP_PKEY_free(priv);
+    wolfSSL_EVP_PKEY_free(pub);
+    test_comp_delete(k);
+    XFREE(ca, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(p8, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(spki, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRng(&rng);
 #endif
     return EXPECT_RESULT();
 }

@@ -48,6 +48,8 @@ int test_wc_composite_sizes(void);
 int test_wc_composite_names(void);
 int test_wc_composite_bad_args(void);
 int test_wc_composite_bad_keys(void);
+int test_wc_composite_ossl_pkey(void);
+int test_wc_composite_ossl_x509(void);
 
 #define TEST_COMPOSITE_DECLS                                                   \
     TEST_DECL_GROUP("composite", test_wc_composite_kat),                       \
@@ -73,6 +75,8 @@ int test_wc_composite_bad_keys(void);
     TEST_DECL_GROUP("composite", test_wc_composite_sizes),                     \
     TEST_DECL_GROUP("composite", test_wc_composite_names),                     \
     TEST_DECL_GROUP("composite", test_wc_composite_bad_args),                  \
-    TEST_DECL_GROUP("composite", test_wc_composite_bad_keys)
+    TEST_DECL_GROUP("composite", test_wc_composite_bad_keys),                  \
+    TEST_DECL_GROUP("composite", test_wc_composite_ossl_pkey),                 \
+    TEST_DECL_GROUP("composite", test_wc_composite_ossl_x509)
 
 #endif /* WOLFCRYPT_TEST_COMPOSITE_H */
