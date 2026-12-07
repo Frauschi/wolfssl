@@ -58,19 +58,54 @@ jobs:
           a44be2660d72ed88673372b8cc2d53a25a5aaf27122fb803ed93f07147536aa1  bc/bcpkix.jar
           EOF
 
-      - name: Build wolfSSL with composite ML-DSA
+      # Runs in the source tree; a rejected configure leaves no build files.
+      - name: Assert configure rejects unsupported composite builds
         run: |
           ./autogen.sh
+          reject() {
+            if ./configure "${@:2}" > cfg.log 2>&1; then
+              echo "configured: ${*:2}" >&2
+              exit 1
+            fi
+            grep -q "$1" cfg.log
+          }
+          reject 'requires the ASN.1 template' --enable-mldsa \
+              --enable-composite-sigs --enable-asn=original
+          reject 'with TLS requires ML-DSA verification' \
+              --enable-mldsa=make,sign --enable-composite-sigs
+
+      - name: Build wolfSSL with composite ML-DSA
+        run: |
           ./configure --enable-mldsa --enable-composite-sigs --enable-certgen \
               --enable-certreq --enable-certext --enable-keygen --enable-crl \
               --enable-ed25519 --enable-ed448 --enable-static
           make -j$(nproc)
 
-      - name: Build the interop harness
+      # gen_composite is only compiled; nm fails if its fallback main(),
+      # which links no composite API, was built.
+      - name: Build the interop harness and the certificate generator
         run: |
           gcc -O2 -Wall -Wextra -Werror -I. scripts/composite-interop.c \
               src/.libs/libwolfssl.a -lm -lpthread -o composite-interop
           javac -Xlint:all -Werror -cp 'bc/*' -d bc scripts/CompositeInterop.java
+          gcc -O2 -Wall -Wextra -Werror -I. certs/composite/gen_composite.c \
+              src/.libs/libwolfssl.a -lm -lpthread -o gen_composite
+          nm gen_composite | grep -q wc_CompositeKey_MakeKey
+
+      # The guards a user_settings.h build relies on.
+      - name: Assert the composite header rejects unsupported ML-DSA builds
+        run: |
+          guard() {
+            printf '#include <%s>\n' wolfssl/options.h \
+                wolfssl/wolfcrypt/wc_composite.h > guard.c
+            if gcc -I. -D$1 -fsyntax-only guard.c 2> guard.log; then
+              echo "-D$1 compiled" >&2
+              exit 1
+            fi
+            grep -q "$2" guard.log
+          }
+          guard WOLFSSL_MLDSA_NO_VERIFY 'with TLS requires ML-DSA verification'
+          guard WOLFSSL_DILITHIUM_FIPS204_DRAFT 'requires FIPS 204 ML-DSA'
 
       # Each side checks the other's rows and signs with its keys; the second
       # pass verifies those signatures with the original side.
