@@ -698,9 +698,11 @@ static int test_comp_der_row(int type, const byte* pk, word32 pkSz,
     ExpectIntEQ(wc_CompositeKey_GetType(dec), WC_COMPOSITE_NONE);
 
     /* Decoding starts at *inOutIdx and stops at the end of the key. */
-    XMEMSET(der, 0, 3);
-    XMEMCPY(der + 3, sk8, sk8Sz);
-    der[3 + sk8Sz] = 0x00;
+    if (der != NULL) {
+        XMEMSET(der, 0, 3);
+        XMEMCPY(der + 3, sk8, sk8Sz);
+        der[3 + sk8Sz] = 0x00;
+    }
     idx = 3;
     ExpectIntEQ(wc_CompositeKey_PrivateKeyDecode(dec, der, sk8Sz + 4, &idx),
         0);
@@ -2430,7 +2432,8 @@ int test_wc_composite_tls13_sigalgs(void)
     /* A composite name takes no digest, and cert-only rows are refused in
      * signature_algorithms but taken in signature_algorithms_cert. */
     ExpectNotNull(ctx = wolfSSL_CTX_new(wolfTLSv1_3_client_method()));
-    XSNPRINTF(list, sizeof(list), "%s+SHA256", wc_CompositeTypeToName(first));
+    (void)XSNPRINTF(list, sizeof(list), "%s+SHA256",
+        wc_CompositeTypeToName(first));
     ExpectIntEQ(wolfSSL_CTX_set1_sigalgs_list(ctx, list), WOLFSSL_FAILURE);
     ExpectIntEQ(wolfSSL_CTX_set1_sigalgs_cert_list(ctx, list),
         WOLFSSL_FAILURE);
@@ -3414,20 +3417,22 @@ static int test_comp_roundtrip_type(int type, WC_RNG* rng)
     ExpectIntEQ(wc_CompositeKey_Verify(key, sig, sigSz, NULL, 0, msg,
         sizeof(msg), &res), 0);
     ExpectIntEQ(res, 0);
-    sig[0] ^= 0x01;
-    res = 1;
-    ExpectTrue(test_comp_rejected(wc_CompositeKey_Verify(key, sig, sigSz, ctx,
-        sizeof(ctx), msg, sizeof(msg), &res), res));
-    sig[0] ^= 0x01;
-    sig[sigSz - 1] ^= 0x01;
-    res = 1;
-    ExpectTrue(test_comp_rejected(wc_CompositeKey_Verify(key, sig, sigSz, ctx,
-        sizeof(ctx), msg, sizeof(msg), &res), res));
-    sig[sigSz - 1] ^= 0x01;
-    sig[sigSz] = 0x00;
-    res = 1;
-    ExpectTrue(test_comp_rejected(wc_CompositeKey_Verify(key, sig, sigSz + 1,
-        ctx, sizeof(ctx), msg, sizeof(msg), &res), res));
+    if (sig != NULL) {
+        sig[0] ^= 0x01;
+        res = 1;
+        ExpectTrue(test_comp_rejected(wc_CompositeKey_Verify(key, sig, sigSz,
+            ctx, sizeof(ctx), msg, sizeof(msg), &res), res));
+        sig[0] ^= 0x01;
+        sig[sigSz - 1] ^= 0x01;
+        res = 1;
+        ExpectTrue(test_comp_rejected(wc_CompositeKey_Verify(key, sig, sigSz,
+            ctx, sizeof(ctx), msg, sizeof(msg), &res), res));
+        sig[sigSz - 1] ^= 0x01;
+        sig[sigSz] = 0x00;
+        res = 1;
+        ExpectTrue(test_comp_rejected(wc_CompositeKey_Verify(key, sig,
+            sigSz + 1, ctx, sizeof(ctx), msg, sizeof(msg), &res), res));
+    }
 
     /* The prehash API agrees with the message API. */
     phSz = sizeof(ph);
@@ -4271,7 +4276,7 @@ int test_wc_composite_ossl_pkey(void)
         ExpectNotNull(obj = wolfSSL_OBJ_nid2obj(nid));
         ExpectIntEQ(wolfSSL_OBJ_obj2nid(obj), nid);
         /* The type numbers follow the id-alg arcs, 36 below them. */
-        XSNPRINTF(oid, sizeof(oid), "1.3.6.1.5.5.7.6.%d", 36 + type);
+        (void)XSNPRINTF(oid, sizeof(oid), "1.3.6.1.5.5.7.6.%d", 36 + type);
         ExpectIntGT(wolfSSL_OBJ_obj2txt(txtOid, (int)sizeof(txtOid), obj, 1),
             0);
         ExpectStrEQ(txtOid, oid);
