@@ -50,6 +50,34 @@
     (level 5). All three are supported by the same wc_MlDsaKey object;
     the parameter set is selected with wc_MlDsaKey_SetParams().
 
+    \defgroup COMPOSITE Algorithms - Composite ML-DSA (RFC 10073)
+    Composite ML-DSA (RFC 10073) pairs an ML-DSA key with an RSA, ECDSA,
+    Ed25519 or Ed448 key in one wc_CompositeKey. A composite signature is
+    valid only when both component signatures verify.
+
+    Build with --enable-composite-sigs (CMake WOLFSSL_COMPOSITE_SIGS,
+    user_settings.h WOLFSSL_HAVE_COMPOSITE_SIG). It requires ML-DSA. When
+    ECC is built, configure and CMake turn on compressed EC point support
+    (HAVE_COMP_KEY), unless configure is given --disable-compkey; a
+    user_settings.h build defines HAVE_COMP_KEY itself. Without it a
+    compressed ECDSA point is rejected with NOT_COMPILED_IN. A composite
+    type is compiled in only when both of its components are;
+    wc_CompositeTypeNext() lists the compiled types.
+
+    A key is typed with wc_CompositeKey_SetType(), or by a decoder from the
+    OID. The enum wc_CompositeType values are stable: type n is OID
+    1.3.6.1.5.5.7.6.(36 + n).
+
+    In the OpenSSL compatibility layer the composite NIDs are
+    wolfSSL-private, WC_NID_composite_base + type, shared by the key and
+    signature OIDs. wolfSSL_get_peer_signature_type_nid() reports that NID,
+    while EVP_PKEY_id() gives EVP_PKEY_COMPOSITE for every type, as it
+    gives EVP_PKEY_DILITHIUM for every ML-DSA level.
+
+    The TLS 1.3 SignatureScheme values are private use until IANA assigns
+    them, and can be overridden through the WOLFSSL_COMPOSITE_SCHEME_*
+    macros. For certificates, CSRs and CRLs see wc_SignCert_ex().
+
     \defgroup ML_KEM Algorithms - ML-KEM (FIPS 203)
     ML-KEM (Module-Lattice-based Key Encapsulation Mechanism) is a
     quantum-resistant key encapsulation mechanism standardized by NIST

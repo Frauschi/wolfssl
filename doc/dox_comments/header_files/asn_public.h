@@ -181,7 +181,8 @@ int  wc_MakeCert(Cert* cert, byte* derBuffer, word32 derSz, RsaKey* rsaKey,
     \param cert Initialized cert structure
     \param derBuffer Buffer for generated certificate
     \param derSz Size of derBuffer
-    \param keyType Key type (RSA_TYPE, ECC_TYPE, ED25519_TYPE, etc.)
+    \param keyType Key type (RSA_TYPE, ECC_TYPE, ED25519_TYPE, etc.). For
+    COMPOSITE_TYPE see wc_SignCert_ex().
     \param key Pointer to key structure
     \param rng Random number generator
 
@@ -214,7 +215,8 @@ int wc_MakeCert_ex(Cert* cert, byte* derBuffer, word32 derSz,
     \param cert Initialized cert structure
     \param derBuffer Buffer for generated certificate request
     \param derSz Size of derBuffer
-    \param keyType Key type (RSA_TYPE, ECC_TYPE, ED25519_TYPE, etc.)
+    \param keyType Key type (RSA_TYPE, ECC_TYPE, ED25519_TYPE, etc.). For
+    COMPOSITE_TYPE see wc_SignCert_ex().
     \param key Pointer to key structure
 
     _Example_
@@ -236,6 +238,16 @@ int wc_MakeCertReq_ex(Cert* cert, byte* derBuffer, word32 derSz,
 /*!
     \ingroup ASN
     \brief Signs certificate with generic key type support.
+
+    For a composite ML-DSA key, keyType is COMPOSITE_TYPE and sType (and
+    the sigType of the Cert) is wc_CompositeTypeToOid() of the key's type;
+    there are no CTC_* constants for composite. The same keyType applies to
+    wc_MakeCert_ex() and wc_MakeCertReq_ex(), and the same keyType and
+    sType to wc_SignCRL_ex2(). Under WOLFSSL_ASYNC_CRYPT, composite
+    certificate, CSR and CRL signing finish a pending component themselves,
+    waiting on the device or calling the crypto callback again until it
+    completes. They do not return WC_PENDING_E as RSA and ECC signing do
+    through the key's CertSignCtx.
 
     \return New size of certificate with signature on success
     \return MEMORY_E if memory allocation fails
