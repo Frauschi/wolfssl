@@ -6955,6 +6955,13 @@ static WOLFSSL_EVP_PKEY* X509DecodePubKey(WOLFSSL_X509* x509)
                 WOLFSSL_ATOMIC_STORE(key->mldsaOID, x509->pubKeyOID);
             }
         #endif
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            else if (wc_CompositeTypeFromOid(x509->pubKeyOID) !=
+                    WC_COMPOSITE_NONE) {
+                key->type = WC_EVP_PKEY_COMPOSITE;
+                WOLFSSL_ATOMIC_STORE(key->compositeOID, (int)x509->pubKeyOID);
+            }
+        #endif
         #if defined(HAVE_ED25519) && defined(HAVE_ED25519_KEY_IMPORT)
             else if (x509->pubKeyOID == ED25519k) {
                 key->type = WC_EVP_PKEY_ED25519;
@@ -7136,6 +7143,32 @@ static WOLFSSL_EVP_PKEY* X509DecodePubKey(WOLFSSL_X509* x509)
                 key->pkey_sz = (int)spkiSz;
             }
             #endif /* WOLFSSL_HAVE_MLDSA */
+
+            #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (key->type == WC_EVP_PKEY_COMPOSITE) {
+                byte* spki = NULL;
+                int spkiSz;
+
+                /* As for ML-DSA, encode the raw key as SPKI for i2d. */
+                spkiSz = SetAsymKeyDerPublic(x509->pubKey.buffer,
+                    x509->pubKey.length, NULL, 0, (int)x509->pubKeyOID, 1);
+                if (spkiSz > 0) {
+                    spki = (byte*)XMALLOC((size_t)spkiSz, x509->heap,
+                        DYNAMIC_TYPE_PUBLIC_KEY);
+                }
+                if ((spki == NULL) || (SetAsymKeyDerPublic(
+                        x509->pubKey.buffer, x509->pubKey.length, spki,
+                        (word32)spkiSz, (int)x509->pubKeyOID, 1) != spkiSz)) {
+                    WOLFSSL_MSG("Encoding composite public key failed");
+                    XFREE(spki, x509->heap, DYNAMIC_TYPE_PUBLIC_KEY);
+                    wolfSSL_EVP_PKEY_free(key);
+                    return NULL;
+                }
+                XFREE(key->pkey.ptr, x509->heap, DYNAMIC_TYPE_PUBLIC_KEY);
+                key->pkey.ptr = (char*)spki;
+                key->pkey_sz = spkiSz;
+            }
+            #endif /* WOLFSSL_HAVE_COMPOSITE_SIG */
         }
     }
     return key;
@@ -9610,22 +9643,21 @@ static int loadX509orX509REQFromBio(WOLFSSL_BIO* bio, WOLFSSL_X509* x509,
     int req)
 {
     int ret = WC_NO_ERR_TRACE(WOLFSSL_FAILURE);
-    /* Get large buffer to hold cert der */
-    int derSz = X509_BUFFER_SZ;
-    WC_DECLARE_VAR(der, byte, X509_BUFFER_SZ, 0);
+    int derSz;
+    byte* der;
     WOLFSSL_ENTER("wolfSSL_i2d_X509_bio");
 
     if (bio == NULL || x509 == NULL) {
         return WOLFSSL_FAILURE;
     }
 
-#ifdef WOLFSSL_SMALL_STACK
-    der = (byte*)XMALLOC(derSz, NULL, DYNAMIC_TYPE_TMP_BUFFER);
-    if (!der) {
+    /* A composite signature and key together can exceed X509_BUFFER_SZ. */
+    derSz = X509_BUFFER_SZ + (int)x509->sig.length + (int)x509->pubKey.length;
+    der = (byte*)XMALLOC((size_t)derSz, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    if (der == NULL) {
         WOLFSSL_MSG("malloc failed");
         return WOLFSSL_FAILURE;
     }
-#endif
 
     if (wolfssl_x509_make_der(x509, req, der, &derSz, 1) != WOLFSSL_SUCCESS) {
         goto cleanup;
@@ -9637,7 +9669,7 @@ static int loadX509orX509REQFromBio(WOLFSSL_BIO* bio, WOLFSSL_X509* x509,
 
     ret = WOLFSSL_SUCCESS;
 cleanup:
-    WC_FREE_VAR_EX(der, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(der, NULL, DYNAMIC_TYPE_TMP_BUFFER);
 
     return ret;
 }
@@ -9729,6 +9761,12 @@ int wc_GeneratePreTBS(DecodedCert* cert, byte *der, int derSz) {
     if ((cert == NULL) || (der == NULL) || (derSz <= 0)) {
         return BAD_FUNC_ARG;
     }
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (wc_CompositeTypeFromOid(cert->keyOID) != WC_COMPOSITE_NONE) {
+        WOLFSSL_MSG("Composite keys are not supported in dual-alg certs");
+        return NOT_COMPILED_IN;
+    }
+#endif
 
 #ifdef WOLFSSL_CERT_REQ
     certIsCSR = cert->isCSR;
@@ -9889,6 +9927,10 @@ static int verifyX509orX509REQ(WOLFSSL_X509* x509, WOLFSSL_EVP_PKEY* pkey,
     byte edPubKey[ED25519_PUB_KEY_SIZE];
     word32 edPubKeySz = (word32)sizeof(edPubKey);
 #endif
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    byte* compPub = NULL;
+    word32 compPubSz = 0;
+#endif
 
     (void)req;
 
@@ -9944,6 +9986,19 @@ static int verifyX509orX509REQ(WOLFSSL_X509* x509, WOLFSSL_EVP_PKEY* pkey,
             type     = ED25519k;
             break;
     #endif
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        case WC_EVP_PKEY_COMPOSITE:
+            /* The signature check takes the raw composite public key. */
+            type = WOLFSSL_ATOMIC_LOAD(pkey->compositeOID);
+            if (wolfssl_i_composite_pub_raw(pkey, x509->heap, &compPub,
+                    &compPubSz) != 0) {
+                WOLFSSL_MSG("Unable to export composite public key");
+                return WOLFSSL_FATAL_ERROR;
+            }
+            pubKey   = compPub;
+            pubKeySz = (int)compPubSz;
+            break;
+    #endif
 
         default:
             WOLFSSL_MSG("Unknown pkey key type");
@@ -9958,6 +10013,9 @@ static int verifyX509orX509REQ(WOLFSSL_X509* x509, WOLFSSL_EVP_PKEY* pkey,
 #endif
         ret = CheckCertSignaturePubKey(der, (word32)derSz, x509->heap,
                 (unsigned char*)pubKey, pubKeySz, type);
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    XFREE(compPub, x509->heap, DYNAMIC_TYPE_PUBLIC_KEY);
+#endif
     if (ret == 0) {
         return WOLFSSL_SUCCESS;
     }
@@ -13428,6 +13486,21 @@ static int CertFromX509(Cert* cert, WOLFSSL_X509* x509)
             return CTC_ED25519;
         }
     #endif
+    #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN)
+        /* The composite type fixes the hash, so md is ignored as for ML-DSA,
+         * and the signature OID is the key OID. */
+        if (pkey->type == WC_EVP_PKEY_COMPOSITE) {
+            int oidSum = WOLFSSL_ATOMIC_LOAD(pkey->compositeOID);
+
+            if (md != NULL) {
+                WOLFSSL_MSG("Ignoring md for composite signing");
+            }
+            if (oidSum == 0) {
+                return WOLFSSL_FAILURE;
+            }
+            return oidSum;
+        }
+    #endif
 
     #if !defined(NO_PWDBASED) && defined(OPENSSL_EXTRA)
     #ifdef WOLFSSL_MLDSA_X509_SIGN
@@ -13598,6 +13671,9 @@ static int CertFromX509(Cert* cert, WOLFSSL_X509* x509)
     #endif
     #if defined(WOLFSSL_HAVE_SLHDSA)
         SlhDsaKey* slhdsa = NULL;
+    #endif
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        wc_CompositeKey* composite = NULL;
     #endif
         WC_RNG rng;
         word32 idx = 0;
@@ -13906,6 +13982,34 @@ static int CertFromX509(Cert* cert, WOLFSSL_X509* x509)
             key = (void*)slhdsa;
         }
     #endif
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        if (wc_CompositeTypeFromOid(x509->pubKeyOID) != WC_COMPOSITE_NONE) {
+            composite = (wc_CompositeKey*)XMALLOC(sizeof(wc_CompositeKey),
+                NULL, DYNAMIC_TYPE_COMPOSITE);
+            if (composite == NULL) {
+                XFREE(cert, NULL, DYNAMIC_TYPE_CERT);
+                return WOLFSSL_FAILURE;
+            }
+            ret = wc_CompositeKey_Init(composite, NULL, INVALID_DEVID);
+            if (ret == 0) {
+                ret = wc_CompositeKey_SetType(composite,
+                    wc_CompositeTypeFromOid(x509->pubKeyOID));
+            }
+            if (ret == 0) {
+                ret = wc_CompositeKey_ImportPublic(composite,
+                    x509->pubKey.buffer, x509->pubKey.length);
+            }
+            if (ret != 0) {
+                WOLFSSL_ERROR_VERBOSE(ret);
+                wc_CompositeKey_Free(composite);
+                XFREE(composite, NULL, DYNAMIC_TYPE_COMPOSITE);
+                XFREE(cert, NULL, DYNAMIC_TYPE_CERT);
+                return ret;
+            }
+            type = COMPOSITE_TYPE;
+            key = (void*)composite;
+        }
+    #endif
         if (key == NULL) {
             WOLFSSL_MSG("No public key found for certificate");
             XFREE(cert, NULL, DYNAMIC_TYPE_CERT);
@@ -14040,6 +14144,12 @@ cleanup:
             XFREE(slhdsa, NULL, DYNAMIC_TYPE_SLHDSA);
         }
     #endif
+    #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+        if (composite != NULL) {
+            wc_CompositeKey_Free(composite);
+            XFREE(composite, NULL, DYNAMIC_TYPE_COMPOSITE);
+        }
+    #endif
         XFREE(cert, NULL, DYNAMIC_TYPE_CERT);
 
         return ret;
@@ -14064,6 +14174,10 @@ cleanup:
         WC_RNG rng;
     #ifdef WOLFSSL_MLDSA_X509_SIGN
         wc_MlDsaKey* mldsa = NULL;
+    #endif
+    #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+    (defined(OPENSSL_EXTRA) || defined(WOLFSSL_WPAS_SMALL))
+        wc_CompositeKey* composite = NULL;
     #endif
 
         (void)req;
@@ -14176,25 +14290,44 @@ cleanup:
             key = pkey->ed25519;
         }
     #endif
+    #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+    (defined(OPENSSL_EXTRA) || defined(WOLFSSL_WPAS_SMALL))
+        if (pkey->type == WC_EVP_PKEY_COMPOSITE) {
+            int priv = 0;
+
+            composite = wolfssl_i_composite_from_pkey(pkey, x509->heap, &priv);
+            if ((composite != NULL) && (!priv)) {
+                wc_CompositeKey_Free(composite);
+                XFREE(composite, x509->heap, DYNAMIC_TYPE_COMPOSITE);
+                composite = NULL;
+            }
+            if (composite == NULL) {
+                WOLFSSL_MSG("No composite private key in EVP_PKEY");
+                return WOLFSSL_FATAL_ERROR;
+            }
+            type = COMPOSITE_TYPE;
+            key = composite;
+        }
+    #endif
 
         /* Sign the certificate (request) body. */
         ret = wc_InitRng(&rng);
-        if (ret != 0) {
-        #ifdef WOLFSSL_MLDSA_X509_SIGN
-            if (mldsa != NULL) {
-                wc_MlDsaKey_Free(mldsa);
-                XFREE(mldsa, x509->heap, DYNAMIC_TYPE_MLDSA);
-            }
-        #endif
-            return ret;
+        if (ret == 0) {
+            ret = wc_SignCert_ex(certBodySz, sigType, der, (word32)derSz, type,
+                key, &rng);
+            wc_FreeRng(&rng);
         }
-        ret = wc_SignCert_ex(certBodySz, sigType, der, (word32)derSz, type, key,
-            &rng);
-        wc_FreeRng(&rng);
     #ifdef WOLFSSL_MLDSA_X509_SIGN
         if (mldsa != NULL) {
             wc_MlDsaKey_Free(mldsa);
             XFREE(mldsa, x509->heap, DYNAMIC_TYPE_MLDSA);
+        }
+    #endif
+    #if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+    (defined(OPENSSL_EXTRA) || defined(WOLFSSL_WPAS_SMALL))
+        if (composite != NULL) {
+            wc_CompositeKey_Free(composite);
+            XFREE(composite, x509->heap, DYNAMIC_TYPE_COMPOSITE);
         }
     #endif
         if (ret < 0) {
@@ -14284,6 +14417,11 @@ cleanup:
         (WC_MAX_X509_GEN + MLDSA_MAX_SIG_SIZE + MAX_ALGO_SZ + \
          MAX_SEQ_SZ * 2)
 #endif
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && !defined(WC_MAX_X509_GEN_COMPOSITE)
+    #define WC_MAX_X509_GEN_COMPOSITE \
+        (WC_MAX_X509_GEN + WC_COMPOSITE_MAX_SIG_SZ + MAX_ALGO_SZ + \
+         MAX_SEQ_SZ * 2)
+#endif
 
 /* DER buffer size for certificate/CSR signing: chosen from the signing
  * key type, plus the subject public key held in the x509 so that a
@@ -14297,6 +14435,11 @@ static int x509_gen_buf_sz(const WOLFSSL_X509* x509,
     if (pkey != NULL && pkey->type == WC_EVP_PKEY_DILITHIUM) {
         sz = WC_MAX_X509_GEN_MLDSA;
     }
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    if (pkey != NULL && pkey->type == WC_EVP_PKEY_COMPOSITE) {
+        sz = WC_MAX_X509_GEN_COMPOSITE;
+    }
+#endif
 #else
     (void)pkey;
 #endif
@@ -14329,9 +14472,9 @@ int wolfSSL_X509_sign(WOLFSSL_X509* x509, WOLFSSL_EVP_PKEY* pkey,
     }
 
     /* Resolves the (pkey, md) combination - most key types require an explicit
-     * digest, Ed25519 requires a NULL one, ML-DSA ignores it - and only
-     * updates sigOID on success, so the object is unmodified on a rejected
-     * key/md combination. */
+     * digest, Ed25519 requires a NULL one, ML-DSA and composite ignore it -
+     * and only updates sigOID on success, so the object is unmodified on a
+     * rejected key/md combination. */
     sigType = wolfSSL_sigTypeFromPKEY((WOLFSSL_EVP_MD*)md, pkey);
     if (sigType == WC_NO_ERR_TRACE(WOLFSSL_FAILURE)) {
         WOLFSSL_MSG("Unsupported key/md combination for signing");
@@ -18357,6 +18500,21 @@ int wolfSSL_X509_set_pubkey(WOLFSSL_X509 *cert, WOLFSSL_EVP_PKEY *pkey)
         }
         break;
 #endif
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && \
+    (defined(OPENSSL_EXTRA) || defined(WOLFSSL_WPAS_SMALL))
+    case WC_EVP_PKEY_COMPOSITE:
+        {
+            /* Store the raw public key, as StoreKey() does. */
+            word32 rawLen = 0;
+
+            if (wolfssl_i_composite_pub_raw(pkey, cert->heap, &p,
+                    &rawLen) != 0)
+                return WOLFSSL_FAILURE;
+            derSz = (int)rawLen;
+            cert->pubKeyOID = WOLFSSL_ATOMIC_LOAD(pkey->compositeOID);
+        }
+        break;
+#endif
     default:
         return WOLFSSL_FAILURE;
     }
@@ -18738,9 +18896,9 @@ int wolfSSL_X509_REQ_sign(WOLFSSL_X509 *req, WOLFSSL_EVP_PKEY *pkey,
 
     /* Create a Cert that has the certificate request fields.  The (pkey, md)
      * combination is resolved by wolfSSL_sigTypeFromPKEY() - Ed25519 CSRs sign
-     * with a NULL digest, ML-DSA ignores the digest, every other key type
-     * requires one - and sigOID is only updated on success, so the object is
-     * unmodified on a rejected key/md combination. */
+     * with a NULL digest, ML-DSA and composite ignore the digest, every other
+     * key type requires one - and sigOID is only updated on success, so the
+     * object is unmodified on a rejected key/md combination. */
     sigType = wolfSSL_sigTypeFromPKEY((WOLFSSL_EVP_MD*)md, pkey);
     if (sigType == WC_NO_ERR_TRACE(WOLFSSL_FAILURE)) {
         WOLFSSL_MSG("Unsupported key/md combination for signing");

@@ -3804,6 +3804,7 @@ int wc_GetFASCNFromCert(struct DecodedCert* cert,
     algorithms.
 
     \return Size of the pre-TBS data on success
+    \return NOT_COMPILED_IN when the certificate key is a composite ML-DSA key
     \return Negative error code on failure
 
     \param cert Decoded certificate structure containing the certificate to
