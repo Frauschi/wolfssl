@@ -36068,8 +36068,9 @@ struct sig_algs {
 };
 #define SIG_NAMES_SZ    (int)(sizeof(sig_names)/sizeof(*sig_names))
 
-/* Convert the signature algorithm string to a TLS signature algorithm num. */
-static byte GetSigAlgFromName(const char* name, int len)
+/* Convert the signature algorithm string to a TLS signature algorithm num.
+ * certList allows the composite rows that exist only for certificates. */
+static byte GetSigAlgFromName(const char* name, int len, int certList)
 {
     byte alg = anonymous_sa_algo;
     int i;
@@ -36087,8 +36088,7 @@ static byte GetSigAlgFromName(const char* name, int len)
         }
     }
 #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
-    /* RFC 10073 names, e.g. "MLDSA65-ECDSA-P256-SHA512"; the cert-only
-     * PKCS #1 v1.5 rows are not allowed in signature_algorithms. */
+    /* RFC 10073 names, e.g. "MLDSA65-ECDSA-P256-SHA512". */
     for (type = wc_CompositeTypeNext(WC_COMPOSITE_NONE);
             (alg == anonymous_sa_algo) && (type != WC_COMPOSITE_NONE);
             type = wc_CompositeTypeNext(type)) {
@@ -36096,11 +36096,12 @@ static byte GetSigAlgFromName(const char* name, int len)
         if ((compName != NULL) && ((int)XSTRLEN(compName) == len) &&
                 (XMEMCMP(compName, name, (size_t)len) == 0) &&
                 (wc_CompositeTypeGetTlsScheme(type, NULL, &certOnly) == 0) &&
-                !certOnly) {
+                (certList || !certOnly)) {
             alg = COMPOSITE_SA_ALGO(type);
         }
     }
 #endif
+    (void)certList;
 
     return alg;
 }
@@ -36164,7 +36165,7 @@ int SetHashSigAlgoList(byte* hashSigAlgo, word16 maxSz, word16* hashSigAlgoSz,
 
     do {
         if (*list == '+') {
-            sig_alg = GetSigAlgFromName(s, (int)(list - s));
+            sig_alg = GetSigAlgFromName(s, (int)(list - s), certList);
             if (sig_alg == 0) {
                 ret = 0;
                 break;
@@ -36190,7 +36191,7 @@ int SetHashSigAlgoList(byte* hashSigAlgo, word16 maxSz, word16* hashSigAlgoSz,
                 /* No signature algorithm set yet.
                  * Ed25519, Ed448 and ML-DSA have implied MAC algorithm.
                  */
-                sig_alg = GetSigAlgFromName(s, (int)(list - s));
+                sig_alg = GetSigAlgFromName(s, (int)(list - s), certList);
                 if (!SigAlgHasImpliedHash(sig_alg)) {
                     ret = 0;
                     break;

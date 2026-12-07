@@ -1999,6 +1999,7 @@ typedef struct test_comp_tls {
     int cliCaSz;
     const char* sigalgs;
     const char* serverSigalgs; /* also the CertificateRequest's list */
+    const char* certSigalgs;   /* client's signature_algorithms_cert */
     method_provider clientMethod;
     method_provider serverMethod; /* NULL for wolfSSLv23_server_method */
     int mutual;
@@ -2107,6 +2108,10 @@ static int test_comp_tls_handshake(test_comp_tls* t)
     }
     if (t->serverSigalgs != NULL) {
         ExpectIntEQ(wolfSSL_set1_sigalgs_list(ssl_s, t->serverSigalgs),
+            WOLFSSL_SUCCESS);
+    }
+    if (t->certSigalgs != NULL) {
+        ExpectIntEQ(wolfSSL_set1_sigalgs_cert_list(ssl_c, t->certSigalgs),
             WOLFSSL_SUCCESS);
     }
 #endif
@@ -2307,6 +2312,12 @@ int test_wc_composite_tls13_sigalgs(void)
     int mldsaSeen = 0;
 #ifdef OPENSSL_EXTRA
     char list[64];
+    struct test_memio_ctx test_ctx;
+    WOLFSSL_CTX* ctx_s = NULL;
+    WOLFSSL* ssl_s = NULL;
+    /* signature_algorithms_cert (50) holding one scheme */
+    byte ext[8] = { 0x00, 0x32, 0x00, 0x04, 0x00, 0x02, 0x00, 0x00 };
+    int found = 0;
 #endif
 #ifdef WOLFSSL_CERT_SETUP_CB
     int hashAlgo = 0;
@@ -2416,19 +2427,64 @@ int test_wc_composite_tls13_sigalgs(void)
         ExpectIntEQ(t.clientAlert, handshake_failure);
     }
 
-    /* A composite name takes no digest, and cert-only rows are refused. */
+    /* A composite name takes no digest, and cert-only rows are refused in
+     * signature_algorithms but taken in signature_algorithms_cert. */
     ExpectNotNull(ctx = wolfSSL_CTX_new(wolfTLSv1_3_client_method()));
     XSNPRINTF(list, sizeof(list), "%s+SHA256", wc_CompositeTypeToName(first));
     ExpectIntEQ(wolfSSL_CTX_set1_sigalgs_list(ctx, list), WOLFSSL_FAILURE);
+    ExpectIntEQ(wolfSSL_CTX_set1_sigalgs_cert_list(ctx, list),
+        WOLFSSL_FAILURE);
     for (type = wc_CompositeTypeNext(WC_COMPOSITE_NONE);
             type != WC_COMPOSITE_NONE; type = wc_CompositeTypeNext(type)) {
-        if ((wc_CompositeTypeGetTlsScheme(type, NULL, &certOnly) == 0) &&
-                certOnly) {
-            ExpectIntEQ(wolfSSL_CTX_set1_sigalgs_list(ctx,
-                wc_CompositeTypeToName(type)), WOLFSSL_FAILURE);
+        ExpectIntEQ(wc_CompositeTypeGetTlsScheme(type, &scheme, &certOnly), 0);
+        ExpectIntEQ(wolfSSL_CTX_set1_sigalgs_list(ctx,
+            wc_CompositeTypeToName(type)),
+            certOnly ? WOLFSSL_FAILURE : WOLFSSL_SUCCESS);
+        ExpectIntEQ(wolfSSL_CTX_set1_sigalgs_cert_list(ctx,
+            wc_CompositeTypeToName(type)), WOLFSSL_SUCCESS);
+        if ((ctx != NULL) && (ctx->ourCertSigAlgo != NULL)) {
+            ExpectIntEQ(ctx->ourCertSigAlgoSz, 2);
+            ExpectIntEQ(ctx->ourCertSigAlgo[0], (byte)(scheme >> 8));
+            ExpectIntEQ(ctx->ourCertSigAlgo[1], (byte)scheme);
         }
     }
     wolfSSL_CTX_free(ctx);
+    ctx = NULL;
+
+    /* A cert-only row goes out in signature_algorithms_cert, and a client
+     * that offers it there still completes a handshake. */
+    type = WC_COMPOSITE_NONE;
+    #ifdef WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256
+    type = WC_COMPOSITE_MLDSA44_RSA2048_PKCS15_SHA256;
+    #endif
+    if (type != WC_COMPOSITE_NONE) {
+        ExpectIntEQ(wc_CompositeTypeGetTlsScheme(type, &scheme, NULL), 0);
+        ext[6] = (byte)(scheme >> 8);
+        ext[7] = (byte)scheme;
+        XMEMSET(&test_ctx, 0, sizeof(test_ctx));
+        ExpectIntEQ(test_memio_setup(&test_ctx, &ctx, &ctx_s, &ssl, &ssl_s,
+            wolfTLSv1_3_client_method, wolfTLSv1_3_server_method), 0);
+        ExpectIntEQ(wolfSSL_set1_sigalgs_cert_list(ssl,
+            wc_CompositeTypeToName(type)), WOLFSSL_SUCCESS);
+        ExpectIntEQ(wolfSSL_connect(ssl), WOLFSSL_FATAL_ERROR);
+        for (found = 0, i = 0; (int)i + (int)sizeof(ext) <= test_ctx.s_len;
+                i++) {
+            found |= (XMEMCMP(test_ctx.s_buff + i, ext, sizeof(ext)) == 0);
+        }
+        ExpectIntEQ(found, 1);
+        wolfSSL_free(ssl_s);
+        wolfSSL_free(ssl);
+        ssl = NULL;
+        wolfSSL_CTX_free(ctx_s);
+        wolfSSL_CTX_free(ctx);
+        ctx = NULL;
+
+        t.sigalgs = NULL;
+        t.certSigalgs = wc_CompositeTypeToName(type);
+        ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+        ExpectIntEQ(t.hsRet, 0);
+        t.certSigalgs = NULL;
+    }
 #endif
 
     XFREE(key2, NULL, DYNAMIC_TYPE_TMP_BUFFER);
