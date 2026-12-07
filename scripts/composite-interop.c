@@ -466,7 +466,7 @@ static int ciCheckRow(const char* base, const char* row, WC_RNG* rng)
 }
 
 /* The id-alg arc of a hackathon file name, or -1 when it is not a composite
- * row this build has. Composite type n is arc 36 + n. */
+ * row this build has (arc to type as in enum wc_CompositeType). */
 static int ciArc(const char* name)
 {
     const char* p = XSTRSTR(name, "1.3.6.1.5.5.7.6.");

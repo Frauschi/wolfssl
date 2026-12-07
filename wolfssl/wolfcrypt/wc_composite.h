@@ -46,7 +46,8 @@
     extern "C" {
 #endif
 
-/* Values are stable; 11 and 14 are reserved for the brainpool rows. */
+/* Values are stable: type n is OID 1.3.6.1.5.5.7.6.(36 + n). 11 and 14 are
+ * reserved for the brainpool rows. */
 enum wc_CompositeType {
     WC_COMPOSITE_NONE                          = 0,
     WC_COMPOSITE_MLDSA44_RSA2048_PSS_SHA256    = 1,
