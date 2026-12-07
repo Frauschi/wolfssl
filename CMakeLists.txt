@@ -2050,6 +2050,11 @@ if(WOLFSSL_ECC)
     if("${WOLFSSL_ECC}" STREQUAL "nonblock")
         list(APPEND WOLFSSL_DEFINITIONS "-DWC_ECC_NONBLOCK")
     endif()
+
+    # RFC 10073 requires compressed ECDSA points to be accepted.
+    if(WOLFSSL_COMPOSITE_SIGS)
+        set_wolfssl_definitions("HAVE_COMP_KEY" RESULT)
+    endif()
 endif()
 
 # ECCSI

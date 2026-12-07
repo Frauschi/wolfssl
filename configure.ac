@@ -13317,7 +13317,7 @@ AS_IF([ test "$ENABLED_DUAL_ALG_CERTS" != "no" && test "$ENABLED_CRYPTONLY" = "y
 
 # Composite signatures (RFC 10073 composite ML-DSA)
 AC_ARG_ENABLE([composite-sigs],
-    [AS_HELP_STRING([--enable-composite-sigs],[Enable composite ML-DSA signatures (RFC 10073) (default: disabled)])],
+    [AS_HELP_STRING([--enable-composite-sigs],[Enable composite ML-DSA signatures (RFC 10073); turns on compkey unless disabled (default: disabled)])],
     [ ENABLED_COMPOSITE_SIGS=$enableval ],
     [ ENABLED_COMPOSITE_SIGS=no ]
     )
@@ -13340,6 +13340,9 @@ then
         [ AC_MSG_ERROR([composite-sigs requires SHA-512.]) ])
     AS_IF([ test "$ENABLED_ECC" = "no" && test "$ENABLED_RSA" = "no" && test "$ENABLED_ED25519" = "no" && test "$ENABLED_ED448" = "no" ],
         [ AC_MSG_ERROR([composite-sigs requires at least one of RSA, ECC, Ed25519 or Ed448.]) ])
+    # RFC 10073 requires compressed ECDSA points to be accepted.
+    AS_IF([ test "$ENABLED_ECC" != "no" && test "$enable_compkey" != "no" ],
+        [ ENABLED_COMPKEY=yes ])
     AM_CFLAGS="$AM_CFLAGS -DWOLFSSL_HAVE_COMPOSITE_SIG"
 elif test "$ENABLED_COMPOSITE_SIGS" != "no"
 then
