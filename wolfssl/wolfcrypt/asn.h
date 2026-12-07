@@ -1077,6 +1077,8 @@ extern const WOLFSSL_ObjectInfo wolfssl_object_info[];
 #define WC_NID_inhibit_any_policy INHIBIT_ANY_OID       /* 2.5.29.54 */
 #define WC_NID_tlsfeature TLS_FEATURE_OID              /* id-pe 24 */
 #define WC_NID_buildingName 1494
+/* A composite ML-DSA NID is this plus the wc_CompositeType. */
+#define WC_NID_composite_base 20000
 
 #define WC_SN_dnQualifier "dnQualifier"
 #define WC_LN_dnQualifier "dnQualifier"

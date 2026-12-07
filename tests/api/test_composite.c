@@ -2009,6 +2009,7 @@ typedef struct test_comp_tls {
     byte clientPeerSigAlgo;
     byte serverPeerSigAlgo;
     int nidRet;
+    int nid;
     int setDevId;
     int devId[2];       /* the client's and the server's */
     const byte* keyId;  /* server key held by devId[1] under this id */
@@ -2127,6 +2128,7 @@ static int test_comp_tls_handshake(test_comp_tls* t)
         t->serverPeerSigAlgo = ssl_s->options.peerSigAlgo;
     #ifdef OPENSSL_EXTRA
         t->nidRet = wolfSSL_get_peer_signature_type_nid(ssl_c, &nid);
+        t->nid = nid;
     #endif
     }
 #ifdef WOLFSSL_POST_HANDSHAKE_AUTH
@@ -2402,8 +2404,8 @@ int test_wc_composite_tls13_sigalgs(void)
     t.sigalgs = wc_CompositeTypeToName(first);
     ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
     ExpectIntEQ(t.hsRet, 0);
-    /* Composite has no NID yet. */
-    ExpectIntEQ(t.nidRet, WOLFSSL_FAILURE);
+    ExpectIntEQ(t.nidRet, WOLFSSL_SUCCESS);
+    ExpectIntEQ(t.nid, WC_NID_composite_base + first);
     if (second != WC_COMPOSITE_NONE) {
         t.sigalgs = wc_CompositeTypeToName(second);
         ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);

@@ -2218,8 +2218,13 @@ static int SaToNid(byte sa, int* nid)
         case any_sa_algo:
         case composite_sa_algo_first:
         default:
-            /* Composite has no NID until one is assigned. */
             ret = WOLFSSL_FAILURE;
+        #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+            if (IS_COMPOSITE_SA_ALGO(sa)) {
+                *nid = WC_NID_composite_base + COMPOSITE_SA_TYPE(sa);
+                ret = WOLFSSL_SUCCESS;
+            }
+        #endif
             break;
     }
     return ret;
