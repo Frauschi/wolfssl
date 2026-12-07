@@ -68,6 +68,43 @@ enum wc_CompositeType {
     WC_COMPOSITE_TYPE_MAX                      = 18
 };
 
+#if defined(BUILDING_WOLFSSL)
+/* Every row with its OpenSSL short and long name: X(arg, row, sn, ln). */
+#define WC_COMPOSITE_ROW_LIST(X, a) \
+    X(a, MLDSA44_RSA2048_PSS_SHA256, \
+        "id-mldsa44-rsa2048-pss-sha256", "ML-DSA-44-RSA2048-PSS-SHA256") \
+    X(a, MLDSA44_RSA2048_PKCS15_SHA256, \
+        "id-mldsa44-rsa2048-pkcs15-sha256", "ML-DSA-44-RSA2048-PKCS15-SHA256") \
+    X(a, MLDSA44_ED25519_SHA512, \
+        "id-mldsa44-ed25519-sha512", "ML-DSA-44-Ed25519-SHA512") \
+    X(a, MLDSA44_ECDSA_P256_SHA256, \
+        "id-mldsa44-ecdsa-p256-sha256", "ML-DSA-44-ECDSA-P256-SHA256") \
+    X(a, MLDSA65_RSA3072_PSS_SHA512, \
+        "id-mldsa65-rsa3072-pss-sha512", "ML-DSA-65-RSA3072-PSS-SHA512") \
+    X(a, MLDSA65_RSA3072_PKCS15_SHA512, \
+        "id-mldsa65-rsa3072-pkcs15-sha512", "ML-DSA-65-RSA3072-PKCS15-SHA512") \
+    X(a, MLDSA65_RSA4096_PSS_SHA512, \
+        "id-mldsa65-rsa4096-pss-sha512", "ML-DSA-65-RSA4096-PSS-SHA512") \
+    X(a, MLDSA65_RSA4096_PKCS15_SHA512, \
+        "id-mldsa65-rsa4096-pkcs15-sha512", "ML-DSA-65-RSA4096-PKCS15-SHA512") \
+    X(a, MLDSA65_ECDSA_P256_SHA512, \
+        "id-mldsa65-ecdsa-p256-sha512", "ML-DSA-65-ECDSA-P256-SHA512") \
+    X(a, MLDSA65_ECDSA_P384_SHA512, \
+        "id-mldsa65-ecdsa-p384-sha512", "ML-DSA-65-ECDSA-P384-SHA512") \
+    X(a, MLDSA65_ED25519_SHA512, \
+        "id-mldsa65-ed25519-sha512", "ML-DSA-65-Ed25519-SHA512") \
+    X(a, MLDSA87_ECDSA_P384_SHA512, \
+        "id-mldsa87-ecdsa-p384-sha512", "ML-DSA-87-ECDSA-P384-SHA512") \
+    X(a, MLDSA87_ED448_SHAKE256, \
+        "id-mldsa87-ed448-shake256", "ML-DSA-87-Ed448-SHAKE256") \
+    X(a, MLDSA87_RSA3072_PSS_SHA512, \
+        "id-mldsa87-rsa3072-pss-sha512", "ML-DSA-87-RSA3072-PSS-SHA512") \
+    X(a, MLDSA87_RSA4096_PSS_SHA512, \
+        "id-mldsa87-rsa4096-pss-sha512", "ML-DSA-87-RSA4096-PSS-SHA512") \
+    X(a, MLDSA87_ECDSA_P521_SHA512, \
+        "id-mldsa87-ecdsa-p521-sha512", "ML-DSA-87-ECDSA-P521-SHA512")
+#endif
+
 /* Component algorithms, as reported by wc_CompositeTypeGetInfo(). */
 enum wc_CompositeAlgo {
     WC_COMPOSITE_ALGO_NONE        = 0,

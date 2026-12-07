@@ -5036,57 +5036,8 @@ int wolfSSL_ASN1_TYPE_get(const WOLFSSL_ASN1_TYPE *a)
 #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
 /* One entry per composite row in OID group grp. The NID is shared by the
  * key and signature groups, as for Ed25519. */
-#define WOLFSSL_COMPOSITE_OBJ(row, grp, sn, ln) \
-    { WC_NID_composite_base + WC_COMPOSITE_##row, row##k, grp, sn, ln }
-#define WOLFSSL_COMPOSITE_OBJS(grp) \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA44_RSA2048_PSS_SHA256, grp, \
-        "id-mldsa44-rsa2048-pss-sha256", \
-        "ML-DSA-44-RSA2048-PSS-SHA256"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA44_RSA2048_PKCS15_SHA256, grp, \
-        "id-mldsa44-rsa2048-pkcs15-sha256", \
-        "ML-DSA-44-RSA2048-PKCS15-SHA256"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA44_ED25519_SHA512, grp, \
-        "id-mldsa44-ed25519-sha512", \
-        "ML-DSA-44-Ed25519-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA44_ECDSA_P256_SHA256, grp, \
-        "id-mldsa44-ecdsa-p256-sha256", \
-        "ML-DSA-44-ECDSA-P256-SHA256"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA65_RSA3072_PSS_SHA512, grp, \
-        "id-mldsa65-rsa3072-pss-sha512", \
-        "ML-DSA-65-RSA3072-PSS-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA65_RSA3072_PKCS15_SHA512, grp, \
-        "id-mldsa65-rsa3072-pkcs15-sha512", \
-        "ML-DSA-65-RSA3072-PKCS15-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA65_RSA4096_PSS_SHA512, grp, \
-        "id-mldsa65-rsa4096-pss-sha512", \
-        "ML-DSA-65-RSA4096-PSS-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA65_RSA4096_PKCS15_SHA512, grp, \
-        "id-mldsa65-rsa4096-pkcs15-sha512", \
-        "ML-DSA-65-RSA4096-PKCS15-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA65_ECDSA_P256_SHA512, grp, \
-        "id-mldsa65-ecdsa-p256-sha512", \
-        "ML-DSA-65-ECDSA-P256-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA65_ECDSA_P384_SHA512, grp, \
-        "id-mldsa65-ecdsa-p384-sha512", \
-        "ML-DSA-65-ECDSA-P384-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA65_ED25519_SHA512, grp, \
-        "id-mldsa65-ed25519-sha512", \
-        "ML-DSA-65-Ed25519-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA87_ECDSA_P384_SHA512, grp, \
-        "id-mldsa87-ecdsa-p384-sha512", \
-        "ML-DSA-87-ECDSA-P384-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA87_ED448_SHAKE256, grp, \
-        "id-mldsa87-ed448-shake256", \
-        "ML-DSA-87-Ed448-SHAKE256"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA87_RSA3072_PSS_SHA512, grp, \
-        "id-mldsa87-rsa3072-pss-sha512", \
-        "ML-DSA-87-RSA3072-PSS-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA87_RSA4096_PSS_SHA512, grp, \
-        "id-mldsa87-rsa4096-pss-sha512", \
-        "ML-DSA-87-RSA4096-PSS-SHA512"), \
-    WOLFSSL_COMPOSITE_OBJ(MLDSA87_ECDSA_P521_SHA512, grp, \
-        "id-mldsa87-ecdsa-p521-sha512", \
-        "ML-DSA-87-ECDSA-P521-SHA512")
+#define WOLFSSL_COMPOSITE_OBJ(grp, row, sn, ln) \
+    { WC_NID_composite_base + WC_COMPOSITE_##row, row##k, grp, sn, ln },
 #endif
 
 /* Table of OID information: NID, OID sum, OID group and names.
@@ -5407,7 +5358,7 @@ const WOLFSSL_ObjectInfo wolfssl_object_info[] = {
         #endif
     #endif /* NO_DSA */
     #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
-        WOLFSSL_COMPOSITE_OBJS(oidSigType),
+        WC_COMPOSITE_ROW_LIST(WOLFSSL_COMPOSITE_OBJ, oidSigType)
     #endif
 
         /* oidKeyType */
@@ -5461,7 +5412,7 @@ const WOLFSSL_ObjectInfo wolfssl_object_info[] = {
           "ML-DSA 87", "ML-DSA 87"},
     #endif /* WOLFSSL_HAVE_MLDSA */
     #ifdef WOLFSSL_HAVE_COMPOSITE_SIG
-        WOLFSSL_COMPOSITE_OBJS(oidKeyType),
+        WC_COMPOSITE_ROW_LIST(WOLFSSL_COMPOSITE_OBJ, oidKeyType)
     #endif
 
         /* oidCurveType */
