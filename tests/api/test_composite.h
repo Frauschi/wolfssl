@@ -53,30 +53,30 @@ int test_wc_composite_ossl_x509(void);
 
 #define TEST_COMPOSITE_DECLS                                                   \
     TEST_DECL_GROUP("composite", test_wc_composite_kat),                       \
-    TEST_DECL_GROUP("composite", test_wc_composite_der),                       \
-    TEST_DECL_GROUP("composite", test_wc_composite_cert),                      \
-    TEST_DECL_GROUP("composite", test_wc_composite_cert_files),                \
-    TEST_DECL_GROUP("composite", test_wc_composite_certgen),                   \
-    TEST_DECL_GROUP("composite", test_wc_composite_tls_chain),                 \
-    TEST_DECL_GROUP("composite", test_wc_composite_ocsp),                      \
-    TEST_DECL_GROUP("composite", test_wc_composite_tls13),                     \
-    TEST_DECL_GROUP("composite", test_wc_composite_tls13_sigalgs),             \
-    TEST_DECL_GROUP("composite", test_wc_composite_tls13_enc_key),             \
-    TEST_DECL_GROUP("composite", test_wc_composite_dtls13),                    \
-    TEST_DECL_GROUP("composite", test_wc_composite_tls13_pha),                 \
-    TEST_DECL_GROUP("composite", test_wc_composite_tls13_static_mem),          \
-    TEST_DECL_GROUP("composite", test_wc_composite_dual_alg),                  \
+    TEST_DECL_GROUP("asn", test_wc_composite_der),                             \
+    TEST_DECL_GROUP("asn", test_wc_composite_cert),                            \
+    TEST_DECL_GROUP("asn", test_wc_composite_cert_files),                      \
+    TEST_DECL_GROUP("asn", test_wc_composite_certgen),                         \
+    TEST_DECL_GROUP("tls13", test_wc_composite_tls_chain),                     \
+    TEST_DECL_GROUP("ocsp", test_wc_composite_ocsp),                           \
+    TEST_DECL_GROUP("tls13", test_wc_composite_tls13),                         \
+    TEST_DECL_GROUP("tls13", test_wc_composite_tls13_sigalgs),                 \
+    TEST_DECL_GROUP("tls13", test_wc_composite_tls13_enc_key),                 \
+    TEST_DECL_GROUP("dtls13", test_wc_composite_dtls13),                       \
+    TEST_DECL_GROUP("tls13", test_wc_composite_tls13_pha),                     \
+    TEST_DECL_GROUP("tls13", test_wc_composite_tls13_static_mem),              \
+    TEST_DECL_GROUP("asn", test_wc_composite_dual_alg),                        \
     TEST_DECL_GROUP("composite", test_wc_composite_async_resume),              \
-    TEST_DECL_GROUP("composite", test_wc_composite_tls13_async),               \
+    TEST_DECL_GROUP("tls13", test_wc_composite_tls13_async),                   \
     TEST_DECL_GROUP("composite", test_wc_composite_cryptocb),                  \
-    TEST_DECL_GROUP("composite", test_wc_composite_tls13_devkey),              \
-    TEST_DECL_GROUP("composite", test_wc_composite_tls13_binding),             \
+    TEST_DECL_GROUP("tls13", test_wc_composite_tls13_devkey),                  \
+    TEST_DECL_GROUP("tls13", test_wc_composite_tls13_binding),                 \
     TEST_DECL_GROUP("composite", test_wc_composite_roundtrip),                 \
     TEST_DECL_GROUP("composite", test_wc_composite_sizes),                     \
     TEST_DECL_GROUP("composite", test_wc_composite_names),                     \
     TEST_DECL_GROUP("composite", test_wc_composite_bad_args),                  \
     TEST_DECL_GROUP("composite", test_wc_composite_bad_keys),                  \
-    TEST_DECL_GROUP("composite", test_wc_composite_ossl_pkey),                 \
-    TEST_DECL_GROUP("composite", test_wc_composite_ossl_x509)
+    TEST_DECL_GROUP("evp_pkey", test_wc_composite_ossl_pkey),                  \
+    TEST_DECL_GROUP("ossl_x509", test_wc_composite_ossl_x509)
 
 #endif /* WOLFCRYPT_TEST_COMPOSITE_H */
