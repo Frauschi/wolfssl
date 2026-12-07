@@ -3477,12 +3477,14 @@ static int test_comp_roundtrip_type(int type, WC_RNG* rng)
         /* An X of all ones is not below the field prime. */
         XMEMSET(buf + len + 1, 0xFF, info.secondKeySz);
         ExpectIntLT(wc_CompositeKey_ImportPublic(key2, buf, bufSz), 0);
+        ExpectIntEQ(wc_CompositeKey_CheckPubKey(key, buf, bufSz),
+            WC_NO_ERR_TRACE(PUBLIC_KEY_E));
     #else
         ExpectIntEQ(wc_CompositeKey_ImportPublic(key2, buf, bufSz),
             WC_NO_ERR_TRACE(NOT_COMPILED_IN));
-    #endif
         ExpectIntEQ(wc_CompositeKey_CheckPubKey(key, buf, bufSz),
             WC_NO_ERR_TRACE(PUBLIC_KEY_E));
+    #endif
     }
 #endif
 

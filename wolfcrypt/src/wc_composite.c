@@ -72,6 +72,10 @@ struct wc_CompSigOps {
         const byte* in, word32 inSz);
     int  (*exportPub)(void* slot, const wc_CompSigComp* c,
         byte* out, word32* outSz);
+    /* A second public key encoding importPub accepts, or NULL. exportAltPub
+     * is NULL when the build cannot write that encoding. */
+    int  (*altPub)(const wc_CompSigComp* c, const byte* in, word32 inSz);
+    int  (*exportAltPub)(void* slot, byte* out, word32* outSz);
 #ifdef WC_COMPOSITE_SIGN
     int  (*makeKey)(void* slot, const wc_CompSigComp* c, WC_RNG* rng);
     int  (*importPriv)(void* slot, const wc_CompSigComp* c,
@@ -293,6 +297,7 @@ static int compMlDsaVerify(void* slot, const wc_CompSigComp* c,
 
 static const wc_CompSigOps compMlDsaOps = {
     compMlDsaInit, compMlDsaFree, compMlDsaImportPub, compMlDsaExportPub,
+    NULL, NULL,
     COMP_SIGN_OPS(compMlDsaMakeKey, compMlDsaImportPriv, compMlDsaExportPriv,
         compMlDsaCheck, compMlDsaSign)
     COMP_VERIFY_OPS(compMlDsaVerify)
@@ -478,6 +483,11 @@ static int compEccVerify(void* slot, const wc_CompSigComp* c,
 
 static const wc_CompSigOps compEccOps = {
     compEccInit, compEccFree, compEccImportPub, compEccExportPub,
+#ifdef HAVE_COMP_KEY
+    compEccCompressed, compEccExportCompressed,
+#else
+    compEccCompressed, NULL,
+#endif
     COMP_SIGN_OPS(compEccMakeKey, compEccImportPriv, compEccExportPriv,
         compEccCheck, compEccSign)
     COMP_VERIFY_OPS(compEccVerify)
@@ -743,7 +753,7 @@ static int compRsaVerify(void* slot, const wc_CompSigComp* c,
 #endif /* WC_COMPOSITE_VERIFY */
 
 static const wc_CompSigOps compRsaOps = {
-    compRsaInit, compRsaFree, compRsaImportPub, compRsaExportPub,
+    compRsaInit, compRsaFree, compRsaImportPub, compRsaExportPub, NULL, NULL,
     COMP_SIGN_OPS(compRsaMakeKey, compRsaImportPriv, compRsaExportPriv,
         compRsaCheck, compRsaSign)
     COMP_VERIFY_OPS(compRsaVerify)
@@ -857,7 +867,7 @@ static int compEd25519Verify(void* slot, const wc_CompSigComp* c,
 
 static const wc_CompSigOps compEd25519Ops = {
     compEd25519Init, compEd25519Free, compEd25519ImportPub,
-    compEd25519ExportPub,
+    compEd25519ExportPub, NULL, NULL,
     COMP_SIGN_OPS(compEd25519MakeKey, compEd25519ImportPriv,
         compEd25519ExportPriv, compEd25519Check, compEd25519Sign)
     COMP_VERIFY_OPS(compEd25519Verify)
@@ -970,6 +980,7 @@ static int compEd448Verify(void* slot, const wc_CompSigComp* c,
 
 static const wc_CompSigOps compEd448Ops = {
     compEd448Init, compEd448Free, compEd448ImportPub, compEd448ExportPub,
+    NULL, NULL,
     COMP_SIGN_OPS(compEd448MakeKey, compEd448ImportPriv, compEd448ExportPriv,
         compEd448Check, compEd448Sign)
     COMP_VERIFY_OPS(compEd448Verify)
@@ -1194,19 +1205,9 @@ static void compFreeComponents(wc_CompositeKey* key)
 #endif
 }
 
-/* A compressed ECDSA point in place of the fixed uncompressed size. */
-static int compPubCompressed(const wc_CompSigComp* c, const byte* in,
-    word32 inSz)
+static int compPubAlt(const wc_CompSigComp* c, const byte* in, word32 inSz)
 {
-#ifdef WC_COMPOSITE_USE_ECC
-    if (c->algo == WC_COMPOSITE_ALGO_ECDSA) {
-        return compEccCompressed(c, in, inSz);
-    }
-#endif
-    (void)c;
-    (void)in;
-    (void)inSz;
-    return 0;
+    return (c->ops->altPub != NULL) && c->ops->altPub(c, in, inSz);
 }
 
 /* Empty the key, keeping its type. */
@@ -1461,8 +1462,7 @@ int wc_CompositeKey_ImportPublic(wc_CompositeKey* key, const byte* in,
         if ((inSz <= firstSz) ||
                 ((p->second.pubSz != 0) &&
                  (inSz - firstSz != p->second.pubSz) &&
-                 !compPubCompressed(&p->second, in + firstSz,
-                     inSz - firstSz))) {
+                 !compPubAlt(&p->second, in + firstSz, inSz - firstSz))) {
             ret = BUFFER_E;
         }
     }
@@ -2096,9 +2096,7 @@ int wc_CompositeKey_CheckPubKey(wc_CompositeKey* key, const byte* pub,
     word32 pubSz)
 {
     word32 sz = WC_COMPOSITE_MAX_PUB_SZ;
-#if defined(WC_COMPOSITE_USE_ECC) && defined(HAVE_COMP_KEY)
     word32 firstSz;
-#endif
     int ret = 0;
     WC_DECLARE_VAR(exp, byte, WC_COMPOSITE_MAX_PUB_SZ, NULL);
 
@@ -2108,17 +2106,16 @@ int wc_CompositeKey_CheckPubKey(wc_CompositeKey* key, const byte* pub,
     WC_ALLOC_VAR_EX(exp, byte, WC_COMPOSITE_MAX_PUB_SZ, key->heap,
         DYNAMIC_TYPE_TMP_BUFFER, return MEMORY_E);
     ret = wc_CompositeKey_ExportPublic(key, exp, &sz);
-#if defined(WC_COMPOSITE_USE_ECC) && defined(HAVE_COMP_KEY)
-    /* Compare a compressed point with ours compressed. */
+    /* Compare an alternate encoding with ours in that encoding. */
     firstSz = key->params->first.pubSz;
     if ((ret == 0) && (pubSz > firstSz) &&
-            compPubCompressed(&key->params->second, pub + firstSz,
-                pubSz - firstSz)) {
+            (key->params->second.ops->exportAltPub != NULL) &&
+            compPubAlt(&key->params->second, pub + firstSz, pubSz - firstSz)) {
         sz -= firstSz;
-        ret = compEccExportCompressed(&key->second, exp + firstSz, &sz);
+        ret = key->params->second.ops->exportAltPub(&key->second,
+            exp + firstSz, &sz);
         sz += firstSz;
     }
-#endif
     if ((ret == 0) && ((sz != pubSz) || (XMEMCMP(exp, pub, sz) != 0))) {
         ret = PUBLIC_KEY_E;
     }
