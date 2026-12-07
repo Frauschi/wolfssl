@@ -417,7 +417,8 @@ int test_dtls_frag_ch(void)
     EXPECT_DECLS;
 #if defined(HAVE_MANUAL_MEMIO_TESTS_DEPENDENCIES) && defined(WOLFSSL_DTLS13) \
     && defined(WOLFSSL_DTLS_MTU) && defined(WOLFSSL_DTLS_CH_FRAG) && \
-    defined(WOLFSSL_AES_256)
+    defined(WOLFSSL_AES_256) && (!defined(WOLFSSL_HAVE_COMPOSITE_SIG) || \
+    (defined(OPENSSL_EXTRA) && !defined(NO_RSA) && defined(WC_RSA_PSS)))
     WOLFSSL_CTX *ctx_c = NULL;
     WOLFSSL_CTX *ctx_s = NULL;
     WOLFSSL *ssl_c = NULL;
@@ -472,6 +473,10 @@ int test_dtls_frag_ch(void)
 #ifdef OPENSSL_EXTRA
     ExpectTrue(wolfSSL_set_cipher_list(ssl_c, "TLS13-AES256-GCM-SHA384"
                                        ":DHE-RSA-AES256-GCM-SHA384"));
+#ifdef WOLFSSL_HAVE_COMPOSITE_SIG
+    ExpectIntEQ(wolfSSL_set1_sigalgs_list(ssl_c, "RSA-PSS+SHA256"),
+        WOLFSSL_SUCCESS);
+#endif
 #else
     ExpectTrue(wolfSSL_set_cipher_list(ssl_c, "TLS13-AES256-GCM-SHA384"));
 #endif
