@@ -1255,6 +1255,109 @@ int test_wc_composite_cert_files(void)
     return EXPECT_RESULT();
 }
 
+#if defined(WOLFSSL_HAVE_COMPOSITE_SIG) && defined(WC_COMPOSITE_SIGN) && \
+    !defined(NO_TLS) && !defined(NO_WOLFSSL_SERVER) && \
+    !defined(NO_FILESYSTEM) && defined(WOLFSSL_PEM_TO_DER)
+    #define TEST_COMP_CTX_LOAD
+#endif
+
+/* Composite and ML-DSA keys load into a context as DER and PEM unless below
+ * the ML-DSA minimum, a PKCS #1 v1.5 row's key does not, and a cert's key
+ * size is checked only when the context verifies. */
+int test_wc_composite_ctx_load(void)
+{
+    EXPECT_DECLS;
+#ifdef TEST_COMP_CTX_LOAD
+    static const struct {
+        const char* file;
+        int format;
+        short minMlDsa;     /* 0 keeps the default */
+        int ret;
+    } keys[] = {
+    #ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512
+        { "./certs/composite/mldsa65-ecdsa-p256-leaf-key.der",
+          WOLFSSL_FILETYPE_ASN1, 0, WOLFSSL_SUCCESS },
+        { "./certs/composite/mldsa65-ecdsa-p256-leaf-key.pem",
+          WOLFSSL_FILETYPE_PEM, 0, WOLFSSL_SUCCESS },
+        { "./certs/composite/mldsa65-ecdsa-p256-leaf-key.pem",
+          WOLFSSL_FILETYPE_PEM, 0x7fff, WC_NO_ERR_TRACE(MLDSA_KEY_SIZE_E) },
+    #endif
+    #if defined(WOLFSSL_HAVE_MLDSA) && !defined(WOLFSSL_NO_ML_DSA_44) && \
+        !defined(WOLFSSL_MLDSA_NO_SIGN) && !defined(WOLFSSL_MLDSA_NO_ASN1)
+        { "./certs/mldsa/mldsa44-key.der", WOLFSSL_FILETYPE_ASN1, 0,
+          WOLFSSL_SUCCESS },
+        { "./certs/mldsa/mldsa44-key.pem", WOLFSSL_FILETYPE_PEM, 0,
+          WOLFSSL_SUCCESS },
+    #endif
+        { NULL, 0, 0, 0 }
+    };
+    WOLFSSL_CTX* ctx = NULL;
+#if defined(WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256) && \
+    defined(WC_COMPOSITE_VERIFY)
+    const int pkcs15 = WC_COMPOSITE_MLDSA44_RSA2048_PKCS15_SHA256;
+    wc_CompositeKey* k = NULL;
+    WC_RNG rng;
+    byte* der = NULL;
+    int derSz = 0;
+#endif
+    byte* buf = NULL;
+    size_t bufSz = 0;
+    int i;
+
+    for (i = 0; EXPECT_SUCCESS() && (keys[i].file != NULL); i++) {
+        ExpectNotNull(ctx = wolfSSL_CTX_new(wolfSSLv23_server_method()));
+        if ((ctx != NULL) && (keys[i].minMlDsa != 0)) {
+            ctx->minMlDsaKeySz = keys[i].minMlDsa;
+        }
+        ExpectIntEQ(load_file(keys[i].file, &buf, &bufSz), 0);
+        ExpectIntEQ(wolfSSL_CTX_use_PrivateKey_buffer(ctx, buf, (long)bufSz,
+            keys[i].format), keys[i].ret);
+        XFREE(buf, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+        buf = NULL;
+        wolfSSL_CTX_free(ctx);
+        ctx = NULL;
+    }
+
+#if defined(WC_COMPOSITE_HAVE_MLDSA44_RSA2048_PKCS15_SHA256) && \
+    defined(WC_COMPOSITE_VERIFY) && defined(HAVE_PKCS8)
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+    ExpectNotNull(der = (byte*)XMALLOC(TEST_COMP_BUF_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(k = test_comp_new(pkcs15));
+    ExpectIntEQ(test_comp_make(k, pkcs15, &rng), 0);
+    ExpectIntGT(derSz = wc_CompositeKey_PrivateKeyToDer(k, der,
+        TEST_COMP_BUF_SZ), 0);
+    ExpectNotNull(ctx = wolfSSL_CTX_new(wolfSSLv23_server_method()));
+    ExpectIntEQ(wolfSSL_CTX_use_PrivateKey_buffer(ctx, der, derSz,
+        WOLFSSL_FILETYPE_ASN1), WC_NO_ERR_TRACE(SIG_TYPE_E));
+    wolfSSL_CTX_free(ctx);
+    ctx = NULL;
+    test_comp_delete(k);
+    XFREE(der, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRng(&rng);
+#endif
+
+#ifdef WC_COMPOSITE_HAVE_MLDSA65_ECDSA_P256_SHA512
+    ExpectNotNull(ctx = wolfSSL_CTX_new(wolfSSLv23_server_method()));
+    if (ctx != NULL) {
+        ctx->minMlDsaKeySz = 0x7fff;
+    }
+    ExpectIntEQ(load_file("./certs/composite/mldsa65-ecdsa-p256-leaf-cert.der",
+        &buf, &bufSz), 0);
+    wolfSSL_CTX_set_verify(ctx, WOLFSSL_VERIFY_PEER, NULL);
+    ExpectIntEQ(wolfSSL_CTX_use_certificate_buffer(ctx, buf, (long)bufSz,
+        WOLFSSL_FILETYPE_ASN1), WC_NO_ERR_TRACE(MLDSA_KEY_SIZE_E));
+    wolfSSL_CTX_set_verify(ctx, WOLFSSL_VERIFY_NONE, NULL);
+    ExpectIntEQ(wolfSSL_CTX_use_certificate_buffer(ctx, buf, (long)bufSz,
+        WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+    XFREE(buf, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wolfSSL_CTX_free(ctx);
+#endif
+#endif
+    return EXPECT_RESULT();
+}
+
 #ifdef TEST_COMP_CERTGEN
 #define TEST_COMP_CERT_SZ   12288
 
@@ -1620,7 +1723,8 @@ static int test_comp_add_pem(byte* pem, int* pemSz, const byte* der,
 #endif
 
 /* A composite intermediate with a P-256 component fails a 264-bit client ECC
- * minimum, while the P-384 leaf passes it. */
+ * minimum, while the P-384 leaf passes it. Its ML-DSA part is held to the
+ * ML-DSA minimum, and a negative minimum accepts no key. */
 int test_wc_composite_tls_chain(void)
 {
     EXPECT_DECLS;
@@ -1632,6 +1736,7 @@ int test_wc_composite_tls_chain(void)
     struct test_memio_ctx test_ctx;
     wc_CompositeKey* rootKey = NULL;
     wc_CompositeKey* caKey = NULL;
+    wc_CompositeInfo info;
     ecc_key leafKey;
     WC_RNG rng;
     byte* root = NULL;
@@ -1647,6 +1752,8 @@ int test_wc_composite_tls_chain(void)
 
     XMEMSET(&rng, 0, sizeof(rng));
     XMEMSET(&leafKey, 0, sizeof(leafKey));
+    XMEMSET(&info, 0, sizeof(info));
+    ExpectIntEQ(wc_CompositeTypeGetInfo(type, &info), 0);
     ExpectIntEQ(wc_InitRng(&rng), 0);
     ExpectNotNull(rootKey = test_comp_new(type));
     ExpectIntEQ(test_comp_make(rootKey, type, &rng), 0);
@@ -1673,7 +1780,7 @@ int test_wc_composite_tls_chain(void)
     /* The leaf key DER reuses the leaf buffer. */
     ExpectIntGT(keySz = wc_EccKeyToDer(&leafKey, leaf, TEST_COMP_CERT_SZ), 0);
 
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 5; i++) {
         XMEMSET(&test_ctx, 0, sizeof(test_ctx));
         ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, NULL, NULL,
             wolfSSLv23_client_method, wolfSSLv23_server_method), 0);
@@ -1689,13 +1796,20 @@ int test_wc_composite_tls_chain(void)
             ExpectIntEQ(wolfSSL_CTX_SetMinEccKey_Sz(ctx_c, 264),
                 WOLFSSL_SUCCESS);
         }
+        if ((i == 2) && (ctx_c != NULL)) {
+            ctx_c->minEccKeySz = -1;
+        }
+        if ((i > 2) && (ctx_c != NULL)) {
+            ctx_c->minMlDsaKeySz = (i == 3) ? (short)(info.firstKeySz + 1) : -1;
+        }
         ExpectIntEQ(test_memio_setup(&test_ctx, &ctx_c, &ctx_s, &ssl_c,
             &ssl_s, wolfSSLv23_client_method, wolfSSLv23_server_method), 0);
         ExpectIntEQ(test_memio_do_handshake(ssl_c, ssl_s, 10, NULL),
             (i == 0) ? 0 : -1);
-        if (i == 1) {
+        if (i > 0) {
             ExpectIntEQ(wolfSSL_get_error(ssl_c, WOLFSSL_FATAL_ERROR),
-                WC_NO_ERR_TRACE(ECC_KEY_SIZE_E));
+                (i < 3) ? WC_NO_ERR_TRACE(ECC_KEY_SIZE_E) :
+                WC_NO_ERR_TRACE(MLDSA_KEY_SIZE_E));
         }
         wolfSSL_free(ssl_c);
         wolfSSL_free(ssl_s);
@@ -1753,10 +1867,60 @@ static int test_comp_ocsp_resp(OcspResponder* responder, const byte* root,
     wc_FreeDecodedCert(&dc);
     return EXPECT_RESULT();
 }
+
+#if !defined(NO_FILESYSTEM) && defined(WOLFSSL_HAVE_MLDSA) && \
+    !defined(WOLFSSL_MLDSA_NO_SIGN) && !defined(WOLFSSL_MLDSA_NO_VERIFY) && \
+    !defined(WOLFSSL_MLDSA_NO_ASN1)
+    #define TEST_COMP_OCSP_MLDSA
+
+/* A self-signed ML-DSA CA signs a GOOD response for itself that verifies. */
+WC_MAYBE_UNUSED static int test_comp_ocsp_mldsa(const char* certFile,
+    const char* keyFile)
+{
+    EXPECT_DECLS;
+    WOLFSSL_CERT_MANAGER* cm = NULL;
+    WOLFSSL_OCSP* ocsp = NULL;
+    OcspResponder* responder = NULL;
+    DecodedCert dc;
+    byte* cert = NULL;
+    byte* key = NULL;
+    byte* resp = NULL;
+    size_t certSz = 0;
+    size_t keySz = 0;
+    word32 respSz = TEST_COMP_CERT_SZ;
+
+    XMEMSET(&dc, 0, sizeof(dc));
+    ExpectIntEQ(load_file(certFile, &cert, &certSz), 0);
+    ExpectIntEQ(load_file(keyFile, &key, &keySz), 0);
+    ExpectNotNull(resp = (byte*)XMALLOC(TEST_COMP_CERT_SZ, NULL,
+        DYNAMIC_TYPE_TMP_BUFFER));
+    ExpectNotNull(cm = wolfSSL_CertManagerNew());
+    ExpectIntEQ(wolfSSL_CertManagerLoadCABuffer(cm, cert, (long)certSz,
+        WOLFSSL_FILETYPE_ASN1), WOLFSSL_SUCCESS);
+    wc_InitDecodedCert(&dc, cert, (word32)certSz, NULL);
+    ExpectIntEQ(wc_ParseCert(&dc, CERT_TYPE, VERIFY, cm), 0);
+    ExpectNotNull(responder = wc_OcspResponder_new(NULL, 0));
+    ExpectIntEQ(wc_OcspResponder_AddSigner(responder, cert, (word32)certSz,
+        key, (word32)keySz, NULL, 0), 0);
+    ExpectIntEQ(test_comp_ocsp_resp(responder, cert, (int)certSz, &dc, resp,
+        &respSz), TEST_SUCCESS);
+    ExpectNotNull(ocsp = wc_NewOCSP(cm));
+    ExpectIntEQ(wc_CheckCertOcspResponse(ocsp, &dc, resp, respSz, NULL), 0);
+
+    wc_FreeOCSP(ocsp);
+    wc_OcspResponder_free(responder);
+    wc_FreeDecodedCert(&dc);
+    wolfSSL_CertManagerFree(cm);
+    XFREE(resp, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    return EXPECT_RESULT();
+}
+#endif
 #endif
 
 /* A composite CA signs OCSP responses that verify, and only its own key is
- * accepted as the signer. */
+ * accepted as the signer. ML-DSA-65 and ML-DSA-87 CAs sign them too. */
 int test_wc_composite_ocsp(void)
 {
     EXPECT_DECLS;
@@ -1839,6 +2003,16 @@ int test_wc_composite_ocsp(void)
     }
     ExpectIntEQ(wc_CheckCertOcspResponse(ocsp, &leaf, resp, respSz, NULL),
         WC_NO_ERR_TRACE(OCSP_LOOKUP_FAIL));
+#ifdef TEST_COMP_OCSP_MLDSA
+#ifndef WOLFSSL_NO_ML_DSA_65
+    ExpectIntEQ(test_comp_ocsp_mldsa("./certs/mldsa/mldsa65-cert.der",
+        "./certs/mldsa/mldsa65-key.der"), TEST_SUCCESS);
+#endif
+#ifndef WOLFSSL_NO_ML_DSA_87
+    ExpectIntEQ(test_comp_ocsp_mldsa("./certs/mldsa/mldsa87-cert.der",
+        "./certs/mldsa/mldsa87-key.der"), TEST_SUCCESS);
+#endif
+#endif
 
     wc_FreeOCSP(ocsp);
     wc_OcspResponder_free(responder);
@@ -2225,6 +2399,90 @@ WC_MAYBE_UNUSED static int test_comp_cred_alloc(int type, WC_RNG* rng,
         keySz), TEST_SUCCESS);
     return EXPECT_RESULT();
 }
+
+#if !defined(NO_FILESYSTEM) && defined(WOLFSSL_HAVE_MLDSA) && \
+    !defined(WOLFSSL_MLDSA_NO_SIGN) && !defined(WOLFSSL_MLDSA_NO_VERIFY) && \
+    !defined(WOLFSSL_MLDSA_NO_ASN1)
+    #define TEST_COMP_TLS_MLDSA
+
+/* A self-signed ML-DSA server authenticates with TLS 1.3 only, passing over
+ * a first client scheme of another level when sigalgs names one. */
+WC_MAYBE_UNUSED static int test_comp_tls_mldsa(const char* certFile,
+    const char* keyFile,
+    const char* sigalgs)
+{
+    EXPECT_DECLS;
+    test_comp_tls t;
+    byte* cert = NULL;
+    byte* key = NULL;
+    size_t certSz = 0;
+    size_t keySz = 0;
+
+    ExpectIntEQ(load_file(certFile, &cert, &certSz), 0);
+    ExpectIntEQ(load_file(keyFile, &key, &keySz), 0);
+    XMEMSET(&t, 0, sizeof(t));
+    t.cert = cert;
+    t.certSz = (int)certSz;
+    t.key = key;
+    t.keySz = (int)keySz;
+    t.ca = cert;
+    t.caSz = (int)certSz;
+    t.sigalgs = sigalgs;
+    t.clientMethod = wolfSSLv23_client_method;
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntEQ(t.hsRet, 0);
+#ifndef WOLFSSL_NO_TLS12
+    t.sigalgs = NULL;
+    t.clientMethod = wolfTLSv1_2_client_method;
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntEQ(t.hsRet, -1);
+#endif
+    XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    return EXPECT_RESULT();
+}
+#endif
+
+#if !defined(NO_FILESYSTEM) && !defined(WOLFSSL_NO_TLS12) && \
+    defined(HAVE_ECC) && defined(HAVE_ECC_SIGN) && defined(HAVE_ECC_VERIFY)
+    #define TEST_COMP_TLS12_CLIENT
+
+/* A TLS 1.2 client cannot sign CertificateVerify with a composite key. */
+static int test_comp_tls12_client(const byte* cert, int certSz,
+    const byte* key, int keySz, const byte* ca, int caSz)
+{
+    EXPECT_DECLS;
+    test_comp_tls t;
+    byte* buf[3] = { NULL, NULL, NULL };
+    size_t sz[3] = { 0, 0, 0 };
+
+    ExpectIntEQ(load_file("./certs/server-ecc.der", &buf[0], &sz[0]), 0);
+    ExpectIntEQ(load_file("./certs/ecc-key.der", &buf[1], &sz[1]), 0);
+    ExpectIntEQ(load_file("./certs/ca-ecc-cert.der", &buf[2], &sz[2]), 0);
+    XMEMSET(&t, 0, sizeof(t));
+    t.cert = buf[0];
+    t.certSz = (int)sz[0];
+    t.key = buf[1];
+    t.keySz = (int)sz[1];
+    t.ca = buf[2];
+    t.caSz = (int)sz[2];
+    t.cliCert = cert;
+    t.cliCertSz = certSz;
+    t.cliKey = key;
+    t.cliKeySz = keySz;
+    t.cliCa = ca;
+    t.cliCaSz = caSz;
+    t.mutual = 1;
+    t.clientMethod = wolfTLSv1_2_client_method;
+    ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
+    ExpectIntEQ(t.hsRet, -1);
+    ExpectIntEQ(t.clientErr, WC_NO_ERR_TRACE(SIG_TYPE_E));
+    XFREE(buf[0], NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(buf[1], NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(buf[2], NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    return EXPECT_RESULT();
+}
+#endif
 #endif
 
 /* Every compiled row authenticates both sides of a TLS 1.3 handshake with its
@@ -2290,8 +2548,8 @@ int test_wc_composite_tls13(void)
     return EXPECT_RESULT();
 }
 
-/* Scheme selection: advertised order, the key binding of the scheme, TLS 1.2
- * and the signature_algorithms list. */
+/* Scheme selection: advertised order, the key binding of the scheme, TLS 1.2,
+ * the ML-DSA levels and the signature_algorithms list. */
 int test_wc_composite_tls13_sigalgs(void)
 {
     EXPECT_DECLS;
@@ -2403,6 +2661,22 @@ int test_wc_composite_tls13_sigalgs(void)
     ExpectIntEQ(test_comp_tls_handshake(&t), TEST_SUCCESS);
     ExpectIntEQ(t.hsRet, -1);
     t.clientMethod = wolfSSLv23_client_method;
+#endif
+#ifdef TEST_COMP_TLS12_CLIENT
+    ExpectIntEQ(test_comp_tls12_client(cert, certSz, key, keySz, ca, caSz),
+        TEST_SUCCESS);
+#endif
+#ifdef TEST_COMP_TLS_MLDSA
+#if !defined(WOLFSSL_NO_ML_DSA_44) && !defined(WOLFSSL_NO_ML_DSA_65)
+    ExpectIntEQ(test_comp_tls_mldsa("./certs/mldsa/mldsa44-cert.der",
+        "./certs/mldsa/mldsa44-key.der", "MLDSA65:MLDSA44"), TEST_SUCCESS);
+    ExpectIntEQ(test_comp_tls_mldsa("./certs/mldsa/mldsa65-cert.der",
+        "./certs/mldsa/mldsa65-key.der", "MLDSA44:MLDSA65"), TEST_SUCCESS);
+#endif
+#if !defined(WOLFSSL_NO_ML_DSA_44) && !defined(WOLFSSL_NO_ML_DSA_87)
+    ExpectIntEQ(test_comp_tls_mldsa("./certs/mldsa/mldsa87-cert.der",
+        "./certs/mldsa/mldsa87-key.der", "MLDSA44:MLDSA87"), TEST_SUCCESS);
+#endif
 #endif
 
     if (second != WC_COMPOSITE_NONE) {
@@ -4320,6 +4594,101 @@ static int test_comp_ossl_key(int largest, wc_CompositeKey** k, int* type,
         TEST_COMP_BUF_SZ), 0);
     return EXPECT_RESULT();
 }
+
+/* A composite EVP_PKEY with no key, a truncated key or another row's OID
+ * does not encode its public key. */
+static int test_comp_ossl_bad_pkey(WOLFSSL_EVP_PKEY* pkey)
+{
+    EXPECT_DECLS;
+    unsigned char* out = NULL;
+    char* ptr = NULL;
+    int sz = 0;
+    int oid = 0;
+    int i;
+
+    ExpectNotNull(pkey);
+    if (pkey != NULL) {
+        ptr = pkey->pkey.ptr;
+        sz = pkey->pkey_sz;
+        oid = WOLFSSL_ATOMIC_LOAD(pkey->compositeOID);
+    }
+    for (i = 0; EXPECT_SUCCESS() && (pkey != NULL) && (i < 4); i++) {
+        pkey->pkey.ptr = (i == 0) ? NULL : ptr;
+        pkey->pkey_sz = (i == 1) ? 0 : (i == 2) ? sz - 1 : sz;
+        WOLFSSL_ATOMIC_STORE(pkey->compositeOID, (i == 3) ? oid + 1 : oid);
+        ExpectIntEQ(wolfSSL_i2d_PUBKEY(pkey, &out), WOLFSSL_FATAL_ERROR);
+        ExpectNull(out);
+    }
+    if (pkey != NULL) {
+        pkey->pkey.ptr = ptr;
+        pkey->pkey_sz = sz;
+        WOLFSSL_ATOMIC_STORE(pkey->compositeOID, oid);
+    }
+    return EXPECT_RESULT();
+}
+
+#ifndef NO_FILESYSTEM
+/* A PKCS #8 key is refused under an EVP type its algorithm is not; under its
+ * own type it decodes as that type or not at all. */
+static int test_comp_ossl_pkcs8_type(const byte* p8, int p8Sz)
+{
+    EXPECT_DECLS;
+    static const struct {
+        int type;
+        const char* file;   /* NULL for the composite key */
+        int match;
+    } rows[] = {
+        { WC_EVP_PKEY_NONE, NULL, 0 },
+        { WC_EVP_PKEY_RSA, NULL, 0 },
+        { WC_EVP_PKEY_RSA, "./certs/server-keyPkcs8.der", 1 },
+        { WC_EVP_PKEY_RSA, "./certs/rsapss/ca-rsapss-priv.der", 1 },
+        { WC_EVP_PKEY_EC, NULL, 0 },
+        { WC_EVP_PKEY_EC, "./certs/ecc-keyPkcs8.der", 1 },
+        { WC_EVP_PKEY_DSA, NULL, 0 },
+        { WC_EVP_PKEY_DH, NULL, 0 },
+        { WC_EVP_PKEY_DH, "./certs/dh-priv-2048.der", 1 },
+    #ifdef HAVE_ED25519
+        { WC_EVP_PKEY_ED25519, NULL, 0 },
+        { WC_EVP_PKEY_ED25519, "./certs/ed25519/server-ed25519-priv.der", 1 },
+    #endif
+    #ifdef HAVE_ED448
+        { WC_EVP_PKEY_ED448, NULL, 0 },
+        { WC_EVP_PKEY_ED448, "./certs/ed448/server-ed448-priv.der", 1 },
+    #endif
+        { WC_EVP_PKEY_DILITHIUM, NULL, 0 },
+        { WC_EVP_PKEY_DILITHIUM, "./certs/mldsa/mldsa65-key.der", 1 },
+        { WC_EVP_PKEY_DILITHIUM, "./certs/mldsa/mldsa87-key.der", 1 },
+        { WC_EVP_PKEY_COMPOSITE, "./certs/mldsa/mldsa65-key.der", 0 }
+    };
+    WOLFSSL_EVP_PKEY* pkey = NULL;
+    const unsigned char* p;
+    byte* der = NULL;
+    size_t derSz = 0;
+    size_t i;
+
+    for (i = 0; EXPECT_SUCCESS() && (i < sizeof(rows) / sizeof(*rows)); i++) {
+        if (rows[i].file != NULL) {
+            ExpectIntEQ(load_file(rows[i].file, &der, &derSz), 0);
+            p = der;
+        }
+        else {
+            p = p8;
+            derSz = (size_t)p8Sz;
+        }
+        pkey = wolfSSL_d2i_PrivateKey(rows[i].type, NULL, &p, (long)derSz);
+        if (!rows[i].match) {
+            ExpectNull(pkey);
+        }
+        else if (pkey != NULL) {
+            ExpectIntEQ(wolfSSL_EVP_PKEY_id(pkey), rows[i].type);
+        }
+        wolfSSL_EVP_PKEY_free(pkey);
+        XFREE(der, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+        der = NULL;
+    }
+    return EXPECT_RESULT();
+}
+#endif
 #endif
 
 /* A composite key round trips through the EVP_PKEY DER and PEM APIs, prints,
@@ -4389,6 +4758,16 @@ int test_wc_composite_ossl_pkey(void)
     ExpectBufEQ(out, p8, p8Sz);
     XFREE(out, NULL, DYNAMIC_TYPE_OPENSSL);
     out = NULL;
+    /* The private key encodes its public half, and NULL asks for the size. */
+    ExpectIntEQ(wolfSSL_i2d_PUBKEY(priv, &out), spkiSz);
+    ExpectBufEQ(out, spki, spkiSz);
+    XFREE(out, NULL, DYNAMIC_TYPE_OPENSSL);
+    out = NULL;
+    ExpectIntEQ(wolfSSL_i2d_PUBKEY(pub, NULL), spkiSz);
+    ExpectIntEQ(test_comp_ossl_bad_pkey(pub), TEST_SUCCESS);
+#ifndef NO_FILESYSTEM
+    ExpectIntEQ(test_comp_ossl_pkcs8_type(p8, p8Sz), TEST_SUCCESS);
+#endif
 
     /* Both keys survive PEM. */
     ExpectNotNull(bio = wolfSSL_BIO_new(wolfSSL_BIO_s_mem()));
@@ -4524,6 +4903,7 @@ int test_wc_composite_ossl_x509(void)
     int p8Sz = 0;
     int caSz = 0;
     int outSz = 0;
+    int pkeySz = 0;
     int type = WC_COMPOSITE_NONE;
 
     XMEMSET(&rng, 0, sizeof(rng));
@@ -4553,6 +4933,20 @@ int test_wc_composite_ossl_x509(void)
     ExpectIntEQ(wolfSSL_X509_verify(x509, priv), WOLFSSL_SUCCESS);
     ExpectIntEQ(wolfSSL_X509_check_private_key(x509, priv), WOLFSSL_SUCCESS);
     ExpectIntLE(wolfSSL_X509_sign(x509, pub, NULL), 0);
+    /* Without a cert or a key nothing signs or verifies. */
+    ExpectIntLE(wolfSSL_X509_sign(x509, NULL, NULL), 0);
+    ExpectIntLE(wolfSSL_X509_sign(NULL, priv, NULL), 0);
+    ExpectIntNE(wolfSSL_X509_verify(x509, NULL), WOLFSSL_SUCCESS);
+    ExpectIntNE(wolfSSL_X509_verify(NULL, pub), WOLFSSL_SUCCESS);
+    /* Nor does a private key whose stored key is empty. */
+    if (priv != NULL) {
+        pkeySz = priv->pkey_sz;
+        priv->pkey_sz = 0;
+    }
+    ExpectIntLE(wolfSSL_X509_sign(x509, priv, NULL), 0);
+    if (priv != NULL) {
+        priv->pkey_sz = pkeySz;
+    }
 #ifdef WOLFSSL_DUAL_ALG_CERTS
     /* A composite key cannot take part in a dual-algorithm certificate. */
     wc_InitDecodedCert(&dc, ca, (word32)caSz, NULL);
@@ -4581,6 +4975,8 @@ int test_wc_composite_ossl_x509(void)
     ExpectNotNull(req = wolfSSL_X509_REQ_new());
     ExpectIntEQ(wolfSSL_X509_REQ_set_pubkey(req, pub), WOLFSSL_SUCCESS);
     ExpectIntNE(wolfSSL_X509_REQ_sign(req, pub, NULL), WOLFSSL_SUCCESS);
+    ExpectIntNE(wolfSSL_X509_REQ_sign(req, NULL, NULL), WOLFSSL_SUCCESS);
+    ExpectIntNE(wolfSSL_X509_REQ_sign(NULL, priv, NULL), WOLFSSL_SUCCESS);
     ExpectIntEQ(wolfSSL_X509_REQ_sign(req, priv, NULL), WOLFSSL_SUCCESS);
     ExpectIntEQ(wolfSSL_X509_REQ_verify(req, pub), WOLFSSL_SUCCESS);
     ExpectIntEQ(wolfSSL_i2d_X509_REQ_bio(bio, req), WOLFSSL_SUCCESS);

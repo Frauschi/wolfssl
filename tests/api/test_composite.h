@@ -28,6 +28,7 @@ int test_wc_composite_kat(void);
 int test_wc_composite_der(void);
 int test_wc_composite_cert(void);
 int test_wc_composite_cert_files(void);
+int test_wc_composite_ctx_load(void);
 int test_wc_composite_certgen(void);
 int test_wc_composite_tls_chain(void);
 int test_wc_composite_ocsp(void);
@@ -56,11 +57,12 @@ int test_wc_composite_ossl_x509(void);
     TEST_DECL_GROUP("asn", test_wc_composite_der),                             \
     TEST_DECL_GROUP("asn", test_wc_composite_cert),                            \
     TEST_DECL_GROUP("asn", test_wc_composite_cert_files),                      \
+    TEST_DECL_GROUP("ssl_cert", test_wc_composite_ctx_load),                   \
     TEST_DECL_GROUP("asn", test_wc_composite_certgen),                         \
-    TEST_DECL_GROUP("tls13", test_wc_composite_tls_chain),                     \
+    TEST_DECL_GROUP("tls", test_wc_composite_tls_chain),                       \
     TEST_DECL_GROUP("ocsp", test_wc_composite_ocsp),                           \
     TEST_DECL_GROUP("tls13", test_wc_composite_tls13),                         \
-    TEST_DECL_GROUP("tls13", test_wc_composite_tls13_sigalgs),                 \
+    TEST_DECL_GROUP("tls", test_wc_composite_tls13_sigalgs),                   \
     TEST_DECL_GROUP("tls13", test_wc_composite_tls13_enc_key),                 \
     TEST_DECL_GROUP("dtls13", test_wc_composite_dtls13),                       \
     TEST_DECL_GROUP("tls13", test_wc_composite_tls13_pha),                     \
