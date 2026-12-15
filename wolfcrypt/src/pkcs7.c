@@ -13066,6 +13066,7 @@ static int wc_PKCS7_PwriKek_KeyWrap(wc_PKCS7* pkcs7, const byte* kek,
     int blockSz, outLen, ret;
     word32 padSz;
     byte* lastBlock;
+    byte encodeStream;
 
     if (kek == NULL || cek == NULL || iv == NULL || outSz == NULL)
         return BAD_FUNC_ARG;
@@ -13110,6 +13111,9 @@ static int wc_PKCS7_PwriKek_KeyWrap(wc_PKCS7* pkcs7, const byte* kek,
 
     ret = wc_RNG_GenerateBlock(&rng, out + 4 + cekSz, padSz);
 
+    /* stream mode would split the wrapped key into BER chunks */
+    encodeStream = (byte)pkcs7->encodeStream;
+    pkcs7->encodeStream = 0;
     if (ret == 0) {
         /* encrypt, normal */
         ret = wc_PKCS7_EncryptContent(pkcs7, algID, kek, (int)kekSz,
@@ -13124,6 +13128,7 @@ static int wc_PKCS7_PwriKek_KeyWrap(wc_PKCS7* pkcs7, const byte* kek,
                                       lastBlock, blockSz, NULL, 0, NULL, 0, out,
                                       outLen, out);
     }
+    pkcs7->encodeStream = (encodeStream != 0);
 
     if (ret == 0) {
         *outSz = (word32)outLen;

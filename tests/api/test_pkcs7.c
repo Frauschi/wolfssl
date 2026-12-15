@@ -3966,6 +3966,52 @@ int test_wc_PKCS7_DecodeEnvelopedData_version(void)
     return EXPECT_RESULT();
 } /* END test_wc_PKCS7_DecodeEnvelopedData_version() */
 
+/* A PWRI EnvelopedData encoded in stream mode decodes with the password. */
+int test_wc_PKCS7_EncodeEnvelopedData_pwriStream(void)
+{
+    EXPECT_DECLS;
+#if defined(HAVE_PKCS7) && !defined(NO_AES) && defined(HAVE_AES_CBC) && \
+    defined(WOLFSSL_AES_256) && !defined(NO_PWDBASED) && !defined(NO_SHA) && \
+    defined(ASN_BER_TO_DER)
+    PKCS7* pkcs7 = NULL;
+    byte   out[FOURK_BUF];
+    byte   decoded[FOURK_BUF];
+    byte   data[] = "PWRI stream test";
+#ifndef HAVE_FIPS
+    byte   password[] = "password";
+#else
+    byte   password[] = "passwordFIPS_MODE";
+#endif
+    byte   salt[] = { 0x12, 0x34, 0x56, 0x78, 0x78, 0x56, 0x34, 0x12 };
+    int    outSz = 0;
+
+    ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+    if (pkcs7 != NULL) {
+        pkcs7->content    = data;
+        pkcs7->contentSz  = (word32)sizeof(data);
+        pkcs7->contentOID = DATA;
+        pkcs7->encryptOID = AES256CBCb;
+    }
+    ExpectIntEQ(wc_PKCS7_SetStreamMode(pkcs7, 1, NULL, NULL, NULL), 0);
+    ExpectIntGT(wc_PKCS7_AddRecipient_PWRI(pkcs7, password,
+        (word32)XSTRLEN((char*)password), salt, (word32)sizeof(salt),
+        PBKDF2_OID, WC_SHA, 5, AES256CBCb, 0), 0);
+    ExpectIntGT(outSz = wc_PKCS7_EncodeEnvelopedData(pkcs7, out,
+        (word32)sizeof(out)), 0);
+    wc_PKCS7_Free(pkcs7);
+    pkcs7 = NULL;
+
+    ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+    ExpectIntEQ(wc_PKCS7_SetPassword(pkcs7, password,
+        (word32)XSTRLEN((char*)password)), 0);
+    ExpectIntEQ(wc_PKCS7_DecodeEnvelopedData(pkcs7, out, (word32)outSz,
+        decoded, (word32)sizeof(decoded)), (int)sizeof(data));
+    ExpectBufEQ(decoded, data, sizeof(data));
+    wc_PKCS7_Free(pkcs7);
+#endif
+    return EXPECT_RESULT();
+}
+
 /* The PWRI CEK length byte decrypts under the IV carried in the message, so
  * flipping the first IV byte shortens the CEK. A short CEK must not be padded
  * with zeros up to the content cipher's key size. */
