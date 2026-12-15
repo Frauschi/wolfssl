@@ -3427,8 +3427,9 @@ int test_wc_PKCS7_DecodeEnvelopedData_KTRI_emptyEncryptedKey(void)
 } /* END test_wc_PKCS7_DecodeEnvelopedData_KTRI_emptyEncryptedKey() */
 
 
-#if defined(HAVE_PKCS7) && !defined(NO_RSA) && !defined(NO_AES) && \
-    defined(HAVE_AES_CBC) && defined(WOLFSSL_AES_256)
+#if defined(HAVE_PKCS7) && !defined(NO_AES) && defined(HAVE_AES_CBC) && \
+    defined(WOLFSSL_AES_256) && (!defined(NO_RSA) || \
+    (defined(HAVE_AES_KEYWRAP) && defined(ASN_BER_TO_DER)))
 /* Read one definite-length ASN.1 header at in[*idx]. On success advances
  * *idx to the first content byte and returns the tag, content length, and
  * the offset/width of the length-VALUE bytes (so callers can grow an
@@ -3535,7 +3536,10 @@ static word32 pkcs7_derWriteLen(byte* out, word32 v)
     out[4] = (byte)(v & 0xFF);
     return 5;
 }
+#endif
 
+#if defined(HAVE_PKCS7) && !defined(NO_RSA) && !defined(NO_AES) && \
+    defined(HAVE_AES_CBC) && defined(WOLFSSL_AES_256)
 /* Transcode a wolfSSL-encoded (definite-DER) EnvelopedData whose
  * encryptedContent is the primitive [0] IMPLICIT form (80 <len> <ct>) into a
  * constructed definite-length [0], per the requested variant:
@@ -6608,6 +6612,23 @@ int test_wc_PKCS7_DecodeEnvelopedData_CekSize(void)
             wc_PKCS7_Free(pkcs7);
             pkcs7 = NULL;
         }
+    #ifdef HAVE_AESGCM
+        /* an unknown content cipher fails before the size check */
+        if (j == 1 && EXPECT_SUCCESS()) {
+            msg[pos + sizeof(aesArc)] = 0x7F;
+            ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+            if (pkcs7 != NULL) {
+                pkcs7->privateKey   = (byte*)kek;
+                pkcs7->privateKeySz = sizeof(kek);
+            }
+            ret = wc_PKCS7_DecodeAuthEnvelopedData(pkcs7, msg, (word32)msgSz,
+                plain, sizeof(plain));
+            ExpectIntLT(ret, 0);
+            ExpectIntNE(ret, WC_NO_ERR_TRACE(WC_KEY_SIZE_E));
+            wc_PKCS7_Free(pkcs7);
+            pkcs7 = NULL;
+        }
+    #endif
     }
 #endif
     return EXPECT_RESULT();
@@ -14765,6 +14786,7 @@ int test_wc_PKCS7_AddRecipient_KEMRI(void)
 {
     EXPECT_DECLS;
 #ifdef PKCS7_KEM_TESTS
+    static byte ukm[4] = { 0x75, 0x6B, 0x6D, 0x00 };
     wc_PKCS7* pkcs7 = NULL;
     byte* cert = NULL;
     word32 certSz = 0;
@@ -14790,6 +14812,16 @@ int test_wc_PKCS7_AddRecipient_KEMRI(void)
 
     ExpectIntGT(wc_PKCS7_AddRecipient_KEMRI(pkcs7, cert, certSz,
         PKCS7_KEM_KDF, AES256_WRAP, NULL, 0, 0), 0);
+    ExpectIntGT(wc_PKCS7_AddRecipient_KEMRI(pkcs7, cert, certSz,
+        PKCS7_KEM_KDF, AES256_WRAP, ukm, 0, 0), 0);
+    ExpectIntGT(wc_PKCS7_AddRecipient_KEMRI(pkcs7, cert, certSz,
+        PKCS7_KEM_KDF, AES256_WRAP, ukm, sizeof(ukm), 0), 0);
+#ifdef WOLFSSL_AES_192
+    ExpectIntGT(wc_PKCS7_AddRecipient_KEMRI(pkcs7, cert, certSz,
+        PKCS7_KEM_KDF, AES192_WRAP, NULL, 0, 0), 0);
+#endif
+    ExpectIntEQ(wc_PKCS7_AddRecipient_KEMRI(pkcs7, cert, 0,
+        PKCS7_KEM_KDF, AES256_WRAP, NULL, 0, 0), WC_NO_ERR_TRACE(BAD_FUNC_ARG));
     ExpectIntLT(wc_PKCS7_AddRecipient_KEMRI(pkcs7, cert, certSz,
         PBKDF2_OID, AES256_WRAP, NULL, 0, 0), 0);
     ExpectIntEQ(wc_PKCS7_AddRecipient_KEMRI(NULL, cert, certSz,
@@ -15230,7 +15262,7 @@ static int pkcs7_kem_cert_roundtrip(byte* der, int derSz, byte* key,
 #endif
 
 /* A SubjectKeyIdentifier rid carries the certificate's SKI as is, whatever
- * its length. */
+ * its length, and needs the certificate to have one. */
 int test_wc_PKCS7_KEMRI_SkidLength(void)
 {
     EXPECT_DECLS;
@@ -15256,6 +15288,11 @@ int test_wc_PKCS7_KEMRI_SkidLength(void)
     ExpectIntEQ(pkcs7_kem_cert_roundtrip(der, derSz, key, keySz, CMS_SKID,
         msg, &msgSz), (int)sizeof(pkcs7KemContent));
     ExpectIntGT(pkcs7_kem_find(msg, msgSz, rid, (int)sizeof(rid)), 0);
+    /* without an SKI there is no SubjectKeyIdentifier rid to write */
+    ExpectIntEQ(pkcs7_kem_make_cert(rid + 2, 0, serial, (int)sizeof(serial),
+        der, &derSz, key, &keySz), 0);
+    ExpectIntEQ(pkcs7_kem_cert_roundtrip(der, derSz, key, keySz, CMS_SKID,
+        msg, &msgSz), WC_NO_ERR_TRACE(ASN_PARSE_E));
     XFREE(msg, HEAP_HINT, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(key, HEAP_HINT, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(der, HEAP_HINT, DYNAMIC_TYPE_TMP_BUFFER);
@@ -15399,12 +15436,16 @@ int test_wc_PKCS7_KEMRI_SingleCert(void)
 #ifdef PKCS7_KEM_TESTS
 static int pkcs7KemWrapCbCalls = 0;
 static int pkcs7KemWrapCbOversize = 0;
+static int pkcs7KemWrapCbWrapSz = -1;
 
-/* Counts the calls and does the plain RFC 3394 operation. */
+/* Counts the calls and does the plain RFC 3394 operation, or reports
+ * pkcs7KemWrapCbWrapSz bytes for a wrap when it is not negative. */
 static int pkcs7_kem_wrap_cb(const byte* key, word32 keySz, const byte* in,
     word32 inSz, int wrap, byte* out, word32 outSz)
 {
     pkcs7KemWrapCbCalls++;
+    if (wrap && pkcs7KemWrapCbWrapSz >= 0)
+        return pkcs7KemWrapCbWrapSz;
     if (wrap)
         return wc_AesKeyWrap(key, keySz, in, inSz, out, outSz, NULL);
     if (pkcs7KemWrapCbOversize)
@@ -15488,6 +15529,22 @@ int test_wc_PKCS7_KEMRI_KeyWrapCb(void)
     wc_PKCS7_Free(pkcs7);
     pkcs7KemWrapCbOversize = 0;
     ExpectIntEQ(pkcs7KemWrapCbCalls, 3);
+
+    /* an empty wrap, or one longer than its buffer, fails the encode */
+    ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+    ExpectIntEQ(wc_PKCS7_SetAESKeyWrapUnwrapCb(pkcs7, pkcs7_kem_wrap_cb), 0);
+    if (pkcs7 != NULL)
+        pkcs7->encryptOID = PKCS7_KEM_CONTENT_ALG;
+    pkcs7KemWrapCbWrapSz = 0;
+    ExpectIntEQ(wc_PKCS7_AddRecipient_KEMRI(pkcs7, cert, certSz,
+        PKCS7_KEM_KDF, AES256_WRAP, NULL, 0, 0),
+        WC_NO_ERR_TRACE(WC_KEY_SIZE_E));
+    pkcs7KemWrapCbWrapSz = PKCS7_KEM_BUF;
+    ExpectIntEQ(wc_PKCS7_AddRecipient_KEMRI(pkcs7, cert, certSz,
+        PKCS7_KEM_KDF, AES256_WRAP, NULL, 0, 0),
+        WC_NO_ERR_TRACE(WC_KEY_SIZE_E));
+    pkcs7KemWrapCbWrapSz = -1;
+    wc_PKCS7_Free(pkcs7);
 
     XFREE(msg, HEAP_HINT, DYNAMIC_TYPE_TMP_BUFFER);
     XFREE(key, HEAP_HINT, DYNAMIC_TYPE_TMP_BUFFER);
@@ -15632,9 +15689,10 @@ int test_wc_PKCS7_KEMRI_AfterOtherRecipients(void)
     defined(HAVE_AES_KEYWRAP) && defined(WOLFSSL_AES_256) && \
     defined(HAVE_AES_CBC) && !defined(NO_FILESYSTEM) && !defined(WC_NO_RNG)
 static int pkcs7KariSeenAgreeOID = 0;
-static int pkcs7KariOversize = 0;
+static int pkcs7KariCbMode = 0;
 
-/* Records the agreement scheme a KARI unwrap sees, then fails it. */
+/* Records the agreement scheme a KARI unwrap sees; pkcs7KariCbMode 0 fails
+ * the unwrap, 1 reports one byte over out and 2 gives a zero 32-byte key. */
 static int pkcs7_kari_oid_cb(wc_PKCS7* pkcs7, byte* cek, word32 cekSz,
     byte* keyId, word32 keyIdSz, byte* originKey, word32 originKeySz,
     byte* out, word32 outSz, int keyWrapAlgo, int type, int direction)
@@ -15644,7 +15702,11 @@ static int pkcs7_kari_oid_cb(wc_PKCS7* pkcs7, byte* cek, word32 cekSz,
     (void)direction;
     if (type == (int)PKCS7_KARI)
         pkcs7KariSeenAgreeOID = pkcs7->keyAgreeOID;
-    return pkcs7KariOversize ? (int)outSz + 1 : -1;
+    if (pkcs7KariCbMode == 2) {
+        XMEMSET(out, 0, 32);
+        return 32;
+    }
+    return pkcs7KariCbMode ? (int)outSz + 1 : -1;
 }
 #endif
 
@@ -15745,6 +15807,7 @@ int test_wc_PKCS7_DecodeEnvelopedData_KariSameIssuer(void)
     byte msg[2048];
     byte plain[64];
     int msgSz = 0;
+    int ret;
 
     XMEMSET(&rng, 0, sizeof(rng));
     ExpectIntEQ(wc_InitRng(&rng), 0);
@@ -15802,12 +15865,23 @@ int test_wc_PKCS7_DecodeEnvelopedData_KariSameIssuer(void)
     if (pkcs7 != NULL) {
         ExpectIntEQ(pkcs7->keyAgreeOID, 0);
     }
-    pkcs7KariOversize = 1;
+    pkcs7KariCbMode = 1;
     ExpectIntEQ(wc_PKCS7_DecodeEnvelopedData(pkcs7, msg, (word32)msgSz, plain,
         sizeof(plain)), WC_NO_ERR_TRACE(BUFFER_E));
-    pkcs7KariOversize = 0;
+    pkcs7KariCbMode = 0;
     if (pkcs7 != NULL) {
         ExpectIntEQ(pkcs7->keyAgreeOID, 0);
+    }
+    /* a right-size key that is not the CEK fails the padding check with
+     * BUFFER_E, or for about one CEK in 256 yields other bytes */
+    pkcs7KariCbMode = 2;
+    XMEMSET(plain, 0, sizeof(plain));
+    ret = wc_PKCS7_DecodeEnvelopedData(pkcs7, msg, (word32)msgSz, plain,
+        sizeof(plain));
+    ExpectTrue(ret == WC_NO_ERR_TRACE(BUFFER_E) || (ret >= 0 &&
+        XMEMCMP(plain, content, sizeof(content)) != 0));
+    pkcs7KariCbMode = 0;
+    if (pkcs7 != NULL) {
         pkcs7->privateKey   = NULL;
         pkcs7->privateKeySz = 0;
     }
@@ -15858,23 +15932,30 @@ static int pkcs7_ori_complement_cb(wc_PKCS7* pkcs7, byte* cek, word32 cekSz,
     static const byte dataOid[] = {
         0x2A,0x86,0x48,0x86,0xF7,0x0D,0x01,0x07,0x01
     };
+    /* with a ctx, 1.2.840.113549.1.9.16.13.4: as long as id-ori-kem */
+    static const byte oriOid[] = {
+        0x2A,0x86,0x48,0x86,0xF7,0x0D,0x01,0x09,0x10,0x0D,0x04
+    };
+    const byte* oid = (ctx != NULL) ? oriOid : dataOid;
+    word32 oidSz = (ctx != NULL) ? (word32)sizeof(oriOid) :
+        (word32)sizeof(dataOid);
     word32 i;
 
     (void)pkcs7;
-    (void)ctx;
-    if (*oriValueSz < 2 + cekSz || *oriTypeSz < sizeof(dataOid))
+    if (*oriValueSz < 2 + cekSz || *oriTypeSz < oidSz)
         return BUFFER_E;
     oriValue[0] = ASN_OCTET_STRING;
     oriValue[1] = (byte)cekSz;
     for (i = 0; i < cekSz; i++)
         oriValue[2 + i] = (byte)~cek[i];
     *oriValueSz = 2 + cekSz;
-    XMEMCPY(oriType, dataOid, sizeof(dataOid));
-    *oriTypeSz = sizeof(dataOid);
+    XMEMCPY(oriType, oid, oidSz);
+    *oriTypeSz = oidSz;
     return 0;
 }
 
-/* Reports an oriValue one byte larger than the encoder allows. */
+/* Reports an oriValue, or with a ctx an oriType, one byte larger than the
+ * encoder allows. */
 static int pkcs7_ori_oversize_cb(wc_PKCS7* pkcs7, byte* cek, word32 cekSz,
     byte* oriType, word32* oriTypeSz, byte* oriValue, word32* oriValueSz,
     void* ctx)
@@ -15883,10 +15964,34 @@ static int pkcs7_ori_oversize_cb(wc_PKCS7* pkcs7, byte* cek, word32 cekSz,
     (void)cek;
     (void)cekSz;
     (void)oriValue;
-    (void)ctx;
     oriType[0] = 0x2A;
-    *oriTypeSz = 1;
-    *oriValueSz = MAX_ORI_VALUE_SZ + 1;
+    *oriTypeSz = (ctx != NULL) ? MAX_ORI_TYPE_SZ + 1 : 1;
+    *oriValueSz = (ctx != NULL) ? 2 : MAX_ORI_VALUE_SZ + 1;
+    return 0;
+}
+
+/* Undoes pkcs7_ori_complement_cb; *ctx 1 reports one byte more than the
+ * buffer holds and 2 fails. */
+static int pkcs7_ori_complement_dec_cb(wc_PKCS7* pkcs7, byte* oriType,
+    word32 oriTypeSz, byte* oriValue, word32 oriValueSz, byte* decryptedKey,
+    word32* decryptedKeySz, void* ctx)
+{
+    int mode = *(int*)ctx;
+    word32 i;
+
+    (void)pkcs7;
+    (void)oriType;
+    (void)oriTypeSz;
+    if (mode == 2 || oriValueSz < 2 || oriValue[1] != oriValueSz - 2 ||
+            oriValue[1] > *decryptedKeySz)
+        return -1;
+    if (mode == 1) {
+        *decryptedKeySz += 1;
+        return 0;
+    }
+    for (i = 0; i < oriValue[1]; i++)
+        decryptedKey[i] = (byte)~oriValue[2 + i];
+    *decryptedKeySz = oriValue[1];
     return 0;
 }
 #endif
@@ -15917,6 +16022,10 @@ int test_wc_PKCS7_DecodeEnvelopedData_OriNotOurs(void)
         }
         ExpectIntEQ(wc_PKCS7_AddRecipient_ORI(pkcs7, pkcs7_ori_oversize_cb,
             0), WC_NO_ERR_TRACE(BUFFER_E));
+        ExpectIntEQ(wc_PKCS7_SetOriEncryptCtx(pkcs7, &withKekri), 0);
+        ExpectIntEQ(wc_PKCS7_AddRecipient_ORI(pkcs7, pkcs7_ori_oversize_cb,
+            0), WC_NO_ERR_TRACE(BUFFER_E));
+        ExpectIntEQ(wc_PKCS7_SetOriEncryptCtx(pkcs7, NULL), 0);
         ExpectIntGT(wc_PKCS7_AddRecipient_ORI(pkcs7, pkcs7_ori_complement_cb,
             0), 0);
         if (withKekri) {
@@ -15955,31 +16064,23 @@ int test_wc_PKCS7_DecodeEnvelopedData_OriNotOurs(void)
     return EXPECT_RESULT();
 }
 
-/* A KEKRecipientInfo with an indefinite length opens, and with the wrong KEK
- * fails, whether the message arrives whole or one byte at a time. */
-int test_wc_PKCS7_DecodeEnvelopedData_IndefKekri(void)
+/* An ORI decrypt callback opens the message, and one that fails or reports
+ * more key than the buffer holds does not; nor does a reader without one. */
+int test_wc_PKCS7_DecodeEnvelopedData_OriDecryptCb(void)
 {
     EXPECT_DECLS;
 #if defined(HAVE_PKCS7) && !defined(NO_AES) && defined(HAVE_AES_CBC) && \
-    defined(WOLFSSL_AES_256) && defined(HAVE_AES_KEYWRAP) && \
-    defined(ASN_BER_TO_DER)
-    static const byte kek[32] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
-    static const byte badKek[32] = { 2, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
-    static const byte keyId[1] = { 0x01 };
-    static const byte content[] = { 0x6B, 0x65, 0x6B };
+    defined(WOLFSSL_AES_256) && defined(HAVE_AES_KEYWRAP)
+    static const byte content[] = { 0x6F, 0x72, 0x69 };
+    static const int expect[3] = {
+        (int)sizeof(content), WC_NO_ERR_TRACE(BUFFER_E),
+        WC_NO_ERR_TRACE(PKCS7_RECIP_E)
+    };
     wc_PKCS7* pkcs7 = NULL;
-    byte enc[512];
-    byte msg[sizeof(enc) + 2];
+    byte msg[1024];
     byte plain[64];
-    int encSz = 0;
     int msgSz = 0;
-    int set = -1;
-    int kekriSz = 0;
-    int chunk;
-    int fed;
-    int n;
-    int pass;
-    int ret;
+    int mode;
 
     ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
     if (pkcs7 != NULL) {
@@ -15988,62 +16089,116 @@ int test_wc_PKCS7_DecodeEnvelopedData_IndefKekri(void)
         pkcs7->contentOID = DATA;
         pkcs7->encryptOID = AES256CBCb;
     }
-    ExpectIntEQ(wc_PKCS7_SetStreamMode(pkcs7, 1, NULL, NULL, NULL), 0);
-    ExpectIntGT(wc_PKCS7_AddRecipient_KEKRI(pkcs7, AES256_WRAP, (byte*)kek,
-        sizeof(kek), (byte*)keyId, sizeof(keyId), NULL, NULL, 0, NULL, 0, 0),
+    ExpectIntGT(wc_PKCS7_AddRecipient_ORI(pkcs7, pkcs7_ori_complement_cb, 0),
         0);
-    ExpectIntGT(encSz = wc_PKCS7_EncodeEnvelopedData(pkcs7, enc, sizeof(enc)),
+    ExpectIntGT(msgSz = wc_PKCS7_EncodeEnvelopedData(pkcs7, msg, sizeof(msg)),
         0);
     wc_PKCS7_Free(pkcs7);
     pkcs7 = NULL;
 
-    /* the streamed outer layers are indefinite, so only the SET grows:
-     * 31 LL A2 KK becomes 31 LL+2 A2 80 ... 00 00 */
-    for (n = 0; EXPECT_SUCCESS() && set < 0 && n + 3 < encSz; n++) {
-        if (enc[n] == 0x31 && enc[n + 1] < 0x7E && enc[n + 2] == 0xA2 &&
-                enc[n + 3] == enc[n + 1] - 2)
-            set = n;
-    }
-    ExpectIntGE(set, 0);
-    if (EXPECT_SUCCESS()) {
-        kekriSz = enc[set + 3];
-        XMEMCPY(msg, enc, (size_t)set + 3);
-        msg[set + 1] = (byte)(enc[set + 1] + 2);
-        msg[set + 3] = 0x80;
-        XMEMCPY(msg + set + 4, enc + set + 4, (size_t)kekriSz);
-        msg[set + 4 + kekriSz] = 0x00;
-        msg[set + 5 + kekriSz] = 0x00;
-        XMEMCPY(msg + set + 6 + kekriSz, enc + set + 4 + kekriSz,
-            (size_t)(encSz - set - 4 - kekriSz));
-        msgSz = encSz + 2;
-    }
-
-    for (pass = 0; EXPECT_SUCCESS() && pass < 4; pass++) {
-    #ifdef NO_PKCS7_STREAM
-        if (pass & 1)
-            continue;
-    #endif
-        chunk = (pass & 1) ? 1 : msgSz;
+    for (mode = 0; mode < 3; mode++) {
         ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+        ExpectIntEQ(wc_PKCS7_SetOriDecryptCb(pkcs7,
+            pkcs7_ori_complement_dec_cb), 0);
+        ExpectIntEQ(wc_PKCS7_SetOriDecryptCtx(pkcs7, &mode), 0);
+        ExpectIntEQ(wc_PKCS7_DecodeEnvelopedData(pkcs7, msg, (word32)msgSz,
+            plain, sizeof(plain)), expect[mode]);
+        wc_PKCS7_Free(pkcs7);
+        pkcs7 = NULL;
+    }
+    ExpectBufEQ(plain, content, sizeof(content));
+
+    /* an oriType as long as id-ori-kem is not taken for one */
+    ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+    if (pkcs7 != NULL) {
+        pkcs7->content    = (byte*)content;
+        pkcs7->contentSz  = (word32)sizeof(content);
+        pkcs7->contentOID = DATA;
+        pkcs7->encryptOID = AES256CBCb;
+    }
+    ExpectIntEQ(wc_PKCS7_SetOriEncryptCtx(pkcs7, &mode), 0);
+    ExpectIntGT(wc_PKCS7_AddRecipient_ORI(pkcs7, pkcs7_ori_complement_cb, 0),
+        0);
+    ExpectIntGT(msgSz = wc_PKCS7_EncodeEnvelopedData(pkcs7, msg, sizeof(msg)),
+        0);
+    wc_PKCS7_Free(pkcs7);
+    pkcs7 = NULL;
+    ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+    ExpectIntEQ(wc_PKCS7_DecodeEnvelopedData(pkcs7, msg, (word32)msgSz, plain,
+        sizeof(plain)), WC_NO_ERR_TRACE(PKCS7_RECIP_E));
+    wc_PKCS7_Free(pkcs7);
+#endif
+    return EXPECT_RESULT();
+}
+
+#if defined(HAVE_PKCS7) && !defined(NO_AES) && defined(HAVE_AES_CBC) && \
+    defined(WOLFSSL_AES_256) && defined(HAVE_AES_KEYWRAP)
+static int pkcs7KwOversize = 0;
+
+/* Copies in to out as the wrap and the unwrap; reports one byte more than
+ * out holds while pkcs7KwOversize is set. */
+static int pkcs7_kw_copy_cb(const byte* key, word32 keySz, const byte* in,
+    word32 inSz, int wrap, byte* out, word32 outSz)
+{
+    (void)key;
+    (void)keySz;
+    (void)wrap;
+    if (pkcs7KwOversize)
+        return (int)outSz + 1;
+    if (inSz > outSz)
+        return BUFFER_E;
+    XMEMCPY(out, in, inSz);
+    return (int)inSz;
+}
+#endif
+
+/* A key wrap callback reporting more than its buffer fails the KEKRI encoder
+ * with WC_KEY_SIZE_E and the decoder with BUFFER_E. */
+int test_wc_PKCS7_KeyWrapCbSize(void)
+{
+    EXPECT_DECLS;
+#if defined(HAVE_PKCS7) && !defined(NO_AES) && defined(HAVE_AES_CBC) && \
+    defined(WOLFSSL_AES_256) && defined(HAVE_AES_KEYWRAP)
+    static const byte kek[32] = { 3, 2, 1 };
+    static const byte keyId[1] = { 0x02 };
+    static const byte content[] = { 0x6B, 0x77 };
+    wc_PKCS7* pkcs7 = NULL;
+    byte msg[512];
+    byte plain[64];
+    int msgSz = 0;
+
+    ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+    if (pkcs7 != NULL) {
+        pkcs7->content    = (byte*)content;
+        pkcs7->contentSz  = (word32)sizeof(content);
+        pkcs7->contentOID = DATA;
+        pkcs7->encryptOID = AES256CBCb;
+    }
+    ExpectIntEQ(wc_PKCS7_SetAESKeyWrapUnwrapCb(pkcs7, pkcs7_kw_copy_cb), 0);
+    pkcs7KwOversize = 1;
+    ExpectIntEQ(wc_PKCS7_AddRecipient_KEKRI(pkcs7, AES256_WRAP, (byte*)kek,
+        sizeof(kek), (byte*)keyId, sizeof(keyId), NULL, NULL, 0, NULL, 0, 0),
+        WC_NO_ERR_TRACE(WC_KEY_SIZE_E));
+    pkcs7KwOversize = 0;
+    ExpectIntGT(wc_PKCS7_AddRecipient_KEKRI(pkcs7, AES256_WRAP, (byte*)kek,
+        sizeof(kek), (byte*)keyId, sizeof(keyId), NULL, NULL, 0, NULL, 0, 0),
+        0);
+    ExpectIntGT(msgSz = wc_PKCS7_EncodeEnvelopedData(pkcs7, msg, sizeof(msg)),
+        0);
+    wc_PKCS7_Free(pkcs7);
+    pkcs7 = NULL;
+
+    for (pkcs7KwOversize = 1; pkcs7KwOversize >= 0; pkcs7KwOversize--) {
+        ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+        ExpectIntEQ(wc_PKCS7_SetAESKeyWrapUnwrapCb(pkcs7, pkcs7_kw_copy_cb),
+            0);
         if (pkcs7 != NULL) {
-            pkcs7->privateKey   = (byte*)((pass & 2) ? badKek : kek);
+            pkcs7->privateKey   = (byte*)kek;
             pkcs7->privateKeySz = sizeof(kek);
         }
-        ret = WC_NO_ERR_TRACE(WC_PKCS7_WANT_READ_E);
-        for (fed = 0; fed < msgSz &&
-                ret == WC_NO_ERR_TRACE(WC_PKCS7_WANT_READ_E); fed += n) {
-            n = (msgSz - fed < chunk) ? (msgSz - fed) : chunk;
-            ret = wc_PKCS7_DecodeEnvelopedData(pkcs7, msg + fed, (word32)n,
-                plain, sizeof(plain));
-        }
-        if (pass & 2) {
-            ExpectIntLT(ret, 0);
-            ExpectIntNE(ret, WC_NO_ERR_TRACE(WC_PKCS7_WANT_READ_E));
-        }
-        else {
-            ExpectIntEQ(ret, (int)sizeof(content));
-            ExpectBufEQ(plain, content, sizeof(content));
-        }
+        ExpectIntEQ(wc_PKCS7_DecodeEnvelopedData(pkcs7, msg, (word32)msgSz,
+            plain, sizeof(plain)), pkcs7KwOversize ?
+            WC_NO_ERR_TRACE(BUFFER_E) : (int)sizeof(content));
         if (pkcs7 != NULL) {
             pkcs7->privateKey   = NULL;
             pkcs7->privateKeySz = 0;
@@ -16051,6 +16206,273 @@ int test_wc_PKCS7_DecodeEnvelopedData_IndefKekri(void)
         wc_PKCS7_Free(pkcs7);
         pkcs7 = NULL;
     }
+    pkcs7KwOversize = 0;
+    ExpectBufEQ(plain, content, sizeof(content));
+#endif
+    return EXPECT_RESULT();
+}
+
+#if defined(HAVE_PKCS7) && !defined(NO_AES) && defined(HAVE_AES_CBC) && \
+    defined(WOLFSSL_AES_256) && defined(HAVE_AES_KEYWRAP) && \
+    defined(ASN_BER_TO_DER)
+/* Copy a DER EnvelopedData whose only RecipientInfo is tagged tag, giving
+ * that recipient an indefinite length, or a zero length over the same body. */
+static int pkcs7_recip_relength(const byte* enc, word32 encSz, byte tag,
+    int indef, byte* out)
+{
+    word32 outer[3];
+    word32 pos[3];
+    word32 cont[3];
+    word32 idx = 0;
+    word32 len = 0;
+    word32 valOff;
+    word32 valW;
+    word32 setPos;
+    word32 setEnd;
+    word32 recipLen;
+    word32 setSz;
+    word32 o = 0;
+    byte t;
+    int d;
+    int k;
+
+    /* ContentInfo SEQUENCE, contentType, [0], EnvelopedData SEQUENCE */
+    pos[0] = 0;
+    if (pkcs7_der_readHdr(enc, encSz, &idx, &t, &outer[0], &valOff,
+            &valW) != 0)
+        return -1;
+    cont[0] = idx;
+    if (pkcs7_der_readHdr(enc, encSz, &idx, &t, &len, &valOff, &valW) != 0)
+        return -1;
+    idx += len;
+    for (k = 1; k < 3; k++) {
+        pos[k] = idx;
+        if (pkcs7_der_readHdr(enc, encSz, &idx, &t, &outer[k], &valOff,
+                &valW) != 0)
+            return -1;
+        cont[k] = idx;
+    }
+    /* version, then the SET holding the one recipient */
+    if (pkcs7_der_readHdr(enc, encSz, &idx, &t, &len, &valOff, &valW) != 0)
+        return -1;
+    idx += len;
+    setPos = idx;
+    if (pkcs7_der_readHdr(enc, encSz, &idx, &t, &len, &valOff, &valW) != 0 ||
+            t != (ASN_SET | ASN_CONSTRUCTED))
+        return -1;
+    setEnd = idx + len;
+    if (pkcs7_der_readHdr(enc, encSz, &idx, &t, &recipLen, &valOff,
+            &valW) != 0 || t != tag || idx + recipLen != setEnd)
+        return -1;
+
+    setSz = 2 + recipLen + (indef ? 2 : 0);
+    d = (int)(1 + pkcs7_derLenSize(setSz) + setSz) - (int)(setEnd - setPos);
+    for (k = 2; k >= 0; k--) {
+        word32 oldSz = pkcs7_derLenSize(outer[k]);
+
+        outer[k] = (word32)((int)outer[k] + d);
+        d += (int)pkcs7_derLenSize(outer[k]) - (int)oldSz;
+    }
+    for (k = 0; k < 3; k++) {
+        word32 end = (k < 2) ? pos[k + 1] : setPos;
+
+        out[o++] = enc[pos[k]];
+        o += pkcs7_derWriteLen(out + o, outer[k]);
+        XMEMCPY(out + o, enc + cont[k], end - cont[k]);
+        o += end - cont[k];
+    }
+    out[o++] = ASN_SET | ASN_CONSTRUCTED;
+    o += pkcs7_derWriteLen(out + o, setSz);
+    out[o++] = tag;
+    out[o++] = indef ? ASN_INDEF_LENGTH : 0x00;
+    XMEMCPY(out + o, enc + idx, recipLen);
+    o += recipLen;
+    if (indef) {
+        out[o++] = 0x00;
+        out[o++] = 0x00;
+    }
+    XMEMCPY(out + o, enc + setEnd, encSz - setEnd);
+    return (int)(o + encSz - setEnd);
+}
+
+/* Decode msg chunk bytes per call, or all at once for chunk 0. */
+static int pkcs7_decode_chunked(wc_PKCS7* pkcs7, const byte* msg, int msgSz,
+    int chunk, byte* plain, word32 plainSz)
+{
+    int ret = WC_NO_ERR_TRACE(WC_PKCS7_WANT_READ_E);
+    int fed;
+    int n;
+
+    if (chunk <= 0)
+        chunk = msgSz;
+    for (fed = 0; fed < msgSz &&
+            ret == WC_NO_ERR_TRACE(WC_PKCS7_WANT_READ_E); fed += n) {
+        n = (msgSz - fed < chunk) ? (msgSz - fed) : chunk;
+        ret = wc_PKCS7_DecodeEnvelopedData(pkcs7, (byte*)msg + fed,
+            (word32)n, plain, plainSz);
+    }
+    return ret;
+}
+#endif
+
+/* A KARI, KEKRI or PWRI recipient of indefinite length opens with the right
+ * key and fails with the wrong one, and one of zero length fails to parse,
+ * whole and one byte at a time. */
+int test_wc_PKCS7_DecodeEnvelopedData_RecipLength(void)
+{
+    EXPECT_DECLS;
+#if defined(HAVE_PKCS7) && !defined(NO_AES) && defined(HAVE_AES_CBC) && \
+    defined(WOLFSSL_AES_256) && defined(HAVE_AES_KEYWRAP) && \
+    defined(ASN_BER_TO_DER)
+    static const byte kek[32] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+    static const byte badKek[32] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 11 };
+    static const byte keyId[1] = { 0x01 };
+    static const byte content[] = { 0x6C, 0x65, 0x6E };
+#if !defined(NO_PWDBASED) && !defined(NO_SHA)
+#ifndef HAVE_FIPS
+    static const char password[] = "password";
+    static const char badPassword[] = "passworx";
+#else
+    static const char password[] = "passwordFIPS_MODE";
+    static const char badPassword[] = "passworxFIPS_MODE";
+#endif
+    static const byte salt[] = { 0x12, 0x34, 0x56, 0x78, 0x78, 0x56, 0x34 };
+#endif
+#ifndef NO_PKCS7_STREAM
+    const int chunks[] = { 0, 1 };
+#else
+    const int chunks[] = { 0 };
+#endif
+    /* recipient tags: KARI [1], KEKRI [2], PWRI [3] */
+    static const byte tags[] = { 0xA1, 0xA2, 0xA3 };
+    wc_PKCS7* pkcs7 = NULL;
+    WC_RNG rng;
+    byte* cert = NULL;
+    byte* key = NULL;
+    byte* badKey = NULL;
+    size_t certSz = 0;
+    size_t keySz = 0;
+    size_t badKeySz = 0;
+    byte enc[2048];
+    byte msg[sizeof(enc) + 8];
+    byte plain[64];
+    int encSz = 0;
+    int msgSz = 0;
+    int type;
+    int form;
+    int bad;
+    int k;
+    int ret;
+
+    XMEMSET(&rng, 0, sizeof(rng));
+    ExpectIntEQ(wc_InitRng(&rng), 0);
+#if defined(HAVE_ECC) && defined(HAVE_X963_KDF) && !defined(NO_SHA256) && \
+    !defined(NO_FILESYSTEM)
+    ExpectIntEQ(load_file("./certs/client-ecc-ca-cert.der", &cert, &certSz),
+        0);
+    ExpectIntEQ(load_file("./certs/ecc-client-key.der", &key, &keySz), 0);
+    ExpectIntEQ(load_file("./certs/ecc-key.der", &badKey, &badKeySz), 0);
+#endif
+
+    for (type = 0; type < 3 && EXPECT_SUCCESS(); type++) {
+        if (type == 0 && cert == NULL)
+            continue;
+    #if defined(NO_PWDBASED) || defined(NO_SHA)
+        if (type == 2)
+            continue;
+    #endif
+        ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+        if (pkcs7 != NULL) {
+            pkcs7->content    = (byte*)content;
+            pkcs7->contentSz  = (word32)sizeof(content);
+            pkcs7->contentOID = DATA;
+            pkcs7->encryptOID = AES256CBCb;
+            pkcs7->rng        = &rng;
+        }
+        if (type == 0) {
+            ExpectIntGT(wc_PKCS7_AddRecipient_KARI(pkcs7, cert,
+                (word32)certSz, AES256_WRAP,
+                dhSinglePass_stdDH_sha256kdf_scheme, NULL, 0, 0), 0);
+        }
+        else if (type == 1) {
+            ExpectIntGT(wc_PKCS7_AddRecipient_KEKRI(pkcs7, AES256_WRAP,
+                (byte*)kek, sizeof(kek), (byte*)keyId, sizeof(keyId), NULL,
+                NULL, 0, NULL, 0, 0), 0);
+        }
+    #if !defined(NO_PWDBASED) && !defined(NO_SHA)
+        else {
+            ExpectIntGT(wc_PKCS7_AddRecipient_PWRI(pkcs7, (byte*)password,
+                (word32)XSTRLEN(password), (byte*)salt, sizeof(salt),
+                PBKDF2_OID, WC_SHA, 5, AES256CBCb, 0), 0);
+        }
+    #endif
+        ExpectIntGT(encSz = wc_PKCS7_EncodeEnvelopedData(pkcs7, enc,
+            sizeof(enc)), 0);
+        wc_PKCS7_Free(pkcs7);
+        pkcs7 = NULL;
+
+        /* form 0: indefinite, the right then the wrong key; 1: zero length */
+        for (form = 0; form < 2 && EXPECT_SUCCESS(); form++) {
+            ExpectIntGT(msgSz = pkcs7_recip_relength(enc, (word32)encSz,
+                tags[type], form == 0, msg), 0);
+            for (bad = 0; bad <= (form == 0) && EXPECT_SUCCESS(); bad++) {
+                for (k = 0; k < (int)(sizeof(chunks) / sizeof(chunks[0]));
+                        k++) {
+                    ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT,
+                        testDevId));
+                    if (type == 0) {
+                        ExpectIntEQ(wc_PKCS7_InitWithCert(pkcs7, cert,
+                            (word32)certSz), 0);
+                        if (pkcs7 != NULL) {
+                            pkcs7->rng          = &rng;
+                            pkcs7->privateKey   = bad ? badKey : key;
+                            pkcs7->privateKeySz =
+                                (word32)(bad ? badKeySz : keySz);
+                        }
+                    }
+                    else if (type == 1) {
+                        if (pkcs7 != NULL) {
+                            pkcs7->privateKey   =
+                                (byte*)(bad ? badKek : kek);
+                            pkcs7->privateKeySz = sizeof(kek);
+                        }
+                    }
+                #if !defined(NO_PWDBASED) && !defined(NO_SHA)
+                    else {
+                        ExpectIntEQ(wc_PKCS7_SetPassword(pkcs7,
+                            (byte*)(bad ? badPassword : password),
+                            (word32)XSTRLEN(password)), 0);
+                    }
+                #endif
+                    ret = pkcs7_decode_chunked(pkcs7, msg, msgSz, chunks[k],
+                        plain, sizeof(plain));
+                    if (form == 1) {
+                        ExpectIntEQ(ret, WC_NO_ERR_TRACE(ASN_PARSE_E));
+                    }
+                    else if (bad) {
+                        ExpectIntLT(ret, 0);
+                        ExpectIntNE(ret,
+                            WC_NO_ERR_TRACE(WC_PKCS7_WANT_READ_E));
+                    }
+                    else {
+                        ExpectIntEQ(ret, (int)sizeof(content));
+                        ExpectBufEQ(plain, content, sizeof(content));
+                    }
+                    if (pkcs7 != NULL) {
+                        pkcs7->privateKey   = NULL;
+                        pkcs7->privateKeySz = 0;
+                    }
+                    wc_PKCS7_Free(pkcs7);
+                    pkcs7 = NULL;
+                }
+            }
+        }
+    }
+
+    XFREE(badKey, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(key, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    XFREE(cert, NULL, DYNAMIC_TYPE_TMP_BUFFER);
+    wc_FreeRng(&rng);
 #endif
     return EXPECT_RESULT();
 }

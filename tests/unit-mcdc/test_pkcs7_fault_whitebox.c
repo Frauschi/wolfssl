@@ -1248,6 +1248,54 @@ static void wb_encrypteddata_alloc_fault(void)
 }
 #endif
 
+#if defined(WC_PKCS7_MLKEM_ENCODE) && !defined(MCDC_FA_UNAVAILABLE) && \
+    !defined(NO_FILESYSTEM) && defined(WOLFSSL_AES_256)
+/* wc_PKCS7_AddRecipient_KEMRI() with each allocation failed in turn, which
+ * reaches its decoded/kem and kemCt/ss NULL checks. */
+static void wb_kemri_alloc_fault(void)
+{
+    static byte cert[8192];
+    wc_PKCS7* p;
+    FILE* f;
+    word32 certSz;
+    int ret;
+    int n;
+    int nomem = 0;
+
+    f = fopen("./certs/mlkem/mlkem768-cert.der", "rb");
+    if (f == NULL) {
+        printf("  [wb] ML-KEM certificate not found, skip\n");
+        return;
+    }
+    certSz = (word32)fread(cert, 1, sizeof(cert), f);
+    fclose(f);
+
+    WB_NOTE("wc_PKCS7_AddRecipient_KEMRI(): fail allocation n alone, until"
+            " a call no longer fails");
+    mcdc_fa_install();
+    for (n = 0; n < 64; n++) {
+        p = wc_PKCS7_New(NULL, INVALID_DEVID);
+        if (p == NULL)
+            break;
+        p->encryptOID = AES256CBCb;
+        if (n > 0)
+            mcdc_fa_arm_only(n);
+        ret = wc_PKCS7_AddRecipient_KEMRI(p, cert, certSz, HKDF_SHA256_OID,
+                                          AES256_WRAP, NULL, 0, 0);
+        mcdc_fa_disarm();
+        wc_PKCS7_Free(p);
+        if (ret == WC_NO_ERR_TRACE(MEMORY_E))
+            nomem++;
+        if (n == 0)
+            WB_CHECK(ret > 0, "kemri alloc: baseline encodes");
+        else if (ret > 0)
+            break;
+    }
+    mcdc_fa_restore();
+    WB_CHECK(nomem >= 5, "kemri alloc: each checked allocation failed once");
+}
+#endif
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -1266,6 +1314,10 @@ int main(void)
     wb_growstream_bufsz();
     wb_ktri_smallstack_fault();
     wb_encrypteddata_alloc_fault();
+#if defined(WC_PKCS7_MLKEM_ENCODE) && !defined(MCDC_FA_UNAVAILABLE) && \
+    !defined(NO_FILESYSTEM) && defined(WOLFSSL_AES_256)
+    wb_kemri_alloc_fault();
+#endif
 
     printf("done (%s)\n", wb_fail ? "with failures" : "ok");
     /* Always return 0: a nonzero exit discards this variant's coverage

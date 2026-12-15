@@ -81,7 +81,9 @@ int test_wc_PKCS7_KEMRI_AfterOtherRecipients(void);
 int test_wc_PKCS7_KEMRI_StreamEncode(void);
 int test_wc_PKCS7_DecodeEnvelopedData_KariSameIssuer(void);
 int test_wc_PKCS7_DecodeEnvelopedData_OriNotOurs(void);
-int test_wc_PKCS7_DecodeEnvelopedData_IndefKekri(void);
+int test_wc_PKCS7_DecodeEnvelopedData_RecipLength(void);
+int test_wc_PKCS7_DecodeEnvelopedData_OriDecryptCb(void);
+int test_wc_PKCS7_KeyWrapCbSize(void);
 int test_wc_PKCS7_stream_encode_chunk_boundary(void);
 int test_wc_PKCS7_GetEnvelopedDataKariRid(void);
 int test_wc_PKCS7_EncodeEncryptedData(void);
@@ -269,7 +271,11 @@ int test_wc_PKCS7_VerifySignedData_NestedSameObject(void);
     TEST_DECL_GROUP("pkcs7_ed",                                             \
         test_wc_PKCS7_DecodeEnvelopedData_KariSameIssuer),                  \
     TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_DecodeEnvelopedData_OriNotOurs), \
-    TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_DecodeEnvelopedData_IndefKekri), \
+    TEST_DECL_GROUP("pkcs7_ed",                                             \
+        test_wc_PKCS7_DecodeEnvelopedData_RecipLength),                     \
+    TEST_DECL_GROUP("pkcs7_ed",                                             \
+        test_wc_PKCS7_DecodeEnvelopedData_OriDecryptCb),                    \
+    TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_KeyWrapCbSize),               \
     TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_GetEnvelopedDataKariRid),     \
     TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_EncodeEncryptedData),         \
     TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_EncodeEncryptedData_AttribOverflow), \

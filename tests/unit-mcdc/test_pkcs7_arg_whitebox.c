@@ -2430,6 +2430,244 @@ static void wb_recipient_retry(void)
 }
 #endif
 
+/* wc_PKCS7_AllocRecipBuffer() argument guard; every caller passes a recip
+ * and a non-zero size. */
+static void wb_alloc_recip_buffer(void)
+{
+    wc_PKCS7 p;
+    Pkcs7EncodedRecip recip;
+
+    XMEMSET(&p, 0, sizeof(p));
+    XMEMSET(&recip, 0, sizeof(recip));
+    WB_NOTE("wc_PKCS7_AllocRecipBuffer(): NULL pkcs7, NULL recip, zero size,"
+            " then a valid request");
+    WB_CHECK(wc_PKCS7_AllocRecipBuffer(NULL, &recip, 16) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "alloc recip: NULL pkcs7");
+    WB_CHECK(wc_PKCS7_AllocRecipBuffer(&p, NULL, 16) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "alloc recip: NULL recip");
+    WB_CHECK(wc_PKCS7_AllocRecipBuffer(&p, &recip, 0) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "alloc recip: zero size");
+    WB_CHECK(wc_PKCS7_AllocRecipBuffer(&p, &recip, 16) == 0 &&
+             recip.recipBufSz == 16, "alloc recip: valid request");
+    XFREE(recip.recip, NULL, DYNAMIC_TYPE_PKCS7);
+}
+
+#ifdef WC_PKCS7_MLKEM_DECODE
+static const byte wbKemAlg[] = { 0x30, 0x0b, 0x06, 0x09, 0x60, 0x86, 0x48,
+    0x01, 0x65, 0x03, 0x04, 0x04, 0x02 };
+static const byte wbKemCt[] = { 0x04, 0x01, 0x00 };
+static const byte wbKdfAlg[] = { 0x30, 0x0d, 0x06, 0x0b, 0x2a, 0x86, 0x48,
+    0x86, 0xf7, 0x0d, 0x01, 0x09, 0x10, 0x03, 0x1c };
+static const byte wbWrapAlg[] = { 0x30, 0x0b, 0x06, 0x09, 0x60, 0x86, 0x48,
+    0x01, 0x65, 0x03, 0x04, 0x01, 0x2d };
+static const byte wbWrapNull[] = { 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48,
+    0x01, 0x65, 0x03, 0x04, 0x01, 0x2d, 0x05, 0x00 };
+
+static void wb_cat(byte* dst, word32* o, const byte* src, word32 n)
+{
+    if (n > 0)
+        XMEMCPY(dst + *o, src, n);
+    *o += n;
+}
+
+/* KEMRecipientInfo of version 0, rid, then tail, with a definite length. */
+static word32 wb_kemri_msg(byte* out, const byte* rid, word32 ridSz,
+    const byte* tail, word32 tailSz)
+{
+    static const byte ver[] = { 0x02, 0x01, 0x00 };
+    word32 o = SetSequence((word32)sizeof(ver) + ridSz + tailSz, out);
+
+    wb_cat(out, &o, ver, sizeof(ver));
+    wb_cat(out, &o, rid, ridSz);
+    wb_cat(out, &o, tail, tailSz);
+    return o;
+}
+
+static int wb_kemri_decrypt(wc_PKCS7* p, const byte* rid, word32 ridSz,
+    const byte* tail, word32 tailSz)
+{
+    byte msg[128];
+    byte key[MAX_CONTENT_KEY_LEN];
+    word32 keySz = sizeof(key);
+    word32 msgSz = wb_kemri_msg(msg, rid, ridSz, tail, tailSz);
+    int keyErr = 0;
+
+    return wc_PKCS7_DecryptKemri(p, msg, msgSz, key, &keySz, &keyErr);
+}
+
+/* wc_PKCS7_DecryptKemri() argument guards and the rid, kem, kekLength, ukm
+ * and wrap field checks, each on a crafted KEMRecipientInfo. */
+static void wb_kemri_decrypt_fields(void)
+{
+    static const byte ski[] = { 0x80, 0x01, 0xAA };
+    static const byte ridNoSn[] = { 0x30, 0x03, 0x30, 0x01, 0x41 };
+    static const byte ridOctet[] = { 0x30, 0x06, 0x30, 0x01, 0x41,
+        0x04, 0x01, 0x05 };
+    static const byte ridLong[] = { 0x30, 0x05, 0x30, 0x01, 0x41, 0x02, 0x05 };
+    static const struct {
+        byte msgSn[2];
+        byte msgSnSz;
+        byte certSn[2];
+        byte certSnSz;
+        byte match;
+    } sn[] = {
+        { { 0x00, 0x05 }, 2, { 0x00, 0x05 }, 2, 1 },
+        { { 0x00, 0x00 }, 1, { 0x00, 0x00 }, 1, 1 },
+        { { 0x05, 0x00 }, 1, { 0x05, 0x00 }, 2, 0 },
+        { { 0x05, 0x00 }, 1, { 0x00, 0x05 }, 2, 1 }
+    };
+    static const byte kekLens[][3] = {
+        { 0x02, 0x01, 0x00 }, { 0x02, 0x01, 0x21 }, { 0x02, 0x01, 0x20 }
+    };
+    static const byte ukms[][6] = {
+        { 0xa0, 0x03, 0x05, 0x01, 0x55, 0x00 },
+        { 0xa0, 0x04, 0x04, 0x01, 0x55, 0x00 },
+        { 0xa0, 0x03, 0x04, 0x01, 0x55, 0x00 }
+    };
+    static const byte issuerA[] = { 0x41, 0x41 };
+    static const byte issuerB[] = { 0x42 };
+    wc_PKCS7 p;
+    byte dummy = 0x01;
+    byte rid[16];
+    byte tail[96];
+    byte msg[32];
+    byte key[MAX_CONTENT_KEY_LEN];
+    word32 keySz = sizeof(key);
+    word32 msgSz;
+    word32 ridSz;
+    word32 o;
+    int keyErr = 0;
+    int ret;
+    int i;
+
+    XMEMSET(&p, 0, sizeof(p));
+    p.devId = INVALID_DEVID;
+    p.privateKey = &dummy;
+    p.privateKeySz = 1;
+    msgSz = wb_kemri_msg(msg, ski, sizeof(ski), NULL, 0);
+
+    WB_NOTE("wc_PKCS7_DecryptKemri(): argument guards");
+    WB_CHECK(wc_PKCS7_DecryptKemri(NULL, msg, msgSz, key, &keySz, &keyErr) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "kemri: NULL pkcs7");
+    WB_CHECK(wc_PKCS7_DecryptKemri(&p, NULL, msgSz, key, &keySz, &keyErr) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "kemri: NULL in");
+    WB_CHECK(wc_PKCS7_DecryptKemri(&p, msg, msgSz, NULL, &keySz, &keyErr) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "kemri: NULL key");
+    WB_CHECK(wc_PKCS7_DecryptKemri(&p, msg, msgSz, key, NULL, &keyErr) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "kemri: NULL keySz");
+    WB_CHECK(wc_PKCS7_DecryptKemri(&p, msg, msgSz, key, &keySz, NULL) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "kemri: NULL keyErr");
+    WB_CHECK(wc_PKCS7_DecryptKemri(&p, msg, msgSz, key, &keySz, &keyErr) ==
+             WC_NO_ERR_TRACE(ASN_PARSE_E), "kemri: valid arguments");
+    p.privateKey = NULL;
+    WB_CHECK(wc_PKCS7_DecryptKemri(&p, msg, msgSz, key, &keySz, &keyErr) ==
+             WC_NO_ERR_TRACE(PKCS7_RECIP_E), "kemri: no private key");
+    p.privateKey = &dummy;
+    p.privateKeySz = 0;
+    WB_CHECK(wc_PKCS7_DecryptKemri(&p, msg, msgSz, key, &keySz, &keyErr) ==
+             WC_NO_ERR_TRACE(PKCS7_RECIP_E), "kemri: empty private key");
+    p.privateKeySz = 1;
+
+    WB_NOTE("wc_PKCS7_DecryptKemri(): IssuerAndSerialNumber shape and match");
+    WB_CHECK(wb_kemri_decrypt(&p, ridNoSn, sizeof(ridNoSn), NULL, 0) ==
+             WC_NO_ERR_TRACE(ASN_PARSE_E), "kemri: rid without serial");
+    WB_CHECK(wb_kemri_decrypt(&p, ridOctet, sizeof(ridOctet), NULL, 0) ==
+             WC_NO_ERR_TRACE(ASN_PARSE_E), "kemri: serial not an INTEGER");
+    WB_CHECK(wb_kemri_decrypt(&p, ridLong, sizeof(ridLong), NULL, 0) ==
+             WC_NO_ERR_TRACE(ASN_PARSE_E), "kemri: serial past the rid");
+    p.singleCert = &dummy;
+    p.issuer = issuerA;
+    p.issuerSz = 1;
+    for (i = 0; i < (int)(sizeof(sn) / sizeof(sn[0])); i++) {
+        ridSz = 0;
+        rid[ridSz++] = ASN_SEQUENCE | ASN_CONSTRUCTED;
+        rid[ridSz++] = (byte)(5 + sn[i].msgSnSz);
+        rid[ridSz++] = ASN_SEQUENCE | ASN_CONSTRUCTED;
+        rid[ridSz++] = 0x01;
+        rid[ridSz++] = 0x41;
+        rid[ridSz++] = ASN_INTEGER;
+        rid[ridSz++] = sn[i].msgSnSz;
+        wb_cat(rid, &ridSz, sn[i].msgSn, sn[i].msgSnSz);
+        XMEMCPY(p.issuerSn, sn[i].certSn, sn[i].certSnSz);
+        p.issuerSnSz = sn[i].certSnSz;
+        ret = wb_kemri_decrypt(&p, rid, ridSz, NULL, 0);
+        WB_CHECK(ret == (sn[i].match ? WC_NO_ERR_TRACE(ASN_PARSE_E) :
+                 WC_NO_ERR_TRACE(PKCS7_RECIP_E)), "kemri: serial match row");
+        if (i == 0) {
+            p.issuer = NULL;
+            WB_CHECK(wb_kemri_decrypt(&p, rid, ridSz, NULL, 0) ==
+                     WC_NO_ERR_TRACE(PKCS7_RECIP_E), "kemri: no issuer");
+            p.issuer = issuerA;
+            p.issuerSz = 2;
+            WB_CHECK(wb_kemri_decrypt(&p, rid, ridSz, NULL, 0) ==
+                     WC_NO_ERR_TRACE(PKCS7_RECIP_E), "kemri: issuer size");
+            p.issuer = issuerB;
+            p.issuerSz = 1;
+            WB_CHECK(wb_kemri_decrypt(&p, rid, ridSz, NULL, 0) ==
+                     WC_NO_ERR_TRACE(PKCS7_RECIP_E), "kemri: issuer bytes");
+            p.issuer = issuerA;
+        }
+    }
+
+    WB_NOTE("wc_PKCS7_DecryptKemri(): kem against the reader's key");
+    o = 0;
+    wb_cat(tail, &o, wbKemAlg, sizeof(wbKemAlg));
+    p.publicKeyOID = RSAk;
+    WB_CHECK(wb_kemri_decrypt(&p, ski, sizeof(ski), tail, o) ==
+             WC_NO_ERR_TRACE(ASN_PARSE_E), "kemri: reader key not ML-KEM");
+    p.publicKeyOID = ML_KEM_512k;
+    WB_CHECK(wb_kemri_decrypt(&p, ski, sizeof(ski), tail, o) ==
+             WC_NO_ERR_TRACE(PKCS7_RECIP_E), "kemri: other ML-KEM level");
+    p.publicKeyOID = ML_KEM_768k;
+    WB_CHECK(wb_kemri_decrypt(&p, ski, sizeof(ski), tail, o) ==
+             WC_NO_ERR_TRACE(ASN_PARSE_E), "kemri: same ML-KEM level");
+    p.singleCert = NULL;
+
+    WB_NOTE("wc_PKCS7_DecryptKemri(): kekLength, ukm and wrap");
+    wb_cat(tail, &o, wbKemCt, sizeof(wbKemCt));
+    wb_cat(tail, &o, wbKdfAlg, sizeof(wbKdfAlg));
+    for (i = 0; i < 3; i++) {
+        word32 t = o;
+
+        wb_cat(tail, &t, kekLens[i], 3);
+        WB_CHECK(wb_kemri_decrypt(&p, ski, sizeof(ski), tail, t) ==
+                 WC_NO_ERR_TRACE(ASN_PARSE_E), "kemri: kekLength row");
+    }
+    wb_cat(tail, &o, kekLens[2], 3);
+    for (i = 0; i < 3; i++) {
+        word32 t = o;
+
+        wb_cat(tail, &t, ukms[i], ukms[i][1] + 2);
+        wb_cat(tail, &t, wbWrapNull, sizeof(wbWrapNull));
+        WB_CHECK(wb_kemri_decrypt(&p, ski, sizeof(ski), tail, t) ==
+                 WC_NO_ERR_TRACE(ASN_PARSE_E), "kemri: ukm row");
+    }
+    wb_cat(tail, &o, wbWrapAlg, sizeof(wbWrapAlg));
+    WB_CHECK(wb_kemri_decrypt(&p, ski, sizeof(ski), tail, o) < 0,
+             "kemri: fields accepted, key does not decode");
+}
+
+/* wc_PKCS7_KemriKdf() argument guard; every caller passes valid buffers. */
+static void wb_kemri_kdf_args(void)
+{
+    static const byte ss[4] = { 1, 2, 3, 4 };
+    static const byte info[4] = { 5, 6, 7, 8 };
+    byte out[16];
+
+    WB_NOTE("wc_PKCS7_KemriKdf(): NULL ss, info and out, zero size, valid");
+    WB_CHECK(wc_PKCS7_KemriKdf(HKDF_SHA256_OID, NULL, 4, info, 4, out, 16) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "kemri kdf: NULL ss");
+    WB_CHECK(wc_PKCS7_KemriKdf(HKDF_SHA256_OID, ss, 4, NULL, 4, out, 16) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "kemri kdf: NULL info");
+    WB_CHECK(wc_PKCS7_KemriKdf(HKDF_SHA256_OID, ss, 4, info, 4, NULL, 16) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "kemri kdf: NULL out");
+    WB_CHECK(wc_PKCS7_KemriKdf(HKDF_SHA256_OID, ss, 4, info, 4, out, 0) ==
+             WC_NO_ERR_TRACE(BAD_FUNC_ARG), "kemri kdf: zero size");
+    WB_CHECK(wc_PKCS7_KemriKdf(HKDF_SHA256_OID, ss, 4, info, 4, out, 16) == 0,
+             "kemri kdf: valid");
+}
+#endif
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -2465,6 +2703,11 @@ int main(void)
     wb_auth_encode_shapes();
     wb_size_guards();
     wb_encode_content_stream_pad();
+    wb_alloc_recip_buffer();
+#ifdef WC_PKCS7_MLKEM_DECODE
+    wb_kemri_decrypt_fields();
+    wb_kemri_kdf_args();
+#endif
 
     printf("done (%s)\n", wb_fail ? "with failures" : "ok");
     /* Always return 0: a nonzero exit discards this variant's coverage
