@@ -3787,7 +3787,7 @@ int GetShortInt(const byte* input, word32* inOutIdx, int* number, word32 maxIdx)
 
 #ifndef NO_PWDBASED
 #if !defined(WOLFSSL_ASN_TEMPLATE) || defined(HAVE_PKCS8) || \
-     defined(HAVE_PKCS12)
+     defined(HAVE_PKCS12) || defined(HAVE_PKCS7)
 /* Set small integer, 32 bits or less. DER encoding with no leading 0s
  * returns total amount written including ASN tag and length byte on success */
 int SetShortInt(byte* output, word32* inOutIdx, word32 number, word32 maxIdx)
@@ -3833,7 +3833,7 @@ int SetShortInt(byte* output, word32* inOutIdx, word32 number, word32 maxIdx)
 
     return (int)len;
 }
-#endif /* !WOLFSSL_ASN_TEMPLATE || HAVE_PKCS8 || HAVE_PKCS12 */
+#endif /* !WOLFSSL_ASN_TEMPLATE || HAVE_PKCS8 || HAVE_PKCS12 || HAVE_PKCS7 */
 #endif /* !NO_PWDBASED */
 
 #if !defined(WOLFSSL_ASN_TEMPLATE) && !defined(NO_CERTS)

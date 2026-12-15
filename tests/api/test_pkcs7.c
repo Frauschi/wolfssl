@@ -4012,6 +4012,62 @@ int test_wc_PKCS7_EncodeEnvelopedData_pwriStream(void)
     return EXPECT_RESULT();
 }
 
+/* A PWRI iteration count above 255 is encoded in full, as 02 02 08 00 for
+ * 2048, and the message decodes with the password. */
+int test_wc_PKCS7_EncodeEnvelopedData_pwriIterations(void)
+{
+    EXPECT_DECLS;
+#if defined(HAVE_PKCS7) && !defined(NO_AES) && defined(HAVE_AES_CBC) && \
+    defined(WOLFSSL_AES_256) && !defined(NO_PWDBASED) && !defined(NO_SHA)
+    /* salt OCTET STRING, then the iteration count INTEGER */
+    static const byte params[] = {
+        0x04, 0x08, 0x12, 0x34, 0x56, 0x78, 0x78, 0x56, 0x34, 0x12,
+        0x02, 0x02, 0x08, 0x00
+    };
+    PKCS7* pkcs7 = NULL;
+    byte   out[FOURK_BUF];
+    byte   decoded[FOURK_BUF];
+    byte   data[] = "PWRI iterations test";
+#ifndef HAVE_FIPS
+    byte   password[] = "password";
+#else
+    byte   password[] = "passwordFIPS_MODE";
+#endif
+    int    outSz = 0;
+    int    found = 0;
+    int    i;
+
+    ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+    if (pkcs7 != NULL) {
+        pkcs7->content    = data;
+        pkcs7->contentSz  = (word32)sizeof(data);
+        pkcs7->contentOID = DATA;
+        pkcs7->encryptOID = AES256CBCb;
+    }
+    ExpectIntGT(wc_PKCS7_AddRecipient_PWRI(pkcs7, password,
+        (word32)XSTRLEN((char*)password), (byte*)params + 2, 8, PBKDF2_OID,
+        WC_SHA, 2048, AES256CBCb, 0), 0);
+    ExpectIntGT(outSz = wc_PKCS7_EncodeEnvelopedData(pkcs7, out,
+        (word32)sizeof(out)), 0);
+    wc_PKCS7_Free(pkcs7);
+    pkcs7 = NULL;
+    for (i = 0; i + (int)sizeof(params) <= outSz; i++) {
+        if (XMEMCMP(out + i, params, sizeof(params)) == 0)
+            found = 1;
+    }
+    ExpectIntEQ(found, 1);
+
+    ExpectNotNull(pkcs7 = wc_PKCS7_New(HEAP_HINT, testDevId));
+    ExpectIntEQ(wc_PKCS7_SetPassword(pkcs7, password,
+        (word32)XSTRLEN((char*)password)), 0);
+    ExpectIntEQ(wc_PKCS7_DecodeEnvelopedData(pkcs7, out, (word32)outSz,
+        decoded, (word32)sizeof(decoded)), (int)sizeof(data));
+    ExpectBufEQ(decoded, data, sizeof(data));
+    wc_PKCS7_Free(pkcs7);
+#endif
+    return EXPECT_RESULT();
+}
+
 /* The PWRI CEK length byte decrypts under the IV carried in the message, so
  * flipping the first IV byte shortens the CEK. A short CEK must not be padded
  * with zeros up to the content cipher's key size. */

@@ -105,6 +105,7 @@ int test_wc_PKCS7_DecodeEnvelopedData_constructedDefiniteOctet(void);
 int test_wc_PKCS7_DecodeEnvelopedData_version(void);
 int test_wc_PKCS7_DecodeEnvelopedData_pwriShortCek(void);
 int test_wc_PKCS7_EncodeEnvelopedData_pwriStream(void);
+int test_wc_PKCS7_EncodeEnvelopedData_pwriIterations(void);
 int test_wc_PKCS7_DecodeEnvelopedData_fragmented(void);
 int test_wc_PKCS7_DecodeAuthEnvelopedData_fragmented(void);
 int test_wc_PKCS7_DecodeOpenSslStream(void);
@@ -294,6 +295,8 @@ int test_wc_PKCS7_VerifySignedData_NestedSameObject(void);
     TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_DecodeEnvelopedData_pwriShortCek), \
     TEST_DECL_GROUP("pkcs7_ed",                                             \
         test_wc_PKCS7_EncodeEnvelopedData_pwriStream),                      \
+    TEST_DECL_GROUP("pkcs7_ed",                                             \
+        test_wc_PKCS7_EncodeEnvelopedData_pwriIterations),                  \
     TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_DecodeEnvelopedData_fragmented), \
     TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_DecodeAuthEnvelopedData_fragmented), \
     TEST_DECL_GROUP("pkcs7_ed", test_wc_PKCS7_DecodeOpenSslStream), \

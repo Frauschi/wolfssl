@@ -13261,7 +13261,7 @@ int wc_PKCS7_AddRecipient_PWRI(wc_PKCS7* pkcs7, byte* passwd, word32 pLen,
     byte kdfAlgoId[MAX_OID_SZ];
     byte kdfParamsSeq[MAX_SEQ_SZ];              /* PBKDF2-params */
     byte kdfSaltOctetStr[MAX_OCTET_STR_SZ];     /* salt OCTET STRING */
-    byte kdfIterations[MAX_VERSION_SZ];
+    byte kdfIterations[MAX_SHORT_SZ];
     word32 kdfAlgoIdSeqSz, kdfAlgoIdSz;
     word32 kdfParamsSeqSz, kdfSaltOctetStrSz, kdfIterationsSz;
     /* OPTIONAL: keyLength, not supported yet */
@@ -13414,8 +13414,16 @@ int wc_PKCS7_AddRecipient_PWRI(wc_PKCS7* pkcs7, byte* passwd, word32 pLen,
     totalSz += (kdfSaltOctetStrSz + saltSz);
 
     /* set KDF iteration count */
-    kdfIterationsSz = (word32)SetMyVersion((word32)iterations, kdfIterations,
-        0);
+    kdfIterationsSz = 0;
+    ret = SetShortInt(kdfIterations, &kdfIterationsSz, (word32)iterations,
+        MAX_SHORT_SZ);
+    if (ret < 0) {
+        wc_PKCS7_FreeEncodedRecip(pkcs7, recip);
+        ForceZero(kek, (word32)kekKeySz);
+        XFREE(kek, pkcs7->heap, DYNAMIC_TYPE_PKCS7);
+        XFREE(encryptedKey, pkcs7->heap, DYNAMIC_TYPE_PKCS7);
+        return ret;
+    }
     totalSz += kdfIterationsSz;
 
     /* set KDF params SEQ */
@@ -15520,7 +15528,7 @@ static int wc_PKCS7_DecryptPwri(wc_PKCS7* pkcs7, byte* in, word32 inSz,
             *idx += (word32)saltSz;
 
             /* get KDF iterations */
-            if (GetMyVersion(pkiMsg, idx, &iterations, pkiMsgSz) < 0) {
+            if (GetShortInt(pkiMsg, idx, &iterations, pkiMsgSz) < 0) {
                 XFREE(salt, pkcs7->heap, DYNAMIC_TYPE_PKCS7);
                 return ASN_PARSE_E;
             }
