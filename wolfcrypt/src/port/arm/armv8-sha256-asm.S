@@ -70,7 +70,7 @@ L_SHA256_transform_neon_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_Len_neon)
 .type	Transform_Sha256_Len_neon,@function
 .align	2
-Transform_Sha256_Len_neon:
+Transform_Sha256_Len_neon: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_Len_neon
@@ -1097,7 +1097,7 @@ L_SHA256_trans_crypto_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_Len_crypto)
 .type	Transform_Sha256_Len_crypto,@function
 .align	2
-Transform_Sha256_Len_crypto:
+Transform_Sha256_Len_crypto: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_Len_crypto
@@ -1119,16 +1119,16 @@ _Transform_Sha256_Len_crypto:
 	add  x3, x3, L_SHA256_trans_crypto_len_k@PAGEOFF
 #endif /* __APPLE__ */
 	# Load K into vector registers
-	ld1	{v8.4s, v9.4s, v10.4s, v11.4s}, [x3], #0x40
-	ld1	{v12.4s, v13.4s, v14.4s, v15.4s}, [x3], #0x40
-	ld1	{v16.4s, v17.4s, v18.4s, v19.4s}, [x3], #0x40
-	ld1	{v20.4s, v21.4s, v22.4s, v23.4s}, [x3], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x3], #0x40
+	ld1	{v12.16b, v13.16b, v14.16b, v15.16b}, [x3], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x3], #0x40
 	# Load digest into working vars
-	ld1	{v0.4s, v1.4s}, [x0]
+	ld1	{v0.16b, v1.16b}, [x0]
 	# Start of loop processing a block
 L_sha256_len_crypto_begin:
 	# Load W
-	ld1	{v4.4s, v5.4s, v6.4s, v7.4s}, [x1], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x1], #0x40
 	rev32	v4.16b, v4.16b
 	rev32	v5.16b, v5.16b
 	rev32	v6.16b, v6.16b
@@ -1247,7 +1247,7 @@ L_sha256_len_crypto_begin:
 	subs	w2, w2, #0x40
 	b.ne	L_sha256_len_crypto_begin
 	# Store digest back
-	st1	{v0.4s, v1.4s}, [x0]
+	st1	{v0.16b, v1.16b}, [x0]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]

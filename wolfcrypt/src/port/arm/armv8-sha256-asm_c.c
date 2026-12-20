@@ -1053,17 +1053,17 @@ void Transform_Sha256_Len_crypto(wc_Sha256* sha256, const byte* data,
     ".arch_extension crypto\n\t"
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
         /* Load K into vector registers */
-        "ld1	{v8.4s, v9.4s, v10.4s, v11.4s}, [%[k]], #0x40\n\t"
-        "ld1	{v12.4s, v13.4s, v14.4s, v15.4s}, [%[k]], #0x40\n\t"
-        "ld1	{v16.4s, v17.4s, v18.4s, v19.4s}, [%[k]], #0x40\n\t"
-        "ld1	{v20.4s, v21.4s, v22.4s, v23.4s}, [%[k]], #0x40\n\t"
+        "ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [%[k]], #0x40\n\t"
+        "ld1	{v12.16b, v13.16b, v14.16b, v15.16b}, [%[k]], #0x40\n\t"
+        "ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [%[k]], #0x40\n\t"
+        "ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [%[k]], #0x40\n\t"
         /* Load digest into working vars */
-        "ld1	{v0.4s, v1.4s}, [%x[sha256]]\n\t"
+        "ld1	{v0.16b, v1.16b}, [%x[sha256]]\n\t"
         /* Start of loop processing a block */
         "\n"
     "L_sha256_len_crypto_begin_%=:\n\t"
         /* Load W */
-        "ld1	{v4.4s, v5.4s, v6.4s, v7.4s}, [%x[data]], #0x40\n\t"
+        "ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [%x[data]], #0x40\n\t"
         "rev32	v4.16b, v4.16b\n\t"
         "rev32	v5.16b, v5.16b\n\t"
         "rev32	v6.16b, v6.16b\n\t"
@@ -1182,7 +1182,7 @@ void Transform_Sha256_Len_crypto(wc_Sha256* sha256, const byte* data,
         "subs	%w[len], %w[len], #0x40\n\t"
         "b.ne	L_sha256_len_crypto_begin_%=\n\t"
         /* Store digest back */
-        "st1	{v0.4s, v1.4s}, [%x[sha256]]\n\t"
+        "st1	{v0.16b, v1.16b}, [%x[sha256]]\n\t"
         : [sha256] "+r" (sha256), [len] "+r" (len)
         : [data] "r" (data), [k] "r" (k)
         : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8",

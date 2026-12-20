@@ -432,7 +432,7 @@ void wc_chacha_crypt_bytes(ChaCha* ctx, byte* c, const byte* m, word32 len)
         "eor	v1.16b, v1.16b, v25.16b\n\t"
         "eor	v2.16b, v2.16b, v26.16b\n\t"
         "eor	v3.16b, v3.16b, v27.16b\n\t"
-        "st1	{v0.4s, v1.4s, v2.4s, v3.4s}, [%x[c]], #0x40\n\t"
+        "st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [%x[c]], #0x40\n\t"
         "cmp	%w[len], #0x140\n\t"
         "add	v19.4s, v19.4s, v29.4s\n\t"
         "b.ge	L_chacha_crypt_bytes_arm64_loop_320_%=\n\t"

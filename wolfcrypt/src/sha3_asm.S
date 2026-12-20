@@ -173,7 +173,7 @@ L_sha3_x4_avx2_r:
 WC_ASM_ATT_HIDDEN(sha3_block_bmi2)
 .type	sha3_block_bmi2,@function
 .align	16
-sha3_block_bmi2:
+sha3_block_bmi2: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_block_bmi2
@@ -4617,7 +4617,7 @@ _sha3_block_bmi2:
 WC_ASM_ATT_HIDDEN(sha3_block_n_bmi2)
 .type	sha3_block_n_bmi2,@function
 .align	16
-sha3_block_n_bmi2:
+sha3_block_n_bmi2: WC_ASM_FILC(void(ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_block_n_bmi2
@@ -9300,7 +9300,7 @@ L_sha3_block_n_bmi2_rounds:
         movq	%rbx, 96(%rdi)
         addq	(%rsp), %rsi
         subl	$0x01, %edx
-        movq	(%rsp), %rbp
+        movq	(%rsp), %rbp WC_ASM_FILC(load ptr)
         jg	L_sha3_block_n_bmi2_start
         movq	%rcx, -96(%rdi)
         popq	%rbp
@@ -9366,7 +9366,7 @@ L_sha3_block_avx2_rotr:
 WC_ASM_ATT_HIDDEN(sha3_block_avx2)
 .type	sha3_block_avx2,@function
 .align	16
-sha3_block_avx2:
+sha3_block_avx2: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_block_avx2
@@ -9587,7 +9587,7 @@ L_sha3_block_n_avx2_rotr:
 WC_ASM_ATT_HIDDEN(sha3_block_n_avx2)
 .type	sha3_block_n_avx2,@function
 .align	16
-sha3_block_n_avx2:
+sha3_block_n_avx2: WC_ASM_FILC(void(ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_block_n_avx2
@@ -9946,7 +9946,7 @@ L_sha3_block_n_avx2_rounds:
 WC_ASM_ATT_HIDDEN(sha3_blocksx4_avx2)
 .type	sha3_blocksx4_avx2,@function
 .align	16
-sha3_blocksx4_avx2:
+sha3_blocksx4_avx2: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_blocksx4_avx2
@@ -15360,7 +15360,7 @@ L_sha3_xmss_blocksx4_avx2_not_hash:
 WC_ASM_ATT_HIDDEN(sha3_xmss_blocksx4_avx2)
 .type	sha3_xmss_blocksx4_avx2,@function
 .align	16
-sha3_xmss_blocksx4_avx2:
+sha3_xmss_blocksx4_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_xmss_blocksx4_avx2
@@ -20880,7 +20880,7 @@ L_sha3_lms_blocksx4_avx2_j_ff:
 WC_ASM_ATT_HIDDEN(sha3_lms_blocksx4_avx2)
 .type	sha3_lms_blocksx4_avx2,@function
 .align	16
-sha3_lms_blocksx4_avx2:
+sha3_lms_blocksx4_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_lms_blocksx4_avx2
@@ -26440,7 +26440,7 @@ L_sha3_lms_chainx4_avx2_j_ff:
 WC_ASM_ATT_HIDDEN(sha3_lms_chainx4_avx2)
 .type	sha3_lms_chainx4_avx2,@function
 .align	16
-sha3_lms_chainx4_avx2:
+sha3_lms_chainx4_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_lms_chainx4_avx2
@@ -26462,7 +26462,7 @@ _sha3_lms_chainx4_avx2:
         vmovdqu	-128(%rdi), %ymm15
         xorq	%r9, %r9
 L_sha3_lms_chainx4_avx2_loop:
-        movq	%r9, (%rsp)
+        movq	%r9, (%rsp) WC_ASM_FILC(store ptr)
         # Take the chain value before the template overwrites it
         vmovdqu	%ymm15, %ymm10
         vmovdqu	-96(%rdi), %ymm11
@@ -31868,9 +31868,13 @@ L_sha3_lms_chainx4_avx2_loop:
         vmovdqu	%ymm15, (%rdi)
         vzeroupper
 L_sha3_lms_chainx4_avx2_done:
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovq	%xmm0, (%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$8, %rsp
         repz retq
 #ifndef __APPLE__
@@ -31897,7 +31901,7 @@ L_sha3_128_blockx4_seed_avx2_end_mark:
 WC_ASM_ATT_HIDDEN(sha3_128_blocksx4_seed_avx2)
 .type	sha3_128_blocksx4_seed_avx2,@function
 .align	16
-sha3_128_blocksx4_seed_avx2:
+sha3_128_blocksx4_seed_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_128_blocksx4_seed_avx2
@@ -37265,7 +37269,7 @@ _sha3_128_blocksx4_seed_avx2:
 WC_ASM_ATT_HIDDEN(sha3_blocksx4_out_avx2)
 .type	sha3_blocksx4_out_avx2,@function
 .align	16
-sha3_blocksx4_out_avx2:
+sha3_blocksx4_out_avx2: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_blocksx4_out_avx2
@@ -42680,7 +42684,7 @@ L_sha3_256_blockx4_seed_avx2_end_mark:
 WC_ASM_ATT_HIDDEN(sha3_256_blocksx4_seed_avx2)
 .type	sha3_256_blocksx4_seed_avx2,@function
 .align	16
-sha3_256_blocksx4_seed_avx2:
+sha3_256_blocksx4_seed_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_256_blocksx4_seed_avx2
@@ -48062,7 +48066,7 @@ L_sha3_256_blockx4_seed_64_avx2_end_mark:
 WC_ASM_ATT_HIDDEN(sha3_256_blocksx4_seed_64_avx2)
 .type	sha3_256_blocksx4_seed_64_avx2,@function
 .align	16
-sha3_256_blocksx4_seed_64_avx2:
+sha3_256_blocksx4_seed_64_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_256_blocksx4_seed_64_avx2
@@ -53570,7 +53574,7 @@ L_sha3_x8_avx512_r:
 WC_ASM_ATT_HIDDEN(sha3_blocksx8_out_avx512)
 .type	sha3_blocksx8_out_avx512,@function
 .align	16
-sha3_blocksx8_out_avx512:
+sha3_blocksx8_out_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_blocksx8_out_avx512
@@ -56514,7 +56518,7 @@ L_sha3_blocksx8_out_avx512_done:
 WC_ASM_ATT_HIDDEN(sha3_blocksx8_avx512)
 .type	sha3_blocksx8_avx512,@function
 .align	16
-sha3_blocksx8_avx512:
+sha3_blocksx8_avx512: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_blocksx8_avx512
@@ -59454,7 +59458,7 @@ L_sha3_xmss_blocksx8_avx512_not_hash:
 WC_ASM_ATT_HIDDEN(sha3_xmss_blocksx8_avx512)
 .type	sha3_xmss_blocksx8_avx512,@function
 .align	16
-sha3_xmss_blocksx8_avx512:
+sha3_xmss_blocksx8_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_xmss_blocksx8_avx512
@@ -62435,7 +62439,7 @@ L_sha3_lms_blocksx8_avx512_j_ff:
 WC_ASM_ATT_HIDDEN(sha3_lms_blocksx8_avx512)
 .type	sha3_lms_blocksx8_avx512,@function
 .align	16
-sha3_lms_blocksx8_avx512:
+sha3_lms_blocksx8_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_lms_blocksx8_avx512
@@ -65466,7 +65470,7 @@ L_sha3_lms_chainx8_avx512_j_ff:
 WC_ASM_ATT_HIDDEN(sha3_lms_chainx8_avx512)
 .type	sha3_lms_chainx8_avx512,@function
 .align	16
-sha3_lms_chainx8_avx512:
+sha3_lms_chainx8_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_sha3_lms_chainx8_avx512
@@ -65486,7 +65490,7 @@ _sha3_lms_chainx8_avx512:
         vmovdqu64	128(%rdi), %zmm2
         vmovdqu64	192(%rdi), %zmm3
 L_sha3_lms_chainx8_avx512_loop:
-        movq	%r9, (%rsp)
+        movq	%r9, (%rsp) WC_ASM_FILC(store ptr)
         # Take the chain value before the template overwrites it
         vmovdqu64	%zmm0, %zmm25
         vmovdqu64	%zmm1, %zmm26
@@ -68362,9 +68366,13 @@ L_sha3_lms_chainx8_avx512_loop:
         vmovdqu64	%zmm3, 192(%rdi)
         vzeroupper
 L_sha3_lms_chainx8_avx512_done:
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovq	%xmm0, (%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$8, %rsp
         repz retq
 #ifndef __APPLE__
@@ -68393,7 +68401,7 @@ L_sha3_128_blocksx8_seed_avx512_end_mark:
 WC_ASM_ATT_HIDDEN(sha3_128_blocksx8_seed_avx512)
 .type	sha3_128_blocksx8_seed_avx512,@function
 .align	16
-sha3_128_blocksx8_seed_avx512:
+sha3_128_blocksx8_seed_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_128_blocksx8_seed_avx512
@@ -71288,7 +71296,7 @@ L_sha3_256_blocksx8_seed_avx512_end_mark:
 WC_ASM_ATT_HIDDEN(sha3_256_blocksx8_seed_avx512)
 .type	sha3_256_blocksx8_seed_avx512,@function
 .align	16
-sha3_256_blocksx8_seed_avx512:
+sha3_256_blocksx8_seed_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_256_blocksx8_seed_avx512
@@ -74183,7 +74191,7 @@ L_sha3_256_blocksx8_seed_64_avx512_end_mark:
 WC_ASM_ATT_HIDDEN(sha3_256_blocksx8_seed_64_avx512)
 .type	sha3_256_blocksx8_seed_64_avx512,@function
 .align	16
-sha3_256_blocksx8_seed_64_avx512:
+sha3_256_blocksx8_seed_64_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_256_blocksx8_seed_64_avx512

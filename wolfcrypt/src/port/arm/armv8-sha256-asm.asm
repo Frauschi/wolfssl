@@ -1052,16 +1052,16 @@ Transform_Sha256_Len_crypto PROC
 	adrp	x3, L_SHA256_trans_crypto_len_k
 	add	x3, x3, L_SHA256_trans_crypto_len_k
 	; Load K into vector registers
-	ld1	{V8.4S, V9.4S, V10.4S, V11.4S}, [x3], #0x40
-	ld1	{V12.4S, V13.4S, V14.4S, V15.4S}, [x3], #0x40
-	ld1	{V16.4S, V17.4S, V18.4S, V19.4S}, [x3], #0x40
-	ld1	{V20.4S, V21.4S, V22.4S, V23.4S}, [x3], #0x40
+	ld1	{V8.16B, V9.16B, V10.16B, V11.16B}, [x3], #0x40
+	ld1	{V12.16B, V13.16B, V14.16B, V15.16B}, [x3], #0x40
+	ld1	{V16.16B, V17.16B, V18.16B, V19.16B}, [x3], #0x40
+	ld1	{V20.16B, V21.16B, V22.16B, V23.16B}, [x3], #0x40
 	; Load digest into working vars
-	ld1	{V0.4S, V1.4S}, [x0]
+	ld1	{V0.16B, V1.16B}, [x0]
 	; Start of loop processing a block
 L_sha256_len_crypto_begin
 	; Load W
-	ld1	{V4.4S, V5.4S, V6.4S, V7.4S}, [x1], #0x40
+	ld1	{V4.16B, V5.16B, V6.16B, V7.16B}, [x1], #0x40
 	rev32	V4.16B, V4.16B
 	rev32	V5.16B, V5.16B
 	rev32	V6.16B, V6.16B
@@ -1180,7 +1180,7 @@ L_sha256_len_crypto_begin
 	subs	w2, w2, #0x40
 	b.ne	L_sha256_len_crypto_begin
 	; Store digest back
-	st1	{V0.4S, V1.4S}, [x0]
+	st1	{V0.16B, V1.16B}, [x0]
 	ldp	D8, D9, [x29, #16]
 	ldp	D10, D11, [x29, #32]
 	ldp	D12, D13, [x29, #48]

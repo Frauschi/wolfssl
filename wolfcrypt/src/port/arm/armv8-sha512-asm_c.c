@@ -1053,10 +1053,10 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
     ".arch_extension sha3\n\t"
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
         /* Load K into vector registers */
-        "ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [%[k]], #0x40\n\t"
-        "ld1	{v12.2d, v13.2d, v14.2d, v15.2d}, [%[k]], #0x40\n\t"
+        "ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [%[k]], #0x40\n\t"
+        "ld1	{v12.16b, v13.16b, v14.16b, v15.16b}, [%[k]], #0x40\n\t"
         /* Load digest into working vars */
-        "ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [%x[sha512]]\n\t"
+        "ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [%x[sha512]]\n\t"
         /* Start of loop processing a block */
         "\n"
     "L_sha512_len_crypto_begin_%=:\n\t"
@@ -1151,7 +1151,7 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
         "add	v24.2d, v27.2d, v23.2d\n\t"
         "sha512h2	q23, q27, v26.2d\n\t"
         /* Load next 8 64-bit words of K */
-        "ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40\n\t"
+        "ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40\n\t"
         /* Round 8 */
         "sha512su0	v0.2d, v1.2d\n\t"
         "ext	v21.16b, v4.16b, v5.16b, #8\n\t"
@@ -1201,7 +1201,7 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
         "add	v25.2d, v24.2d, v26.2d\n\t"
         "sha512h2	q26, q24, v27.2d\n\t"
         /* Load next 8 64-bit words of K */
-        "ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40\n\t"
+        "ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40\n\t"
         /* Round 12 */
         "sha512su0	v4.2d, v5.2d\n\t"
         "ext	v21.16b, v0.16b, v1.16b, #8\n\t"
@@ -1251,7 +1251,7 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
         "add	v23.2d, v25.2d, v27.2d\n\t"
         "sha512h2	q27, q25, v24.2d\n\t"
         /* Load next 8 64-bit words of K */
-        "ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40\n\t"
+        "ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40\n\t"
         /* Round 16 */
         "sha512su0	v0.2d, v1.2d\n\t"
         "ext	v21.16b, v4.16b, v5.16b, #8\n\t"
@@ -1301,7 +1301,7 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
         "add	v26.2d, v23.2d, v24.2d\n\t"
         "sha512h2	q24, q23, v25.2d\n\t"
         /* Load next 8 64-bit words of K */
-        "ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40\n\t"
+        "ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40\n\t"
         /* Round 20 */
         "sha512su0	v4.2d, v5.2d\n\t"
         "ext	v21.16b, v0.16b, v1.16b, #8\n\t"
@@ -1351,7 +1351,7 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
         "add	v27.2d, v26.2d, v25.2d\n\t"
         "sha512h2	q25, q26, v23.2d\n\t"
         /* Load next 8 64-bit words of K */
-        "ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40\n\t"
+        "ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40\n\t"
         /* Round 24 */
         "sha512su0	v0.2d, v1.2d\n\t"
         "ext	v21.16b, v4.16b, v5.16b, #8\n\t"
@@ -1401,7 +1401,7 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
         "add	v24.2d, v27.2d, v23.2d\n\t"
         "sha512h2	q23, q27, v26.2d\n\t"
         /* Load next 8 64-bit words of K */
-        "ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40\n\t"
+        "ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40\n\t"
         /* Round 28 */
         "sha512su0	v4.2d, v5.2d\n\t"
         "ext	v21.16b, v0.16b, v1.16b, #8\n\t"
@@ -1451,7 +1451,7 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
         "add	v25.2d, v24.2d, v26.2d\n\t"
         "sha512h2	q26, q24, v27.2d\n\t"
         /* Load next 8 64-bit words of K */
-        "ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40\n\t"
+        "ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40\n\t"
         /* Round 32 */
         "sha512su0	v0.2d, v1.2d\n\t"
         "ext	v21.16b, v4.16b, v5.16b, #8\n\t"
@@ -1501,7 +1501,7 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
         "add	v23.2d, v25.2d, v27.2d\n\t"
         "sha512h2	q27, q25, v24.2d\n\t"
         /* Load next 8 64-bit words of K */
-        "ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40\n\t"
+        "ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40\n\t"
         /* Round 36 */
         "sha512su0	v4.2d, v5.2d\n\t"
         "ext	v21.16b, v0.16b, v1.16b, #8\n\t"
@@ -1557,7 +1557,7 @@ void Transform_Sha512_Len_crypto(wc_Sha512* sha512, const byte* data,
         "subs	%w[len], %w[len], #0x80\n\t"
         "b.ne	L_sha512_len_crypto_begin_%=\n\t"
         /* Store digest back */
-        "st1	{v24.2d, v25.2d, v26.2d, v27.2d}, [%x[sha512]]\n\t"
+        "st1	{v24.16b, v25.16b, v26.16b, v27.16b}, [%x[sha512]]\n\t"
         : [sha512] "+r" (sha512), [len] "+r" (len)
         : [data] "r" (data), [k] "r" (k)
         : "memory", "cc", "x3", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7",

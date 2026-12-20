@@ -118,7 +118,7 @@ L_avx1_sha512_flip_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_AVX1)
 .type	Transform_Sha512_AVX1,@function
 .align	16
-Transform_Sha512_AVX1:
+Transform_Sha512_AVX1: WC_ASM_FILC(int(ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_AVX1
@@ -1377,6 +1377,8 @@ L_transform_sha512_avx1_start:
         addq	%r14, 48(%rdi)
         addq	%r15, 56(%rdi)
         xorq	%rax, %rax
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -1387,6 +1389,7 @@ L_transform_sha512_avx1_start:
         vmovdqu	%xmm0, 96(%rsp)
         vmovdqu	%xmm0, 112(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
+#endif /* __FILC__ */
         addq	$0x90, %rsp
         popq	%r15
         popq	%r14
@@ -1403,7 +1406,7 @@ L_transform_sha512_avx1_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_AVX1_Len)
 .type	Transform_Sha512_AVX1_Len,@function
 .align	16
-Transform_Sha512_AVX1_Len:
+Transform_Sha512_AVX1_Len: WC_ASM_FILC(int(ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_AVX1_Len
@@ -1419,7 +1422,7 @@ _Transform_Sha512_AVX1_Len:
         pushq	%rbp
         movl	%esi, %ebp
         subq	$0x98, %rsp
-        movq	224(%rdi), %rsi
+        movq	224(%rdi), %rsi WC_ASM_FILC(load ptr)
         leaq	L_avx1_sha512_k(%rip), %rdx
         vmovdqa	L_avx1_sha512_flip_mask(%rip), %xmm14
         movq	(%rdi), %r8
@@ -1471,7 +1474,7 @@ L_sha512_len_avx1_begin:
         # Start of 16 rounds
 L_sha512_len_avx1_start:
         addq	$0x80, %rdx
-        movq	%rdx, 136(%rsp)
+        movq	%rdx, 136(%rsp) WC_ASM_FILC(store ptr)
         # msg_sched: 0-1
         # rnd_0: 0 - 0
         rorq	$23, %rax
@@ -2200,7 +2203,7 @@ L_sha512_len_avx1_start:
         addq	%rcx, %r8
         vpaddq	%xmm7, %xmm8, %xmm7
         # msg_sched done: 14-15
-        movq	136(%rsp), %rdx
+        movq	136(%rsp), %rdx WC_ASM_FILC(load ptr)
         vpaddq	(%rdx), %xmm0, %xmm8
         vpaddq	16(%rdx), %xmm1, %xmm9
         vmovdqu	%xmm8, (%rsp)
@@ -2680,6 +2683,8 @@ L_sha512_len_avx1_start:
         movq	%r15, 56(%rdi)
         jnz	L_sha512_len_avx1_begin
         xorq	%rax, %rax
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -2691,6 +2696,7 @@ L_sha512_len_avx1_start:
         vmovdqu	%xmm0, 112(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
         vmovq	%xmm0, 144(%rsp)
+#endif /* __FILC__ */
         addq	$0x98, %rsp
         popq	%rbp
         popq	%r15
@@ -2771,7 +2777,7 @@ L_avx1_rorx_sha512_flip_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_AVX1_RORX)
 .type	Transform_Sha512_AVX1_RORX,@function
 .align	16
-Transform_Sha512_AVX1_RORX:
+Transform_Sha512_AVX1_RORX: WC_ASM_FILC(int(ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_AVX1_RORX
@@ -3959,6 +3965,8 @@ L_transform_sha512_avx1_rorx_start:
         addq	%r14, 48(%rdi)
         addq	%r15, 56(%rdi)
         xorq	%rax, %rax
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -3969,6 +3977,7 @@ L_transform_sha512_avx1_rorx_start:
         vmovdqu	%xmm0, 96(%rsp)
         vmovdqu	%xmm0, 112(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
+#endif /* __FILC__ */
         addq	$0x90, %rsp
         popq	%r15
         popq	%r14
@@ -3985,7 +3994,7 @@ L_transform_sha512_avx1_rorx_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_AVX1_RORX_Len)
 .type	Transform_Sha512_AVX1_RORX_Len,@function
 .align	16
-Transform_Sha512_AVX1_RORX_Len:
+Transform_Sha512_AVX1_RORX_Len: WC_ASM_FILC(int(ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_AVX1_RORX_Len
@@ -4001,7 +4010,7 @@ _Transform_Sha512_AVX1_RORX_Len:
         pushq	%rbp
         movl	%esi, %ebp
         subq	$0x98, %rsp
-        movq	224(%rdi), %rsi
+        movq	224(%rdi), %rsi WC_ASM_FILC(load ptr)
         leaq	L_avx1_rorx_sha512_k(%rip), %rcx
         vmovdqa	L_avx1_rorx_sha512_flip_mask(%rip), %xmm14
         movq	(%rdi), %r8
@@ -4053,7 +4062,7 @@ L_sha512_len_avx1_rorx_begin:
         # Start of 16 rounds
 L_sha512_len_avx1_rorx_start:
         addq	$0x80, %rcx
-        movq	%rcx, 136(%rsp)
+        movq	%rcx, 136(%rsp) WC_ASM_FILC(store ptr)
         # msg_sched: 0-1
         # rnd_0: 0 - 0
         rorxq	$14, %r12, %rax
@@ -4742,7 +4751,7 @@ L_sha512_len_avx1_rorx_start:
         xorq	%r10, %rdx
         vpaddq	%xmm7, %xmm8, %xmm7
         # msg_sched done: 14-15
-        movq	136(%rsp), %rcx
+        movq	136(%rsp), %rcx WC_ASM_FILC(load ptr)
         vpaddq	(%rcx), %xmm0, %xmm8
         vpaddq	16(%rcx), %xmm1, %xmm9
         vmovdqu	%xmm8, (%rsp)
@@ -5207,6 +5216,8 @@ L_sha512_len_avx1_rorx_start:
         movq	%r15, 56(%rdi)
         jnz	L_sha512_len_avx1_rorx_begin
         xorq	%rax, %rax
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -5218,6 +5229,7 @@ L_sha512_len_avx1_rorx_start:
         vmovdqu	%xmm0, 112(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
         vmovq	%xmm0, 144(%rsp)
+#endif /* __FILC__ */
         addq	$0x98, %rsp
         popq	%rbp
         popq	%r15
@@ -5392,7 +5404,7 @@ L_avx2_sha512_flip_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_AVX2)
 .type	Transform_Sha512_AVX2,@function
 .align	16
-Transform_Sha512_AVX2:
+Transform_Sha512_AVX2: WC_ASM_FILC(int(ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_AVX2
@@ -6439,6 +6451,9 @@ L_sha256_avx2_start:
         addq	%r14, 48(%rdi)
         addq	%r15, 56(%rdi)
         xorq	%rax, %rax
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -6446,6 +6461,7 @@ L_sha256_avx2_start:
         vmovdqu	%ymm0, 96(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x90, %rsp
         popq	%r15
         popq	%r14
@@ -6462,7 +6478,7 @@ L_sha256_avx2_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_AVX2_Len)
 .type	Transform_Sha512_AVX2_Len,@function
 .align	16
-Transform_Sha512_AVX2_Len:
+Transform_Sha512_AVX2_Len: WC_ASM_FILC(int(ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_AVX2_Len
@@ -6476,10 +6492,11 @@ _Transform_Sha512_AVX2_Len:
         pushq	%r14
         pushq	%r15
         pushq	%rbp
-        movl	%esi, %ebp
-        testb	$0x80, %bpl
+        movl	%esi, %esi
+        testb	$0x80, %sil
         je	L_sha512_len_avx2_block
-        movq	224(%rdi), %rbx
+        movq	224(%rdi), %rbx WC_ASM_FILC(load ptr)
+        pushq	%rsi
         vmovdqu	(%rbx), %ymm0
         vmovdqu	32(%rbx), %ymm1
         vmovdqu	64(%rbx), %ymm2
@@ -6488,19 +6505,18 @@ _Transform_Sha512_AVX2_Len:
         vmovups	%ymm1, 96(%rdi)
         vmovups	%ymm2, 128(%rdi)
         vmovups	%ymm3, 160(%rdi)
-        subq	$8, %rsp
 #ifndef __APPLE__
-        call	Transform_Sha512_AVX2@plt
+        call	Transform_Sha512_AVX2@plt WC_ASM_FILC(int(ptr))
 #else
         call	_Transform_Sha512_AVX2
 #endif /* __APPLE__ */
-        addq	$8, %rsp
-        addq	$0x80, 224(%rdi)
-        subl	$0x80, %ebp
+        popq	%rsi
+        addq	$0x80, 224(%rdi) WC_ASM_FILC(load store ptr)
+        subl	$0x80, %esi
         jz	L_sha512_len_avx2_done
 L_sha512_len_avx2_block:
         subq	$0x558, %rsp
-        movq	224(%rdi), %rcx
+        movq	224(%rdi), %rcx WC_ASM_FILC(load ptr)
         vmovdqa	L_avx2_sha512_flip_mask(%rip), %ymm15
         movq	(%rdi), %r8
         movq	8(%rdi), %r9
@@ -6510,14 +6526,22 @@ L_sha512_len_avx2_block:
         movq	40(%rdi), %r13
         movq	48(%rdi), %r14
         movq	56(%rdi), %r15
-        movq	%rbp, 1344(%rsp)
-        leaq	L_avx2_sha512_k_2(%rip), %rsi
-        addq	$0x400, %rsi
-        movq	%rsi, 1352(%rsp)
+        movl	%esi, 1344(%rsp)
+        leaq	L_avx2_sha512_k_2(%rip), %rbp
+        addq	$0x400, %rbp
+        movq	%rbp, 1352(%rsp) WC_ASM_FILC(store ptr)
+#ifdef __FILC__
+        .alloca	1344, 32, %rsi
+        movq	%rsi, 1360(%rsp) WC_ASM_FILC(store ptr)
+#endif /* __FILC__ */
         # Start of loop processing two blocks
 L_sha512_len_avx2_begin:
-        movq	%rsp, %rbp
-        leaq	L_avx2_sha512_k_2(%rip), %rsi
+#ifdef __FILC__
+        movq	1360(%rsp), %rsi WC_ASM_FILC(load ptr)
+#else
+        movq	%rsp, %rsi
+#endif /* __FILC__ */
+        leaq	L_avx2_sha512_k_2(%rip), %rbp
         movq	%r9, %rbx
         movq	%r12, %rax
         vmovdqu	(%rcx), %xmm0
@@ -6547,29 +6571,29 @@ L_sha512_len_avx2_begin:
         xorq	%r10, %rbx
         # Start of 16 rounds
 L_sha512_len_avx2_start:
-        vpaddq	(%rsi), %ymm0, %ymm8
-        vpaddq	32(%rsi), %ymm1, %ymm9
-        vmovdqu	%ymm8, (%rbp)
-        vmovdqu	%ymm9, 32(%rbp)
-        vpaddq	64(%rsi), %ymm2, %ymm8
-        vpaddq	96(%rsi), %ymm3, %ymm9
-        vmovdqu	%ymm8, 64(%rbp)
-        vmovdqu	%ymm9, 96(%rbp)
-        vpaddq	128(%rsi), %ymm4, %ymm8
-        vpaddq	160(%rsi), %ymm5, %ymm9
-        vmovdqu	%ymm8, 128(%rbp)
-        vmovdqu	%ymm9, 160(%rbp)
-        vpaddq	192(%rsi), %ymm6, %ymm8
-        vpaddq	224(%rsi), %ymm7, %ymm9
-        vmovdqu	%ymm8, 192(%rbp)
-        vmovdqu	%ymm9, 224(%rbp)
+        vpaddq	(%rbp), %ymm0, %ymm8
+        vpaddq	32(%rbp), %ymm1, %ymm9
+        vmovdqu	%ymm8, (%rsi)
+        vmovdqu	%ymm9, 32(%rsi)
+        vpaddq	64(%rbp), %ymm2, %ymm8
+        vpaddq	96(%rbp), %ymm3, %ymm9
+        vmovdqu	%ymm8, 64(%rsi)
+        vmovdqu	%ymm9, 96(%rsi)
+        vpaddq	128(%rbp), %ymm4, %ymm8
+        vpaddq	160(%rbp), %ymm5, %ymm9
+        vmovdqu	%ymm8, 128(%rsi)
+        vmovdqu	%ymm9, 160(%rsi)
+        vpaddq	192(%rbp), %ymm6, %ymm8
+        vpaddq	224(%rbp), %ymm7, %ymm9
+        vmovdqu	%ymm8, 192(%rsi)
+        vmovdqu	%ymm9, 224(%rsi)
         # msg_sched: 0-1
         rorq	$23, %rax
         vpalignr	$8, %ymm0, %ymm1, %ymm12
         vpalignr	$8, %ymm4, %ymm5, %ymm13
         movq	%r8, %rdx
         movq	%r13, %rcx
-        addq	(%rbp), %r15
+        addq	(%rsi), %r15
         xorq	%r14, %rcx
         vpsrlq	$0x01, %ymm12, %ymm8
         vpsllq	$63, %ymm12, %ymm9
@@ -6606,7 +6630,7 @@ L_sha512_len_avx2_start:
         vpaddq	%ymm0, %ymm8, %ymm0
         movq	%r15, %rbx
         movq	%r12, %rcx
-        addq	8(%rbp), %r14
+        addq	8(%rsi), %r14
         xorq	%r13, %rcx
         vpsrlq	$19, %ymm7, %ymm8
         vpsllq	$45, %ymm7, %ymm9
@@ -6646,7 +6670,7 @@ L_sha512_len_avx2_start:
         vpalignr	$8, %ymm5, %ymm6, %ymm13
         movq	%r14, %rdx
         movq	%r11, %rcx
-        addq	32(%rbp), %r13
+        addq	32(%rsi), %r13
         xorq	%r12, %rcx
         vpsrlq	$0x01, %ymm12, %ymm8
         vpsllq	$63, %ymm12, %ymm9
@@ -6683,7 +6707,7 @@ L_sha512_len_avx2_start:
         vpaddq	%ymm1, %ymm8, %ymm1
         movq	%r13, %rbx
         movq	%r10, %rcx
-        addq	40(%rbp), %r12
+        addq	40(%rsi), %r12
         xorq	%r11, %rcx
         vpsrlq	$19, %ymm0, %ymm8
         vpsllq	$45, %ymm0, %ymm9
@@ -6723,7 +6747,7 @@ L_sha512_len_avx2_start:
         vpalignr	$8, %ymm6, %ymm7, %ymm13
         movq	%r12, %rdx
         movq	%r9, %rcx
-        addq	64(%rbp), %r11
+        addq	64(%rsi), %r11
         xorq	%r10, %rcx
         vpsrlq	$0x01, %ymm12, %ymm8
         vpsllq	$63, %ymm12, %ymm9
@@ -6760,7 +6784,7 @@ L_sha512_len_avx2_start:
         vpaddq	%ymm2, %ymm8, %ymm2
         movq	%r11, %rbx
         movq	%r8, %rcx
-        addq	72(%rbp), %r10
+        addq	72(%rsi), %r10
         xorq	%r9, %rcx
         vpsrlq	$19, %ymm1, %ymm8
         vpsllq	$45, %ymm1, %ymm9
@@ -6800,7 +6824,7 @@ L_sha512_len_avx2_start:
         vpalignr	$8, %ymm7, %ymm0, %ymm13
         movq	%r10, %rdx
         movq	%r15, %rcx
-        addq	96(%rbp), %r9
+        addq	96(%rsi), %r9
         xorq	%r8, %rcx
         vpsrlq	$0x01, %ymm12, %ymm8
         vpsllq	$63, %ymm12, %ymm9
@@ -6837,7 +6861,7 @@ L_sha512_len_avx2_start:
         vpaddq	%ymm3, %ymm8, %ymm3
         movq	%r9, %rbx
         movq	%r14, %rcx
-        addq	104(%rbp), %r8
+        addq	104(%rsi), %r8
         xorq	%r15, %rcx
         vpsrlq	$19, %ymm2, %ymm8
         vpsllq	$45, %ymm2, %ymm9
@@ -6877,7 +6901,7 @@ L_sha512_len_avx2_start:
         vpalignr	$8, %ymm0, %ymm1, %ymm13
         movq	%r8, %rdx
         movq	%r13, %rcx
-        addq	128(%rbp), %r15
+        addq	128(%rsi), %r15
         xorq	%r14, %rcx
         vpsrlq	$0x01, %ymm12, %ymm8
         vpsllq	$63, %ymm12, %ymm9
@@ -6914,7 +6938,7 @@ L_sha512_len_avx2_start:
         vpaddq	%ymm4, %ymm8, %ymm4
         movq	%r15, %rbx
         movq	%r12, %rcx
-        addq	136(%rbp), %r14
+        addq	136(%rsi), %r14
         xorq	%r13, %rcx
         vpsrlq	$19, %ymm3, %ymm8
         vpsllq	$45, %ymm3, %ymm9
@@ -6954,7 +6978,7 @@ L_sha512_len_avx2_start:
         vpalignr	$8, %ymm1, %ymm2, %ymm13
         movq	%r14, %rdx
         movq	%r11, %rcx
-        addq	160(%rbp), %r13
+        addq	160(%rsi), %r13
         xorq	%r12, %rcx
         vpsrlq	$0x01, %ymm12, %ymm8
         vpsllq	$63, %ymm12, %ymm9
@@ -6991,7 +7015,7 @@ L_sha512_len_avx2_start:
         vpaddq	%ymm5, %ymm8, %ymm5
         movq	%r13, %rbx
         movq	%r10, %rcx
-        addq	168(%rbp), %r12
+        addq	168(%rsi), %r12
         xorq	%r11, %rcx
         vpsrlq	$19, %ymm4, %ymm8
         vpsllq	$45, %ymm4, %ymm9
@@ -7031,7 +7055,7 @@ L_sha512_len_avx2_start:
         vpalignr	$8, %ymm2, %ymm3, %ymm13
         movq	%r12, %rdx
         movq	%r9, %rcx
-        addq	192(%rbp), %r11
+        addq	192(%rsi), %r11
         xorq	%r10, %rcx
         vpsrlq	$0x01, %ymm12, %ymm8
         vpsllq	$63, %ymm12, %ymm9
@@ -7068,7 +7092,7 @@ L_sha512_len_avx2_start:
         vpaddq	%ymm6, %ymm8, %ymm6
         movq	%r11, %rbx
         movq	%r8, %rcx
-        addq	200(%rbp), %r10
+        addq	200(%rsi), %r10
         xorq	%r9, %rcx
         vpsrlq	$19, %ymm5, %ymm8
         vpsllq	$45, %ymm5, %ymm9
@@ -7108,7 +7132,7 @@ L_sha512_len_avx2_start:
         vpalignr	$8, %ymm3, %ymm4, %ymm13
         movq	%r10, %rdx
         movq	%r15, %rcx
-        addq	224(%rbp), %r9
+        addq	224(%rsi), %r9
         xorq	%r8, %rcx
         vpsrlq	$0x01, %ymm12, %ymm8
         vpsllq	$63, %ymm12, %ymm9
@@ -7145,7 +7169,7 @@ L_sha512_len_avx2_start:
         vpaddq	%ymm7, %ymm8, %ymm7
         movq	%r9, %rbx
         movq	%r14, %rcx
-        addq	232(%rbp), %r8
+        addq	232(%rsi), %r8
         xorq	%r15, %rcx
         vpsrlq	$19, %ymm6, %ymm8
         vpsllq	$45, %ymm6, %ymm9
@@ -7179,30 +7203,34 @@ L_sha512_len_avx2_start:
         addq	%rcx, %r8
         vpaddq	%ymm7, %ymm8, %ymm7
         # msg_sched done: 28-29
-        addq	$0x100, %rsi
         addq	$0x100, %rbp
-        cmpq	1352(%rsp), %rsi
+#ifdef __FILC__
+        leaq	256(%rsi), %rsi
+#else
+        addq	$0x100, %rsi
+#endif /* __FILC__ */
+        cmpq	1352(%rsp), %rbp
         jne	L_sha512_len_avx2_start
-        vpaddq	(%rsi), %ymm0, %ymm8
-        vpaddq	32(%rsi), %ymm1, %ymm9
-        vmovdqu	%ymm8, (%rbp)
-        vmovdqu	%ymm9, 32(%rbp)
-        vpaddq	64(%rsi), %ymm2, %ymm8
-        vpaddq	96(%rsi), %ymm3, %ymm9
-        vmovdqu	%ymm8, 64(%rbp)
-        vmovdqu	%ymm9, 96(%rbp)
-        vpaddq	128(%rsi), %ymm4, %ymm8
-        vpaddq	160(%rsi), %ymm5, %ymm9
-        vmovdqu	%ymm8, 128(%rbp)
-        vmovdqu	%ymm9, 160(%rbp)
-        vpaddq	192(%rsi), %ymm6, %ymm8
-        vpaddq	224(%rsi), %ymm7, %ymm9
-        vmovdqu	%ymm8, 192(%rbp)
-        vmovdqu	%ymm9, 224(%rbp)
+        vpaddq	(%rbp), %ymm0, %ymm8
+        vpaddq	32(%rbp), %ymm1, %ymm9
+        vmovdqu	%ymm8, (%rsi)
+        vmovdqu	%ymm9, 32(%rsi)
+        vpaddq	64(%rbp), %ymm2, %ymm8
+        vpaddq	96(%rbp), %ymm3, %ymm9
+        vmovdqu	%ymm8, 64(%rsi)
+        vmovdqu	%ymm9, 96(%rsi)
+        vpaddq	128(%rbp), %ymm4, %ymm8
+        vpaddq	160(%rbp), %ymm5, %ymm9
+        vmovdqu	%ymm8, 128(%rsi)
+        vmovdqu	%ymm9, 160(%rsi)
+        vpaddq	192(%rbp), %ymm6, %ymm8
+        vpaddq	224(%rbp), %ymm7, %ymm9
+        vmovdqu	%ymm8, 192(%rsi)
+        vmovdqu	%ymm9, 224(%rsi)
         rorq	$23, %rax
         movq	%r8, %rdx
         movq	%r13, %rcx
-        addq	(%rbp), %r15
+        addq	(%rsi), %r15
         xorq	%r14, %rcx
         xorq	%r12, %rax
         andq	%r12, %rcx
@@ -7228,7 +7256,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r15, %rbx
         movq	%r12, %rcx
-        addq	8(%rbp), %r14
+        addq	8(%rsi), %r14
         xorq	%r13, %rcx
         xorq	%r11, %rax
         andq	%r11, %rcx
@@ -7254,7 +7282,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r14, %rdx
         movq	%r11, %rcx
-        addq	32(%rbp), %r13
+        addq	32(%rsi), %r13
         xorq	%r12, %rcx
         xorq	%r10, %rax
         andq	%r10, %rcx
@@ -7280,7 +7308,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r13, %rbx
         movq	%r10, %rcx
-        addq	40(%rbp), %r12
+        addq	40(%rsi), %r12
         xorq	%r11, %rcx
         xorq	%r9, %rax
         andq	%r9, %rcx
@@ -7306,7 +7334,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r12, %rdx
         movq	%r9, %rcx
-        addq	64(%rbp), %r11
+        addq	64(%rsi), %r11
         xorq	%r10, %rcx
         xorq	%r8, %rax
         andq	%r8, %rcx
@@ -7332,7 +7360,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r11, %rbx
         movq	%r8, %rcx
-        addq	72(%rbp), %r10
+        addq	72(%rsi), %r10
         xorq	%r9, %rcx
         xorq	%r15, %rax
         andq	%r15, %rcx
@@ -7358,7 +7386,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r10, %rdx
         movq	%r15, %rcx
-        addq	96(%rbp), %r9
+        addq	96(%rsi), %r9
         xorq	%r8, %rcx
         xorq	%r14, %rax
         andq	%r14, %rcx
@@ -7384,7 +7412,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r9, %rbx
         movq	%r14, %rcx
-        addq	104(%rbp), %r8
+        addq	104(%rsi), %r8
         xorq	%r15, %rcx
         xorq	%r13, %rax
         andq	%r13, %rcx
@@ -7410,7 +7438,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r8, %rdx
         movq	%r13, %rcx
-        addq	128(%rbp), %r15
+        addq	128(%rsi), %r15
         xorq	%r14, %rcx
         xorq	%r12, %rax
         andq	%r12, %rcx
@@ -7436,7 +7464,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r15, %rbx
         movq	%r12, %rcx
-        addq	136(%rbp), %r14
+        addq	136(%rsi), %r14
         xorq	%r13, %rcx
         xorq	%r11, %rax
         andq	%r11, %rcx
@@ -7462,7 +7490,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r14, %rdx
         movq	%r11, %rcx
-        addq	160(%rbp), %r13
+        addq	160(%rsi), %r13
         xorq	%r12, %rcx
         xorq	%r10, %rax
         andq	%r10, %rcx
@@ -7488,7 +7516,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r13, %rbx
         movq	%r10, %rcx
-        addq	168(%rbp), %r12
+        addq	168(%rsi), %r12
         xorq	%r11, %rcx
         xorq	%r9, %rax
         andq	%r9, %rcx
@@ -7514,7 +7542,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r12, %rdx
         movq	%r9, %rcx
-        addq	192(%rbp), %r11
+        addq	192(%rsi), %r11
         xorq	%r10, %rcx
         xorq	%r8, %rax
         andq	%r8, %rcx
@@ -7540,7 +7568,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r11, %rbx
         movq	%r8, %rcx
-        addq	200(%rbp), %r10
+        addq	200(%rsi), %r10
         xorq	%r9, %rcx
         xorq	%r15, %rax
         andq	%r15, %rcx
@@ -7566,7 +7594,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r10, %rdx
         movq	%r15, %rcx
-        addq	224(%rbp), %r9
+        addq	224(%rsi), %r9
         xorq	%r8, %rcx
         xorq	%r14, %rax
         andq	%r14, %rcx
@@ -7592,7 +7620,7 @@ L_sha512_len_avx2_start:
         rorq	$23, %rax
         movq	%r9, %rbx
         movq	%r14, %rcx
-        addq	232(%rbp), %r8
+        addq	232(%rsi), %r8
         xorq	%r15, %rcx
         xorq	%r13, %rax
         andq	%r13, %rcx
@@ -7615,7 +7643,11 @@ L_sha512_len_avx2_start:
         rorq	$28, %rcx
         movq	%r12, %rax
         addq	%rcx, %r8
-        subq	$0x400, %rbp
+#ifdef __FILC__
+        leaq	-1024(%rsi), %rsi
+#else
+        subq	$0x400, %rsi
+#endif /* __FILC__ */
         addq	(%rdi), %r8
         addq	8(%rdi), %r9
         addq	16(%rdi), %r10
@@ -7635,12 +7667,12 @@ L_sha512_len_avx2_start:
         movq	%r9, %rbx
         movq	%r12, %rax
         xorq	%r10, %rbx
-        movq	$5, %rsi
+        movq	$5, %rbp
 L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r8, %rdx
         movq	%r13, %rcx
-        addq	16(%rbp), %r15
+        addq	16(%rsi), %r15
         xorq	%r14, %rcx
         xorq	%r12, %rax
         andq	%r12, %rcx
@@ -7666,7 +7698,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r15, %rbx
         movq	%r12, %rcx
-        addq	24(%rbp), %r14
+        addq	24(%rsi), %r14
         xorq	%r13, %rcx
         xorq	%r11, %rax
         andq	%r11, %rcx
@@ -7692,7 +7724,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r14, %rdx
         movq	%r11, %rcx
-        addq	48(%rbp), %r13
+        addq	48(%rsi), %r13
         xorq	%r12, %rcx
         xorq	%r10, %rax
         andq	%r10, %rcx
@@ -7718,7 +7750,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r13, %rbx
         movq	%r10, %rcx
-        addq	56(%rbp), %r12
+        addq	56(%rsi), %r12
         xorq	%r11, %rcx
         xorq	%r9, %rax
         andq	%r9, %rcx
@@ -7744,7 +7776,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r12, %rdx
         movq	%r9, %rcx
-        addq	80(%rbp), %r11
+        addq	80(%rsi), %r11
         xorq	%r10, %rcx
         xorq	%r8, %rax
         andq	%r8, %rcx
@@ -7770,7 +7802,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r11, %rbx
         movq	%r8, %rcx
-        addq	88(%rbp), %r10
+        addq	88(%rsi), %r10
         xorq	%r9, %rcx
         xorq	%r15, %rax
         andq	%r15, %rcx
@@ -7796,7 +7828,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r10, %rdx
         movq	%r15, %rcx
-        addq	112(%rbp), %r9
+        addq	112(%rsi), %r9
         xorq	%r8, %rcx
         xorq	%r14, %rax
         andq	%r14, %rcx
@@ -7822,7 +7854,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r9, %rbx
         movq	%r14, %rcx
-        addq	120(%rbp), %r8
+        addq	120(%rsi), %r8
         xorq	%r15, %rcx
         xorq	%r13, %rax
         andq	%r13, %rcx
@@ -7848,7 +7880,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r8, %rdx
         movq	%r13, %rcx
-        addq	144(%rbp), %r15
+        addq	144(%rsi), %r15
         xorq	%r14, %rcx
         xorq	%r12, %rax
         andq	%r12, %rcx
@@ -7874,7 +7906,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r15, %rbx
         movq	%r12, %rcx
-        addq	152(%rbp), %r14
+        addq	152(%rsi), %r14
         xorq	%r13, %rcx
         xorq	%r11, %rax
         andq	%r11, %rcx
@@ -7900,7 +7932,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r14, %rdx
         movq	%r11, %rcx
-        addq	176(%rbp), %r13
+        addq	176(%rsi), %r13
         xorq	%r12, %rcx
         xorq	%r10, %rax
         andq	%r10, %rcx
@@ -7926,7 +7958,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r13, %rbx
         movq	%r10, %rcx
-        addq	184(%rbp), %r12
+        addq	184(%rsi), %r12
         xorq	%r11, %rcx
         xorq	%r9, %rax
         andq	%r9, %rcx
@@ -7952,7 +7984,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r12, %rdx
         movq	%r9, %rcx
-        addq	208(%rbp), %r11
+        addq	208(%rsi), %r11
         xorq	%r10, %rcx
         xorq	%r8, %rax
         andq	%r8, %rcx
@@ -7978,7 +8010,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r11, %rbx
         movq	%r8, %rcx
-        addq	216(%rbp), %r10
+        addq	216(%rsi), %r10
         xorq	%r9, %rcx
         xorq	%r15, %rax
         andq	%r15, %rcx
@@ -8004,7 +8036,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r10, %rdx
         movq	%r15, %rcx
-        addq	240(%rbp), %r9
+        addq	240(%rsi), %r9
         xorq	%r8, %rcx
         xorq	%r14, %rax
         andq	%r14, %rcx
@@ -8030,7 +8062,7 @@ L_sha512_len_avx2_tail:
         rorq	$23, %rax
         movq	%r9, %rbx
         movq	%r14, %rcx
-        addq	248(%rbp), %r8
+        addq	248(%rsi), %r8
         xorq	%r15, %rcx
         xorq	%r13, %rax
         andq	%r13, %rcx
@@ -8053,8 +8085,12 @@ L_sha512_len_avx2_tail:
         rorq	$28, %rcx
         movq	%r12, %rax
         addq	%rcx, %r8
-        addq	$0x100, %rbp
-        subq	$0x01, %rsi
+#ifdef __FILC__
+        leaq	256(%rsi), %rsi
+#else
+        addq	$0x100, %rsi
+#endif /* __FILC__ */
+        subq	$0x01, %rbp
         jnz	L_sha512_len_avx2_tail
         addq	(%rdi), %r8
         addq	8(%rdi), %r9
@@ -8064,10 +8100,10 @@ L_sha512_len_avx2_tail:
         addq	40(%rdi), %r13
         addq	48(%rdi), %r14
         addq	56(%rdi), %r15
-        movq	224(%rdi), %rcx
+        movq	224(%rdi), %rcx WC_ASM_FILC(load ptr)
         addq	$0x100, %rcx
         subl	$0x100, 1344(%rsp)
-        movq	%rcx, 224(%rdi)
+        movq	%rcx, 224(%rdi) WC_ASM_FILC(store ptr)
         movq	%r8, (%rdi)
         movq	%r9, 8(%rdi)
         movq	%r10, 16(%rdi)
@@ -8077,6 +8113,9 @@ L_sha512_len_avx2_tail:
         movq	%r14, 48(%rdi)
         movq	%r15, 56(%rdi)
         jnz	L_sha512_len_avx2_begin
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -8123,6 +8162,7 @@ L_sha512_len_avx2_tail:
         vmovdqu	%xmm0, 1344(%rsp)
         vmovq	%xmm0, 1360(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x558, %rsp
 L_sha512_len_avx2_done:
         xorq	%rax, %rax
@@ -8298,7 +8338,7 @@ L_avx2_rorx_sha512_flip_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_AVX2_RORX)
 .type	Transform_Sha512_AVX2_RORX,@function
 .align	16
-Transform_Sha512_AVX2_RORX:
+Transform_Sha512_AVX2_RORX: WC_ASM_FILC(int(ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_AVX2_RORX
@@ -9287,6 +9327,9 @@ L_sha256_len_avx2_rorx_start:
         addq	%r14, 48(%rdi)
         addq	%r15, 56(%rdi)
         xorq	%rax, %rax
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -9294,6 +9337,7 @@ L_sha256_len_avx2_rorx_start:
         vmovdqu	%ymm0, 96(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x90, %rsp
         popq	%r15
         popq	%r14
@@ -9310,7 +9354,7 @@ L_sha256_len_avx2_rorx_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_AVX2_RORX_Len)
 .type	Transform_Sha512_AVX2_RORX_Len,@function
 .align	16
-Transform_Sha512_AVX2_RORX_Len:
+Transform_Sha512_AVX2_RORX_Len: WC_ASM_FILC(int(ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_AVX2_RORX_Len
@@ -9327,7 +9371,7 @@ _Transform_Sha512_AVX2_RORX_Len:
         movl	%esi, %esi
         testb	$0x80, %sil
         je	L_sha512_len_avx2_rorx_block
-        movq	224(%rdi), %rax
+        movq	224(%rdi), %rax WC_ASM_FILC(load ptr)
         pushq	%rsi
         vmovdqu	(%rax), %ymm0
         vmovdqu	32(%rax), %ymm1
@@ -9338,17 +9382,17 @@ _Transform_Sha512_AVX2_RORX_Len:
         vmovups	%ymm2, 128(%rdi)
         vmovups	%ymm3, 160(%rdi)
 #ifndef __APPLE__
-        call	Transform_Sha512_AVX2_RORX@plt
+        call	Transform_Sha512_AVX2_RORX@plt WC_ASM_FILC(int(ptr))
 #else
         call	_Transform_Sha512_AVX2_RORX
 #endif /* __APPLE__ */
         popq	%rsi
-        addq	$0x80, 224(%rdi)
+        addq	$0x80, 224(%rdi) WC_ASM_FILC(load store ptr)
         subl	$0x80, %esi
         jz	L_sha512_len_avx2_rorx_done
 L_sha512_len_avx2_rorx_block:
         subq	$0x558, %rsp
-        movq	224(%rdi), %rax
+        movq	224(%rdi), %rax WC_ASM_FILC(load ptr)
         vmovdqa	L_avx2_rorx_sha512_flip_mask(%rip), %ymm15
         movq	(%rdi), %r8
         movq	8(%rdi), %r9
@@ -9361,10 +9405,18 @@ L_sha512_len_avx2_rorx_block:
         movl	%esi, 1344(%rsp)
         leaq	L_avx2_rorx_sha512_k_2(%rip), %rbp
         addq	$0x400, %rbp
-        movq	%rbp, 1352(%rsp)
+        movq	%rbp, 1352(%rsp) WC_ASM_FILC(store ptr)
+#ifdef __FILC__
+        .alloca	1344, 32, %rsi
+        movq	%rsi, 1360(%rsp) WC_ASM_FILC(store ptr)
+#endif /* __FILC__ */
         # Start of loop processing two blocks
 L_sha512_len_avx2_rorx_begin:
+#ifdef __FILC__
+        movq	1360(%rsp), %rsi WC_ASM_FILC(load ptr)
+#else
         movq	%rsp, %rsi
+#endif /* __FILC__ */
         leaq	L_avx2_rorx_sha512_k_2(%rip), %rbp
         movq	%r9, %rbx
         xorq	%rdx, %rdx
@@ -9996,7 +10048,11 @@ L_sha512_len_avx2_rorx_start:
         vpaddq	%ymm7, %ymm8, %ymm7
         # msg_sched done: 28-29
         addq	$0x100, %rbp
+#ifdef __FILC__
+        leaq	256(%rsi), %rsi
+#else
         addq	$0x100, %rsi
+#endif /* __FILC__ */
         cmpq	1352(%rsp), %rbp
         jne	L_sha512_len_avx2_rorx_start
         vpaddq	(%rbp), %ymm0, %ymm8
@@ -10408,7 +10464,11 @@ L_sha512_len_avx2_rorx_start:
         addq	%rax, %r8
         xorq	%r10, %rdx
         addq	%rdx, %r8
+#ifdef __FILC__
+        leaq	-1024(%rsi), %rsi
+#else
         subq	$0x400, %rsi
+#endif /* __FILC__ */
         addq	(%rdi), %r8
         addq	8(%rdi), %r9
         addq	16(%rdi), %r10
@@ -10822,7 +10882,11 @@ L_sha512_len_avx2_rorx_tail:
         andq	%rbx, %rdx
         addq	%rax, %r8
         xorq	%r10, %rdx
+#ifdef __FILC__
+        leaq	256(%rsi), %rsi
+#else
         addq	$0x100, %rsi
+#endif /* __FILC__ */
         subq	$0x01, %rbp
         jnz	L_sha512_len_avx2_rorx_tail
         addq	%rdx, %r8
@@ -10834,10 +10898,10 @@ L_sha512_len_avx2_rorx_tail:
         addq	40(%rdi), %r13
         addq	48(%rdi), %r14
         addq	56(%rdi), %r15
-        movq	224(%rdi), %rax
+        movq	224(%rdi), %rax WC_ASM_FILC(load ptr)
         addq	$0x100, %rax
         subl	$0x100, 1344(%rsp)
-        movq	%rax, 224(%rdi)
+        movq	%rax, 224(%rdi) WC_ASM_FILC(store ptr)
         movq	%r8, (%rdi)
         movq	%r9, 8(%rdi)
         movq	%r10, 16(%rdi)
@@ -10847,6 +10911,9 @@ L_sha512_len_avx2_rorx_tail:
         movq	%r14, 48(%rdi)
         movq	%r15, 56(%rdi)
         jnz	L_sha512_len_avx2_rorx_begin
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -10893,6 +10960,7 @@ L_sha512_len_avx2_rorx_tail:
         vmovdqu	%xmm0, 1344(%rsp)
         vmovq	%xmm0, 1360(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x558, %rsp
 L_sha512_len_avx2_rorx_done:
         xorq	%rax, %rax
@@ -10986,7 +11054,7 @@ L_avx512_sha512_x8_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_x8_AVX512)
 .type	Transform_Sha512_x8_AVX512,@function
 .align	16
-Transform_Sha512_x8_AVX512:
+Transform_Sha512_x8_AVX512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_x8_AVX512
@@ -12060,7 +12128,7 @@ L_avx512_sha512_x8_flip_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_x8_AVX512_BW)
 .type	Transform_Sha512_x8_AVX512_BW,@function
 .align	16
-Transform_Sha512_x8_AVX512_BW:
+Transform_Sha512_x8_AVX512_BW: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_x8_AVX512_BW
@@ -13147,7 +13215,7 @@ L_avx512_sha512_x8_lo32:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_x8_XmssPrf_AVX512)
 .type	Transform_Sha512_x8_XmssPrf_AVX512,@function
 .align	16
-Transform_Sha512_x8_XmssPrf_AVX512:
+Transform_Sha512_x8_XmssPrf_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_x8_XmssPrf_AVX512
@@ -14086,7 +14154,7 @@ L_sha512_x8_xmss_prf_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_x8_XmssF_AVX512)
 .type	Transform_Sha512_x8_XmssF_AVX512,@function
 .align	16
-Transform_Sha512_x8_XmssF_AVX512:
+Transform_Sha512_x8_XmssF_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_x8_XmssF_AVX512
@@ -15901,6 +15969,9 @@ L_sha512_x8_xmss_f_blk2:
         vmovdqu64	%zmm6, 384(%rdi)
         vpaddq	448(%rsp), %zmm7, %zmm7
         vmovdqu64	%zmm7, 448(%rdi)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu64	%zmm0, (%rsp)
         vmovdqu64	%zmm0, 64(%rsp)
@@ -15911,6 +15982,7 @@ L_sha512_x8_xmss_f_blk2:
         vmovdqu64	%zmm0, 384(%rsp)
         vmovdqu64	%zmm0, 448(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x200, %rsp
         popq	%rbp
         repz retq

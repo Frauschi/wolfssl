@@ -38,7 +38,7 @@
 WC_ASM_ATT_HIDDEN(poly1305_arm64_block_16)
 .type	poly1305_arm64_block_16,@function
 .align	2
-poly1305_arm64_block_16:
+poly1305_arm64_block_16: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_arm64_block_16
@@ -127,7 +127,7 @@ _poly1305_arm64_block_16:
 WC_ASM_ATT_HIDDEN(poly1305_arm64_blocks)
 .type	poly1305_arm64_blocks,@function
 .align	2
-poly1305_arm64_blocks:
+poly1305_arm64_blocks: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_arm64_blocks
@@ -167,7 +167,19 @@ _poly1305_arm64_blocks:
 	mul	v23.4s, v19.4s, v24.4s
 L_poly1305_arm64_blocks_loop_64:
 	# Load message of 64 bytes - setting hi bit for not finished
+#ifdef __FILC__
+	ld1	{v5.16b, v6.16b, v7.16b, v8.16b}, [x1], #0x40
+	uzp1	v28.4s, v5.4s, v6.4s
+	uzp2	v29.4s, v5.4s, v6.4s
+	uzp1	v5.4s, v7.4s, v8.4s
+	uzp2	v6.4s, v7.4s, v8.4s
+	uzp2	v7.4s, v28.4s, v5.4s
+	uzp1	v5.4s, v28.4s, v5.4s
+	uzp2	v8.4s, v29.4s, v6.4s
+	uzp1	v6.4s, v29.4s, v6.4s
+#else
 	ld4	{v5.4s, v6.4s, v7.4s, v8.4s}, [x1], #0x40
+#endif /* __FILC__ */
 	sub	x2, x2, #0x40
 	ushr	v9.4s, v8.4s, #8
 	shl	v8.4s, v8.4s, #18
@@ -264,7 +276,19 @@ L_poly1305_arm64_blocks_loop_64:
 	cmp	x2, #16
 	b.le	L_poly1305_arm64_blocks_done_32
 	# Start 32
+#ifdef __FILC__
+	ld1	{v5.8b, v6.8b, v7.8b, v8.8b}, [x1], #32
+	uzp1	v28.2s, v5.2s, v6.2s
+	uzp2	v29.2s, v5.2s, v6.2s
+	uzp1	v5.2s, v7.2s, v8.2s
+	uzp2	v6.2s, v7.2s, v8.2s
+	uzp2	v7.2s, v28.2s, v5.2s
+	uzp1	v5.2s, v28.2s, v5.2s
+	uzp2	v8.2s, v29.2s, v6.2s
+	uzp1	v6.2s, v29.2s, v6.2s
+#else
 	ld4	{v5.2s, v6.2s, v7.2s, v8.2s}, [x1], #32
+#endif /* __FILC__ */
 	sub	x2, x2, #32
 	mov	v15.d[0], v15.d[1]
 	mov	v16.d[0], v16.d[1]
@@ -469,7 +493,7 @@ L_poly1305_set_key_arm64_clamp:
 WC_ASM_ATT_HIDDEN(poly1305_set_key)
 .type	poly1305_set_key,@function
 .align	2
-poly1305_set_key:
+poly1305_set_key: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_set_key
@@ -488,8 +512,18 @@ _poly1305_set_key:
 	add  x2, x2, L_poly1305_set_key_arm64_clamp@PAGEOFF
 #endif /* __APPLE__ */
 	# Load key and pad.
+#ifdef __FILC__
+	ldr	x11, [x1]
+	ldr	x12, [x1, #8]
+#else
 	ldp	x11, x12, [x1]
+#endif /* __FILC__ */
+#ifdef __FILC__
+	ldr	x14, [x1, #16]
+	ldr	x15, [x1, #24]
+#else
 	ldp	x14, x15, [x1, #16]
+#endif /* __FILC__ */
 	# Load mask.
 	ldp	x16, x17, [x2]
 	# Save pad for later
@@ -669,7 +703,7 @@ _poly1305_set_key:
 WC_ASM_ATT_HIDDEN(poly1305_final)
 .type	poly1305_final,@function
 .align	2
-poly1305_final:
+poly1305_final: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_final
@@ -701,7 +735,12 @@ _poly1305_final:
 	adds	x2, x2, x8
 	adc	x3, x3, x9
 	# Store MAC
+#ifdef __FILC__
+	str	x2, [x1]
+	str	x3, [x1, #8]
+#else
 	stp	x2, x3, [x1]
+#endif /* __FILC__ */
 	# Zero out h.
 	stp	xzr, xzr, [x0, #96]
 	str	wzr, [x0, #112]

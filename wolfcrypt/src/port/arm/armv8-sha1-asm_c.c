@@ -1176,7 +1176,7 @@ void Transform_Sha_Len_neon(wc_Sha* sha, const byte* data, word32 len)
         "stp	x29, x30, [sp, #-80]!\n\t"
         "add	x29, sp, #0\n\t"
         /* Load K into vector registers */
-        "ld1	{v8.4s, v9.4s, v10.4s, v11.4s}, [%[k]]\n\t"
+        "ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [%[k]]\n\t"
         "movi	v16.4s, #0\n\t"
         /* Load digest into working vars */
         "ldr	w4, [%x[sha]]\n\t"
@@ -1188,7 +1188,7 @@ void Transform_Sha_Len_neon(wc_Sha* sha, const byte* data, word32 len)
         "\n"
     "L_sha1_len_neon_begin_%=:\n\t"
         /* Load W */
-        "ld1	{v0.4s, v1.4s, v2.4s, v3.4s}, [%x[data]], #0x40\n\t"
+        "ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [%x[data]], #0x40\n\t"
         /* Copy digest to add in at end */
         "mov	w15, w4\n\t"
         "mov	w16, w5\n\t"
@@ -2172,15 +2172,15 @@ void Transform_Sha_Len_crypto(wc_Sha* sha, const byte* data, word32 len)
     ".arch_extension crypto\n\t"
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
         /* Load K into vector registers */
-        "ld1	{v4.4s, v5.4s, v6.4s, v7.4s}, [%[k]]\n\t"
+        "ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [%[k]]\n\t"
         /* Load digest into working vars */
-        "ld1	{v8.4s}, [%x[sha]]\n\t"
+        "ld1	{v8.16b}, [%x[sha]]\n\t"
         "ldr	s9, [%x[sha], #16]\n\t"
         /* Start of loop processing a block */
         "\n"
     "L_sha1_len_crypto_begin_%=:\n\t"
         /* Load W */
-        "ld1	{v0.4s, v1.4s, v2.4s, v3.4s}, [%x[data]], #0x40\n\t"
+        "ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [%x[data]], #0x40\n\t"
         "rev32	v0.16b, v0.16b\n\t"
         "rev32	v1.16b, v1.16b\n\t"
         "rev32	v2.16b, v2.16b\n\t"
@@ -2307,7 +2307,7 @@ void Transform_Sha_Len_crypto(wc_Sha* sha, const byte* data, word32 len)
         "subs	%w[len], %w[len], #0x40\n\t"
         "b.ne	L_sha1_len_crypto_begin_%=\n\t"
         /* Store digest back */
-        "st1	{v8.4s}, [%x[sha]]\n\t"
+        "st1	{v8.16b}, [%x[sha]]\n\t"
         "str	s9, [%x[sha], #16]\n\t"
         : [sha] "+r" (sha), [len] "+r" (len)
         : [data] "r" (data), [k] "r" (k)

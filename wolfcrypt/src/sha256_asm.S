@@ -94,7 +94,7 @@ L_sse2_sha256_shuf_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_SSE2_Sha)
 .type	Transform_Sha256_SSE2_Sha,@function
 .align	16
-Transform_Sha256_SSE2_Sha:
+Transform_Sha256_SSE2_Sha: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_SSE2_Sha
@@ -293,7 +293,7 @@ _Transform_Sha256_SSE2_Sha:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_SSE2_Sha_Len)
 .type	Transform_Sha256_SSE2_Sha_Len,@function
 .align	16
-Transform_Sha256_SSE2_Sha_Len:
+Transform_Sha256_SSE2_Sha_Len: WC_ASM_FILC(int(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_SSE2_Sha_Len
@@ -562,7 +562,7 @@ L_avx1_sha256_flip_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX1)
 .type	Transform_Sha256_AVX1,@function
 .align	16
-Transform_Sha256_AVX1:
+Transform_Sha256_AVX1: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX1
@@ -2938,12 +2938,15 @@ _Transform_Sha256_AVX1:
         addl	%r14d, 24(%rdi)
         addl	%r15d, 28(%rdi)
         xorq	%rax, %rax
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
         vmovdqu	%xmm0, 32(%rsp)
         vmovdqu	%xmm0, 48(%rsp)
         vmovq	%xmm0, 64(%rsp)
+#endif /* __FILC__ */
         addq	$0x48, %rsp
         popq	%rbp
         popq	%r15
@@ -2961,7 +2964,7 @@ _Transform_Sha256_AVX1:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX1_Len)
 .type	Transform_Sha256_AVX1_Len,@function
 .align	16
-Transform_Sha256_AVX1_Len:
+Transform_Sha256_AVX1_Len: WC_ASM_FILC(int(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX1_Len
@@ -5352,12 +5355,15 @@ L_sha256_len_avx1_start:
         movl	%r15d, 28(%rdi)
         jnz	L_sha256_len_avx1_start
         xorq	%rax, %rax
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
         vmovdqu	%xmm0, 32(%rsp)
         vmovdqu	%xmm0, 48(%rsp)
         vmovq	%xmm0, 64(%rsp)
+#endif /* __FILC__ */
         addq	$0x48, %rsp
         popq	%rbp
         popq	%r15
@@ -5438,7 +5444,7 @@ L_avx1_rorx_sha256_flip_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX1_RORX)
 .type	Transform_Sha256_AVX1_RORX,@function
 .align	16
-Transform_Sha256_AVX1_RORX:
+Transform_Sha256_AVX1_RORX: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX1_RORX
@@ -7772,12 +7778,15 @@ _Transform_Sha256_AVX1_RORX:
         addl	%r14d, 24(%rdi)
         addl	%r15d, 28(%rdi)
         xorq	%rax, %rax
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
         vmovdqu	%xmm0, 32(%rsp)
         vmovdqu	%xmm0, 48(%rsp)
         vmovq	%xmm0, 64(%rsp)
+#endif /* __FILC__ */
         addq	$0x48, %rsp
         popq	%rbp
         popq	%r15
@@ -7795,7 +7804,7 @@ _Transform_Sha256_AVX1_RORX:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX1_RORX_Len)
 .type	Transform_Sha256_AVX1_RORX_Len,@function
 .align	16
-Transform_Sha256_AVX1_RORX_Len:
+Transform_Sha256_AVX1_RORX_Len: WC_ASM_FILC(int(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX1_RORX_Len
@@ -10145,12 +10154,15 @@ L_sha256_len_avx1_len_rorx_start:
         movl	%r15d, 28(%rdi)
         jnz	L_sha256_len_avx1_len_rorx_start
         xorq	%rax, %rax
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
         vmovdqu	%xmm0, 32(%rsp)
         vmovdqu	%xmm0, 48(%rsp)
         vmovq	%xmm0, 64(%rsp)
+#endif /* __FILC__ */
         addq	$0x48, %rsp
         popq	%rbp
         popq	%r15
@@ -10207,7 +10219,7 @@ L_avx1_sha256_shuf_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX1_Sha)
 .type	Transform_Sha256_AVX1_Sha,@function
 .align	16
-Transform_Sha256_AVX1_Sha:
+Transform_Sha256_AVX1_Sha: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX1_Sha
@@ -10378,7 +10390,7 @@ _Transform_Sha256_AVX1_Sha:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX1_Sha_Len)
 .type	Transform_Sha256_AVX1_Sha_Len,@function
 .align	16
-Transform_Sha256_AVX1_Sha_Len:
+Transform_Sha256_AVX1_Sha_Len: WC_ASM_FILC(int(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX1_Sha_Len
@@ -10639,7 +10651,7 @@ L_avx2_sha256_flip_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX2)
 .type	Transform_Sha256_AVX2,@function
 .align	16
-Transform_Sha256_AVX2:
+Transform_Sha256_AVX2: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX2
@@ -13015,6 +13027,9 @@ _Transform_Sha256_AVX2:
         addl	%r14d, 24(%rdi)
         addl	%r15d, 28(%rdi)
         xorq	%rax, %rax
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -13034,6 +13049,7 @@ _Transform_Sha256_AVX2:
         vmovdqu	%ymm0, 480(%rsp)
         vmovq	%xmm0, 512(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x208, %rsp
         popq	%rbp
         popq	%r15
@@ -13051,7 +13067,7 @@ _Transform_Sha256_AVX2:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX2_Len)
 .type	Transform_Sha256_AVX2_Len,@function
 .align	16
-Transform_Sha256_AVX2_Len:
+Transform_Sha256_AVX2_Len: WC_ASM_FILC(int(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX2_Len
@@ -13075,7 +13091,7 @@ _Transform_Sha256_AVX2_Len:
         vmovups	%ymm0, 32(%rdi)
         vmovups	%ymm1, 64(%rdi)
 #ifndef __APPLE__
-        call	Transform_Sha256_AVX2@plt
+        call	Transform_Sha256_AVX2@plt WC_ASM_FILC(int(ptr, ptr))
 #else
         call	_Transform_Sha256_AVX2
 #endif /* __APPLE__ */
@@ -17165,6 +17181,9 @@ L_sha256_len_avx2_start:
         jnz	L_sha256_len_avx2_start
 L_sha256_len_avx2_done:
         xorq	%rax, %rax
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -17184,6 +17203,7 @@ L_sha256_len_avx2_done:
         vmovdqu	%ymm0, 480(%rsp)
         vmovq	%xmm0, 512(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x208, %rsp
         popq	%rbp
         popq	%r15
@@ -17283,7 +17303,7 @@ L_avx2_rorx_sha256_shuf_DC00:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX2_RORX)
 .type	Transform_Sha256_AVX2_RORX,@function
 .align	16
-Transform_Sha256_AVX2_RORX:
+Transform_Sha256_AVX2_RORX: WC_ASM_FILC(int(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX2_RORX
@@ -19634,6 +19654,9 @@ _Transform_Sha256_AVX2_RORX:
         addl	%r14d, 24(%rdi)
         addl	%r15d, 28(%rdi)
         xorq	%rax, %rax
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -19653,6 +19676,7 @@ _Transform_Sha256_AVX2_RORX:
         vmovdqu	%ymm0, 480(%rsp)
         vmovq	%xmm0, 512(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x208, %rsp
         popq	%rbp
         popq	%r15
@@ -19670,7 +19694,7 @@ _Transform_Sha256_AVX2_RORX:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_AVX2_RORX_Len)
 .type	Transform_Sha256_AVX2_RORX_Len,@function
 .align	16
-Transform_Sha256_AVX2_RORX_Len:
+Transform_Sha256_AVX2_RORX_Len: WC_ASM_FILC(int(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_AVX2_RORX_Len
@@ -19694,7 +19718,7 @@ _Transform_Sha256_AVX2_RORX_Len:
         vmovups	%ymm0, 32(%rdi)
         vmovups	%ymm1, 64(%rdi)
 #ifndef __APPLE__
-        call	Transform_Sha256_AVX2_RORX@plt
+        call	Transform_Sha256_AVX2_RORX@plt WC_ASM_FILC(int(ptr, ptr))
 #else
         call	_Transform_Sha256_AVX2_RORX
 #endif /* __APPLE__ */
@@ -23613,6 +23637,9 @@ L_sha256_len_avx2_rorx_start:
         jnz	L_sha256_len_avx2_rorx_start
 L_sha256_len_avx2_rorx_done:
         xorq	%rax, %rax
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -23632,6 +23659,7 @@ L_sha256_len_avx2_rorx_done:
         vmovdqu	%ymm0, 480(%rsp)
         vmovq	%xmm0, 512(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x208, %rsp
         popq	%rbp
         popq	%r15
@@ -23802,7 +23830,7 @@ L_avx2_sha256_x8_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x8_AVX2)
 .type	Transform_Sha256_x8_AVX2,@function
 .align	16
-Transform_Sha256_x8_AVX2:
+Transform_Sha256_x8_AVX2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x8_AVX2
@@ -25521,6 +25549,9 @@ L_sha256_x8_avx2_start:
         vmovdqu	%ymm6, 192(%rdi)
         vpaddd	224(%rdi), %ymm7, %ymm7
         vmovdqu	%ymm7, 224(%rdi)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -25539,6 +25570,7 @@ L_sha256_x8_avx2_start:
         vmovdqu	%ymm0, 448(%rsp)
         vmovdqu	%ymm0, 480(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x200, %rsp
         popq	%rbp
         repz retq
@@ -25599,7 +25631,7 @@ L_avx512_sha256_x16_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_AVX512)
 .type	Transform_Sha256_x16_AVX512,@function
 .align	16
-Transform_Sha256_x16_AVX512:
+Transform_Sha256_x16_AVX512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_AVX512
@@ -26680,7 +26712,7 @@ L_avx512_sha256_x16_flip_mask:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_AVX512_BW)
 .type	Transform_Sha256_x16_AVX512_BW,@function
 .align	16
-Transform_Sha256_x16_AVX512_BW:
+Transform_Sha256_x16_AVX512_BW: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_AVX512_BW
@@ -27775,7 +27807,7 @@ L_avx512_sha256_x16_pad80:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_LmsInit_AVX512)
 .type	Transform_Sha256_x16_LmsInit_AVX512,@function
 .align	16
-Transform_Sha256_x16_LmsInit_AVX512:
+Transform_Sha256_x16_LmsInit_AVX512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_LmsInit_AVX512
@@ -28710,7 +28742,7 @@ L_sha256_x16_lms_init_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_LmsStep_AVX512)
 .type	Transform_Sha256_x16_LmsStep_AVX512,@function
 .align	16
-Transform_Sha256_x16_LmsStep_AVX512:
+Transform_Sha256_x16_LmsStep_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_LmsStep_AVX512
@@ -29670,7 +29702,7 @@ L_sha256_x16_lms_step_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_LmsChain_AVX512)
 .type	Transform_Sha256_x16_LmsChain_AVX512,@function
 .align	16
-Transform_Sha256_x16_LmsChain_AVX512:
+Transform_Sha256_x16_LmsChain_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_LmsChain_AVX512
@@ -30642,7 +30674,7 @@ L_sha256_x16_lms_chain_done:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_Lms192Init_AVX512)
 .type	Transform_Sha256_x16_Lms192Init_AVX512,@function
 .align	16
-Transform_Sha256_x16_Lms192Init_AVX512:
+Transform_Sha256_x16_Lms192Init_AVX512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_Lms192Init_AVX512
@@ -31571,7 +31603,7 @@ L_sha256_x16_lms192_init_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_Lms192Step_AVX512)
 .type	Transform_Sha256_x16_Lms192Step_AVX512,@function
 .align	16
-Transform_Sha256_x16_Lms192Step_AVX512:
+Transform_Sha256_x16_Lms192Step_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_Lms192Step_AVX512
@@ -32519,7 +32551,7 @@ L_sha256_x16_lms192_step_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_Lms192Chain_AVX512)
 .type	Transform_Sha256_x16_Lms192Chain_AVX512,@function
 .align	16
-Transform_Sha256_x16_Lms192Chain_AVX512:
+Transform_Sha256_x16_Lms192Chain_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_Lms192Chain_AVX512
@@ -33505,7 +33537,7 @@ L_avx512_sha256_x16_len768:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_XmssPrf_AVX512)
 .type	Transform_Sha256_x16_XmssPrf_AVX512,@function
 .align	16
-Transform_Sha256_x16_XmssPrf_AVX512:
+Transform_Sha256_x16_XmssPrf_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_XmssPrf_AVX512
@@ -34434,7 +34466,7 @@ L_sha256_x16_xmss_prf_start:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_XmssF_AVX512)
 .type	Transform_Sha256_x16_XmssF_AVX512,@function
 .align	16
-Transform_Sha256_x16_XmssF_AVX512:
+Transform_Sha256_x16_XmssF_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_XmssF_AVX512
@@ -36249,6 +36281,9 @@ L_sha256_x16_xmss_f_blk2:
         vmovdqu64	%zmm6, 384(%rdi)
         vpaddd	448(%rsp), %zmm7, %zmm7
         vmovdqu64	%zmm7, 448(%rdi)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu64	%zmm0, (%rsp)
         vmovdqu64	%zmm0, 64(%rsp)
@@ -36259,6 +36294,7 @@ L_sha256_x16_xmss_f_blk2:
         vmovdqu64	%zmm0, 384(%rsp)
         vmovdqu64	%zmm0, 448(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x200, %rsp
         popq	%rbp
         repz retq
@@ -36295,7 +36331,7 @@ L_avx512_sha256_x16_len416:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_Xmss192Prf_AVX512)
 .type	Transform_Sha256_x16_Xmss192Prf_AVX512,@function
 .align	16
-Transform_Sha256_x16_Xmss192Prf_AVX512:
+Transform_Sha256_x16_Xmss192Prf_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_Xmss192Prf_AVX512
@@ -38099,6 +38135,9 @@ L_sha256_x16_xmss192_prf_blk2:
         vmovdqu64	%zmm4, 256(%rdi)
         vpaddd	320(%rsp), %zmm5, %zmm5
         vmovdqu64	%zmm5, 320(%rdi)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu64	%zmm0, (%rsp)
         vmovdqu64	%zmm0, 64(%rsp)
@@ -38109,6 +38148,7 @@ L_sha256_x16_xmss192_prf_blk2:
         vmovdqu64	%zmm0, 384(%rsp)
         vmovdqu64	%zmm0, 448(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x200, %rsp
         popq	%rbp
         repz retq
@@ -38121,7 +38161,7 @@ L_sha256_x16_xmss192_prf_blk2:
 WC_ASM_ATT_HIDDEN(Transform_Sha256_x16_Xmss192F_AVX512)
 .type	Transform_Sha256_x16_Xmss192F_AVX512,@function
 .align	16
-Transform_Sha256_x16_Xmss192F_AVX512:
+Transform_Sha256_x16_Xmss192F_AVX512: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha256_x16_Xmss192F_AVX512

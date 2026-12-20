@@ -43,7 +43,7 @@
 WC_ASM_ATT_HIDDEN(AES_set_key_AARCH64)
 .type	AES_set_key_AARCH64,@function
 .align	2
-AES_set_key_AARCH64:
+AES_set_key_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_set_key_AARCH64
@@ -596,7 +596,7 @@ L_aes_set_key_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_encrypt_AARCH64)
 .type	AES_encrypt_AARCH64,@function
 .align	2
-AES_encrypt_AARCH64:
+AES_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_encrypt_AARCH64
@@ -605,7 +605,7 @@ WC_ASM_ATT_HIDDEN(_AES_encrypt_AARCH64)
 _AES_encrypt_AARCH64:
 #endif /* __APPLE__ */
 	ld1	{v0.16b}, [x0]
-	ld1	{v1.2d, v2.2d, v3.2d, v4.2d}, [x2], #0x40
+	ld1	{v1.16b, v2.16b, v3.16b, v4.16b}, [x2], #0x40
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
@@ -614,7 +614,7 @@ _AES_encrypt_AARCH64:
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v4.16b
 	aesmc	v0.16b, v0.16b
-	ld1	{v1.2d, v2.2d, v3.2d, v4.2d}, [x2], #0x40
+	ld1	{v1.16b, v2.16b, v3.16b, v4.16b}, [x2], #0x40
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
@@ -624,25 +624,25 @@ _AES_encrypt_AARCH64:
 	aese	v0.16b, v4.16b
 	aesmc	v0.16b, v0.16b
 	subs	w3, w3, #10
-	ld1	{v1.2d, v2.2d}, [x2], #32
+	ld1	{v1.16b, v2.16b}, [x2], #32
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
 	b.eq	L_aes_encrypt_arm64_crypto_round_done
-	ld1	{v1.2d, v2.2d}, [x2], #32
+	ld1	{v1.16b, v2.16b}, [x2], #32
 	subs	w3, w3, #2
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
 	b.eq	L_aes_encrypt_arm64_crypto_round_done
-	ld1	{v1.2d, v2.2d}, [x2], #32
+	ld1	{v1.16b, v2.16b}, [x2], #32
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
 L_aes_encrypt_arm64_crypto_round_done:
-	ld1	{v1.2d}, [x2]
+	ld1	{v1.16b}, [x2]
 	eor	v0.16b, v0.16b, v1.16b
 	st1	{v0.16b}, [x1]
 	ret
@@ -658,7 +658,7 @@ L_aes_encrypt_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_decrypt_AARCH64)
 .type	AES_decrypt_AARCH64,@function
 .align	2
-AES_decrypt_AARCH64:
+AES_decrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_decrypt_AARCH64
@@ -667,7 +667,7 @@ WC_ASM_ATT_HIDDEN(_AES_decrypt_AARCH64)
 _AES_decrypt_AARCH64:
 #endif /* __APPLE__ */
 	ld1	{v0.16b}, [x0]
-	ld1	{v1.2d, v2.2d, v3.2d, v4.2d}, [x2], #0x40
+	ld1	{v1.16b, v2.16b, v3.16b, v4.16b}, [x2], #0x40
 	aesd	v0.16b, v1.16b
 	aesimc	v0.16b, v0.16b
 	aesd	v0.16b, v2.16b
@@ -676,7 +676,7 @@ _AES_decrypt_AARCH64:
 	aesimc	v0.16b, v0.16b
 	aesd	v0.16b, v4.16b
 	aesimc	v0.16b, v0.16b
-	ld1	{v1.2d, v2.2d, v3.2d, v4.2d}, [x2], #0x40
+	ld1	{v1.16b, v2.16b, v3.16b, v4.16b}, [x2], #0x40
 	aesd	v0.16b, v1.16b
 	aesimc	v0.16b, v0.16b
 	aesd	v0.16b, v2.16b
@@ -685,26 +685,26 @@ _AES_decrypt_AARCH64:
 	aesimc	v0.16b, v0.16b
 	aesd	v0.16b, v4.16b
 	aesimc	v0.16b, v0.16b
-	ld1	{v1.2d, v2.2d}, [x2], #32
+	ld1	{v1.16b, v2.16b}, [x2], #32
 	aesd	v0.16b, v1.16b
 	aesimc	v0.16b, v0.16b
 	aesd	v0.16b, v2.16b
 	subs	w3, w3, #10
 	b.eq	L_aes_decrypt_arm64_crypto_round_done
-	ld1	{v1.2d, v2.2d}, [x2], #32
+	ld1	{v1.16b, v2.16b}, [x2], #32
 	aesimc	v0.16b, v0.16b
 	aesd	v0.16b, v1.16b
 	aesimc	v0.16b, v0.16b
 	aesd	v0.16b, v2.16b
 	subs	w3, w3, #2
 	b.eq	L_aes_decrypt_arm64_crypto_round_done
-	ld1	{v1.2d, v2.2d}, [x2], #32
+	ld1	{v1.16b, v2.16b}, [x2], #32
 	aesimc	v0.16b, v0.16b
 	aesd	v0.16b, v1.16b
 	aesimc	v0.16b, v0.16b
 	aesd	v0.16b, v2.16b
 L_aes_decrypt_arm64_crypto_round_done:
-	ld1	{v1.2d}, [x2]
+	ld1	{v1.16b}, [x2]
 	eor	v0.16b, v0.16b, v1.16b
 	st1	{v0.16b}, [x1]
 	ret
@@ -720,7 +720,7 @@ L_aes_decrypt_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_encrypt_blocks_AARCH64)
 .type	AES_encrypt_blocks_AARCH64,@function
 .align	2
-AES_encrypt_blocks_AARCH64:
+AES_encrypt_blocks_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_encrypt_blocks_AARCH64
@@ -730,16 +730,16 @@ _AES_encrypt_blocks_AARCH64:
 #endif /* __APPLE__ */
 	stp	x29, x30, [sp, #-32]!
 	add	x29, sp, #0
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x3], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d}, [x3], #48
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x3], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b}, [x3], #48
 	lsr	w2, w2, #4
 	cmp	w4, #12
 	b.lt	L_aes_encrypt_blocks_arm64_crypto_start_128
 	b.gt	L_aes_encrypt_blocks_arm64_crypto_start_256
 	# AES_ECB_192
 #ifndef NO_AES_192
-	ld1	{v27.2d, v28.2d}, [x3], #32
+	ld1	{v27.16b, v28.16b}, [x3], #32
 	cmp	w2, #1
 	b.eq	L_aes_encrypt_blocks_arm64_crypto_192_start_1
 	cmp	w2, #8
@@ -1134,7 +1134,7 @@ L_aes_encrypt_blocks_arm64_crypto_192_done:
 	# AES_ECB_256
 L_aes_encrypt_blocks_arm64_crypto_start_256:
 #ifndef NO_AES_256
-	ld1	{v27.2d, v28.2d, v29.2d, v30.2d}, [x3], #0x40
+	ld1	{v27.16b, v28.16b, v29.16b, v30.16b}, [x3], #0x40
 	cmp	w2, #1
 	b.eq	L_aes_encrypt_blocks_arm64_crypto_256_start_1
 	cmp	w2, #8
@@ -1932,7 +1932,7 @@ L_aes_encrypt_blocks_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_decrypt_blocks_AARCH64)
 .type	AES_decrypt_blocks_AARCH64,@function
 .align	2
-AES_decrypt_blocks_AARCH64:
+AES_decrypt_blocks_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_decrypt_blocks_AARCH64
@@ -1942,16 +1942,16 @@ _AES_decrypt_blocks_AARCH64:
 #endif /* __APPLE__ */
 	stp	x29, x30, [sp, #-32]!
 	add	x29, sp, #0
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x3], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d}, [x3], #48
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x3], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b}, [x3], #48
 	lsr	w2, w2, #4
 	cmp	w4, #12
 	b.lt	L_aes_decrypt_blocks_arm64_crypto_start_128
 	b.gt	L_aes_decrypt_blocks_arm64_crypto_start_256
 	# AES_ECB_192
 #ifndef NO_AES_192
-	ld1	{v27.2d, v28.2d}, [x3], #32
+	ld1	{v27.16b, v28.16b}, [x3], #32
 	cmp	w2, #1
 	b.eq	L_aes_decrypt_blocks_arm64_crypto_192_start_1
 	cmp	w2, #8
@@ -2346,7 +2346,7 @@ L_aes_decrypt_blocks_arm64_crypto_192_done:
 	# AES_ECB_256
 L_aes_decrypt_blocks_arm64_crypto_start_256:
 #ifndef NO_AES_256
-	ld1	{v27.2d, v28.2d, v29.2d, v30.2d}, [x3], #0x40
+	ld1	{v27.16b, v28.16b, v29.16b, v30.16b}, [x3], #0x40
 	cmp	w2, #1
 	b.eq	L_aes_decrypt_blocks_arm64_crypto_256_start_1
 	cmp	w2, #8
@@ -3146,7 +3146,7 @@ L_aes_decrypt_blocks_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt_AARCH64)
 .type	AES_CBC_encrypt_AARCH64,@function
 .align	2
-AES_CBC_encrypt_AARCH64:
+AES_CBC_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt_AARCH64
@@ -3154,18 +3154,18 @@ WC_ASM_ATT_HIDDEN(_AES_CBC_encrypt_AARCH64)
 .p2align	2
 _AES_CBC_encrypt_AARCH64:
 #endif /* __APPLE__ */
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x4], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x4], #0x40
-	ld1	{v0.2d}, [x3]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x4], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x4], #0x40
+	ld1	{v0.16b}, [x3]
 	subs	w5, w5, #12
 	lsr	w2, w2, #4
 	b.lt	L_aes_cbc_encrypt_arm64_crypto_start_128
 	b.gt	L_aes_cbc_encrypt_arm64_crypto_start_256
 	# AES_CBC_192
 #ifndef NO_AES_192
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x4], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x4], #0x40
 L_aes_cbc_encrypt_arm64_crypto_loop_192:
-	ld1	{v28.2d}, [x4]
+	ld1	{v28.16b}, [x4]
 	ld1	{v1.16b}, [x0], #16
 	subs	w2, w2, #1
 	eor	v0.16b, v0.16b, v1.16b
@@ -3200,10 +3200,10 @@ L_aes_cbc_encrypt_arm64_crypto_loop_192:
 	# AES_CBC_256
 L_aes_cbc_encrypt_arm64_crypto_start_256:
 #ifndef NO_AES_256
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x4], #0x40
-	ld1	{v28.2d, v29.2d}, [x4], #32
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x4], #0x40
+	ld1	{v28.16b, v29.16b}, [x4], #32
 L_aes_cbc_encrypt_arm64_crypto_loop_256:
-	ld1	{v30.2d}, [x4]
+	ld1	{v30.16b}, [x4]
 	ld1	{v1.16b}, [x0], #16
 	subs	w2, w2, #1
 	eor	v0.16b, v0.16b, v1.16b
@@ -3242,9 +3242,9 @@ L_aes_cbc_encrypt_arm64_crypto_loop_256:
 	# AES_CBC_128
 L_aes_cbc_encrypt_arm64_crypto_start_128:
 #ifndef NO_AES_128
-	ld1	{v24.2d, v25.2d}, [x4], #32
+	ld1	{v24.16b, v25.16b}, [x4], #32
 L_aes_cbc_encrypt_arm64_crypto_loop_128:
-	ld1	{v26.2d}, [x4]
+	ld1	{v26.16b}, [x4]
 	ld1	{v1.16b}, [x0], #16
 	subs	w2, w2, #1
 	eor	v0.16b, v0.16b, v1.16b
@@ -3272,7 +3272,7 @@ L_aes_cbc_encrypt_arm64_crypto_loop_128:
 	b.ne	L_aes_cbc_encrypt_arm64_crypto_loop_128
 #endif /* !NO_AES_128 */
 L_aes_cbc_encrypt_arm64_crypto_done:
-	st1	{v0.2d}, [x3]
+	st1	{v0.16b}, [x3]
 	ret
 #ifndef __APPLE__
 	.size	AES_CBC_encrypt_AARCH64,.-AES_CBC_encrypt_AARCH64
@@ -3284,7 +3284,7 @@ L_aes_cbc_encrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt_AARCH64)
 .type	AES_CBC_decrypt_AARCH64,@function
 .align	2
-AES_CBC_decrypt_AARCH64:
+AES_CBC_decrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt_AARCH64
@@ -3292,17 +3292,17 @@ WC_ASM_ATT_HIDDEN(_AES_CBC_decrypt_AARCH64)
 .p2align	2
 _AES_CBC_decrypt_AARCH64:
 #endif /* __APPLE__ */
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x4], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x4], #0x40
-	ld1	{v0.2d}, [x3]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x4], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x4], #0x40
+	ld1	{v0.16b}, [x3]
 	lsr	w2, w2, #4
 	cmp	w5, #12
 	b.lt	L_aes_cbc_decrypt_blocks_arm64_crypto_start_128
 	b.gt	L_aes_cbc_decrypt_blocks_arm64_crypto_start_256
 	# AES_CBC_192
 #ifndef NO_AES_192
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x4], #0x40
-	ld1	{v28.2d}, [x4]
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x4], #0x40
+	ld1	{v28.16b}, [x4]
 	cmp	w2, #10
 	b.le	L_aes_cbc_decrypt_blocks_arm64_crypto_192_start_1
 L_aes_cbc_decrypt_blocks_arm64_crypto_192_start_1_long:
@@ -3376,9 +3376,9 @@ L_aes_cbc_decrypt_blocks_arm64_crypto_192_start_1:
 	# AES_CBC_256
 L_aes_cbc_decrypt_blocks_arm64_crypto_start_256:
 #ifndef NO_AES_256
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x4], #0x40
-	ld1	{v28.2d, v29.2d}, [x4], #32
-	ld1	{v30.2d}, [x4]
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x4], #0x40
+	ld1	{v28.16b, v29.16b}, [x4], #32
+	ld1	{v30.16b}, [x4]
 	cmp	w2, #5
 	b.le	L_aes_cbc_decrypt_blocks_arm64_crypto_256_start_1
 L_aes_cbc_decrypt_blocks_arm64_crypto_256_start_1_long:
@@ -3460,8 +3460,8 @@ L_aes_cbc_decrypt_blocks_arm64_crypto_256_start_1:
 	# AES_CBC_128
 L_aes_cbc_decrypt_blocks_arm64_crypto_start_128:
 #ifndef NO_AES_128
-	ld1	{v24.2d, v25.2d}, [x4], #32
-	ld1	{v26.2d}, [x4]
+	ld1	{v24.16b, v25.16b}, [x4], #32
+	ld1	{v26.16b}, [x4]
 	cmp	w2, #24
 	b.le	L_aes_cbc_decrypt_blocks_arm64_crypto_128_start_1
 L_aes_cbc_decrypt_blocks_arm64_crypto_128_start_1_long:
@@ -3524,7 +3524,7 @@ L_aes_cbc_decrypt_blocks_arm64_crypto_128_start_1:
 	b.ge	L_aes_cbc_decrypt_blocks_arm64_crypto_128_start_1
 #endif /* !NO_AES_128 */
 L_aes_cbc_decrypt_blocks_arm64_crypto_done:
-	st1	{v0.2d}, [x3]
+	st1	{v0.16b}, [x3]
 	ret
 #ifndef __APPLE__
 	.size	AES_CBC_decrypt_AARCH64,.-AES_CBC_decrypt_AARCH64
@@ -3538,7 +3538,7 @@ L_aes_cbc_decrypt_blocks_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt_AARCH64)
 .type	AES_CTR_encrypt_AARCH64,@function
 .align	2
-AES_CTR_encrypt_AARCH64:
+AES_CTR_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt_AARCH64
@@ -3556,9 +3556,9 @@ _AES_CTR_encrypt_AARCH64:
 	stp	d10, d11, [x29, #96]
 	stp	d12, d13, [x29, #112]
 	stp	d14, d15, [x29, #128]
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x4], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x4], #0x40
-	ld1	{v15.2d}, [x3]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x4], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x4], #0x40
+	ld1	{v15.16b}, [x3]
 	rev64	v16.16b, v15.16b
 	lsr	w8, w2, #4
 	and	w2, w2, #15
@@ -3569,8 +3569,8 @@ _AES_CTR_encrypt_AARCH64:
 	b.gt	L_aes_ctr_encrypt_arm64_crypto_start_256
 	# AES_CTR_192
 #ifndef NO_AES_192
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x4], #0x40
-	ld1	{v12.2d}, [x4]
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x4], #0x40
+	ld1	{v12.16b}, [x4]
 	cmp	w8, #1
 	b.le	L_aes_ctr_encrypt_arm64_crypto_192_start_1
 	adds	x11, x9, #1
@@ -4089,7 +4089,7 @@ L_aes_ctr_encrypt_arm64_crypto_192_done:
 	eor	v16.16b, v16.16b, v12.16b
 	adds	x9, x9, #1
 	adc	x10, x10, xzr
-	st1	{v16.2d}, [x5]
+	st1	{v16.16b}, [x5]
 	mov	w13, #16
 	sub	w13, w13, w2
 L_aes_ctr_encrypt_arm64_crypto_192_start_byte:
@@ -4106,9 +4106,9 @@ L_aes_ctr_encrypt_arm64_crypto_192_partial_done:
 	# AES_CTR_256
 L_aes_ctr_encrypt_arm64_crypto_start_256:
 #ifndef NO_AES_256
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x4], #0x40
-	ld1	{v12.2d, v13.2d}, [x4], #32
-	ld1	{v14.2d}, [x4]
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x4], #0x40
+	ld1	{v12.16b, v13.16b}, [x4], #32
+	ld1	{v14.16b}, [x4]
 	cmp	w8, #1
 	b.le	L_aes_ctr_encrypt_arm64_crypto_256_start_1
 	adds	x11, x9, #1
@@ -4691,7 +4691,7 @@ L_aes_ctr_encrypt_arm64_crypto_256_done:
 	eor	v16.16b, v16.16b, v14.16b
 	adds	x9, x9, #1
 	adc	x10, x10, xzr
-	st1	{v16.2d}, [x5]
+	st1	{v16.16b}, [x5]
 	mov	w13, #16
 	sub	w13, w13, w2
 L_aes_ctr_encrypt_arm64_crypto_256_start_byte:
@@ -4708,8 +4708,8 @@ L_aes_ctr_encrypt_arm64_crypto_256_partial_done:
 	# AES_CTR_128
 L_aes_ctr_encrypt_arm64_crypto_start_128:
 #ifndef NO_AES_128
-	ld1	{v8.2d, v9.2d}, [x4], #32
-	ld1	{v10.2d}, [x4]
+	ld1	{v8.16b, v9.16b}, [x4], #32
+	ld1	{v10.16b}, [x4]
 	cmp	w8, #1
 	b.le	L_aes_ctr_encrypt_arm64_crypto_128_start_1
 	adds	x11, x9, #1
@@ -5164,7 +5164,7 @@ L_aes_ctr_encrypt_arm64_crypto_128_done:
 	eor	v16.16b, v16.16b, v10.16b
 	adds	x9, x9, #1
 	adc	x10, x10, xzr
-	st1	{v16.2d}, [x5]
+	st1	{v16.16b}, [x5]
 	mov	w13, #16
 	sub	w13, w13, w2
 L_aes_ctr_encrypt_arm64_crypto_128_start_byte:
@@ -5202,7 +5202,7 @@ L_aes_ctr_encrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_set_key_AARCH64)
 .type	AES_GCM_set_key_AARCH64,@function
 .align	2
-AES_GCM_set_key_AARCH64:
+AES_GCM_set_key_AARCH64: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_set_key_AARCH64
@@ -5211,7 +5211,7 @@ WC_ASM_ATT_HIDDEN(_AES_GCM_set_key_AARCH64)
 _AES_GCM_set_key_AARCH64:
 #endif /* __APPLE__ */
 	ld1	{v0.16b}, [x0]
-	ld1	{v1.2d, v2.2d, v3.2d, v4.2d}, [x1], #0x40
+	ld1	{v1.16b, v2.16b, v3.16b, v4.16b}, [x1], #0x40
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
@@ -5220,7 +5220,7 @@ _AES_GCM_set_key_AARCH64:
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v4.16b
 	aesmc	v0.16b, v0.16b
-	ld1	{v1.2d, v2.2d, v3.2d, v4.2d}, [x1], #0x40
+	ld1	{v1.16b, v2.16b, v3.16b, v4.16b}, [x1], #0x40
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
@@ -5230,28 +5230,28 @@ _AES_GCM_set_key_AARCH64:
 	aese	v0.16b, v4.16b
 	aesmc	v0.16b, v0.16b
 	subs	w3, w3, #10
-	ld1	{v1.2d, v2.2d}, [x1], #32
+	ld1	{v1.16b, v2.16b}, [x1], #32
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
 	b.eq	L_aes_gcm_set_key_arm64_crypto_round_done
-	ld1	{v1.2d, v2.2d}, [x1], #32
+	ld1	{v1.16b, v2.16b}, [x1], #32
 	subs	w3, w3, #2
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
 	b.eq	L_aes_gcm_set_key_arm64_crypto_round_done
-	ld1	{v1.2d, v2.2d}, [x1], #32
+	ld1	{v1.16b, v2.16b}, [x1], #32
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v1.16b
 	aesmc	v0.16b, v0.16b
 	aese	v0.16b, v2.16b
 L_aes_gcm_set_key_arm64_crypto_round_done:
-	ld1	{v1.2d}, [x1]
+	ld1	{v1.16b}, [x1]
 	eor	v0.16b, v0.16b, v1.16b
 	rbit	v0.16b, v0.16b
-	st1	{v0.2d}, [x2]
+	st1	{v0.16b}, [x2]
 	ret
 #ifndef __APPLE__
 	.size	AES_GCM_set_key_AARCH64,.-AES_GCM_set_key_AARCH64
@@ -5262,7 +5262,7 @@ L_aes_gcm_set_key_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_AARCH64)
 .type	AES_GCM_encrypt_AARCH64,@function
 .align	2
-AES_GCM_encrypt_AARCH64:
+AES_GCM_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr, int, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_AARCH64
@@ -5280,16 +5280,16 @@ _AES_GCM_encrypt_AARCH64:
 	stp	d10, d11, [x29, #96]
 	stp	d12, d13, [x29, #112]
 	stp	d14, d15, [x29, #128]
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	v27.16b, #0x87
 	eor	v26.16b, v26.16b, v26.16b
 	ushr	v27.2d, v27.2d, #56
-	ld1	{v22.2d}, [x10]
+	ld1	{v22.16b}, [x10]
 	cmp	w8, #0x40
 	csetm	x16, cc
 	cmp	w2, #32
@@ -5628,7 +5628,7 @@ L_aes_gcm_encrypt_arm64_crypto_aad_done:
 	cbz	w14, L_aes_gcm_encrypt_arm64_crypto_aad_partial_done
 	eor	v28.16b, v28.16b, v28.16b
 	mov	w20, w14
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	w20, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_aad_start_dw
 	ldr	x19, [x7], #8
@@ -5654,7 +5654,7 @@ L_aes_gcm_encrypt_arm64_crypto_aad_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_aad_start_byte
 L_aes_gcm_encrypt_arm64_crypto_aad_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v18.2d}, [x11]
+	ld1	{v18.16b}, [x11]
 	rbit	v18.16b, v18.16b
 	eor	v21.16b, v26.16b, v18.16b
 	#   X  = C * H^1
@@ -5715,7 +5715,7 @@ L_aes_gcm_encrypt_arm64_crypto_nonce_done:
 	cbz	x24, L_aes_gcm_encrypt_arm64_crypto_nonce_partial_done
 	eor	v28.16b, v28.16b, v28.16b
 	mov	w20, w24
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	w20, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_nonce_start_dw
 	ldr	x19, [x3], #8
@@ -5741,7 +5741,7 @@ L_aes_gcm_encrypt_arm64_crypto_nonce_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_nonce_start_byte
 L_aes_gcm_encrypt_arm64_crypto_nonce_end_bytes:
 	sub	x11, x11, x24
-	ld1	{v18.2d}, [x11]
+	ld1	{v18.16b}, [x11]
 	rbit	v18.16b, v18.16b
 	eor	v21.16b, v13.16b, v18.16b
 	#   X  = C * H^1
@@ -5785,7 +5785,7 @@ L_aes_gcm_encrypt_arm64_crypto_nonce_partial_done:
 	mov	w15, v13.s[3]
 	rev	w15, w15
 L_aes_gcm_encrypt_arm64_crypto_done_nonce:
-	st1	{v13.2d}, [x12]
+	st1	{v13.16b}, [x12]
 	lsr	w14, w2, #4
 	cmp	w13, #12
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_start_128
@@ -6049,7 +6049,7 @@ L_aes_gcm_encrypt_arm64_crypto_192_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x1], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -6396,7 +6396,7 @@ L_aes_gcm_encrypt_arm64_crypto_192_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -6506,10 +6506,10 @@ L_aes_gcm_encrypt_arm64_crypto_192_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_192_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x9], #0x40
-	ld1	{v12.2d}, [x9]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x9], #0x40
+	ld1	{v12.16b}, [x9]
 	cmp	w14, #1
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_192_done
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_192_start_1
@@ -7015,7 +7015,7 @@ L_aes_gcm_encrypt_arm64_crypto_192_done:
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_192_partial_done
 	eor	v16.16b, v16.16b, v16.16b
 	mov	w19, w14
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_192_start_dw
 	ldr	x17, [x0], #8
@@ -7041,7 +7041,7 @@ L_aes_gcm_encrypt_arm64_crypto_192_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_192_start_byte
 L_aes_gcm_encrypt_arm64_crypto_192_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v16.2d}, [x11]
+	ld1	{v16.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rev	w16, w15
@@ -7071,7 +7071,7 @@ L_aes_gcm_encrypt_arm64_crypto_192_end_bytes:
 	aese	v14.16b, v11.16b
 	eor	v14.16b, v14.16b, v12.16b
 	eor	v16.16b, v16.16b, v14.16b
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	mov	w19, w14
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_192_out_start_dw
@@ -7104,7 +7104,7 @@ L_aes_gcm_encrypt_arm64_crypto_192_start_zero:
 	strb	wzr, [x11], #1
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_192_start_zero
 	sub	x11, x11, #16
-	ld1	{v14.2d}, [x11]
+	ld1	{v14.16b}, [x11]
 	rbit	v14.16b, v14.16b
 	eor	v15.16b, v26.16b, v14.16b
 	#   X  = C * H^1
@@ -7124,7 +7124,7 @@ L_aes_gcm_encrypt_arm64_crypto_192_start_zero:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_192_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -7498,7 +7498,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x1], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -7879,7 +7879,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -7989,10 +7989,10 @@ L_aes_gcm_encrypt_arm64_crypto_256_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_256_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x9], #0x40
-	ld1	{v12.2d}, [x9], #16
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x9], #0x40
+	ld1	{v12.16b}, [x9], #16
 	cmp	w14, #1
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_256_done
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_256_start_1
@@ -8115,7 +8115,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_start_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -8305,7 +8305,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_both_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -8444,7 +8444,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_start_2:
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v11.16b
 	aesmc	v15.16b, v15.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -8547,7 +8547,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_done:
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_256_partial_done
 	eor	v16.16b, v16.16b, v16.16b
 	mov	w19, w14
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_256_start_dw
 	ldr	x17, [x0], #8
@@ -8573,7 +8573,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_256_start_byte
 L_aes_gcm_encrypt_arm64_crypto_256_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v16.2d}, [x11]
+	ld1	{v16.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rev	w16, w15
@@ -8609,7 +8609,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_end_bytes:
 	aese	v14.16b, v29.16b
 	eor	v14.16b, v14.16b, v30.16b
 	eor	v16.16b, v16.16b, v14.16b
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	mov	w19, w14
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_256_out_start_dw
@@ -8642,7 +8642,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_start_zero:
 	strb	wzr, [x11], #1
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_256_start_zero
 	sub	x11, x11, #16
-	ld1	{v14.2d}, [x11]
+	ld1	{v14.16b}, [x11]
 	rbit	v14.16b, v14.16b
 	eor	v15.16b, v26.16b, v14.16b
 	#   X  = C * H^1
@@ -8662,7 +8662,7 @@ L_aes_gcm_encrypt_arm64_crypto_256_start_zero:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_256_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -8976,7 +8976,7 @@ L_aes_gcm_encrypt_arm64_crypto_128_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x1], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -9289,7 +9289,7 @@ L_aes_gcm_encrypt_arm64_crypto_128_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -9399,10 +9399,10 @@ L_aes_gcm_encrypt_arm64_crypto_128_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_128_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d}, [x9], #32
-	ld1	{v10.2d}, [x9]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b}, [x9], #32
+	ld1	{v10.16b}, [x9]
 	cmp	w14, #1
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_128_done
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_128_start_1
@@ -9864,7 +9864,7 @@ L_aes_gcm_encrypt_arm64_crypto_128_done:
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_128_partial_done
 	eor	v16.16b, v16.16b, v16.16b
 	mov	w19, w14
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_128_start_dw
 	ldr	x17, [x0], #8
@@ -9890,7 +9890,7 @@ L_aes_gcm_encrypt_arm64_crypto_128_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_128_start_byte
 L_aes_gcm_encrypt_arm64_crypto_128_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v16.2d}, [x11]
+	ld1	{v16.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rev	w16, w15
@@ -9916,7 +9916,7 @@ L_aes_gcm_encrypt_arm64_crypto_128_end_bytes:
 	aese	v14.16b, v9.16b
 	eor	v14.16b, v14.16b, v10.16b
 	eor	v16.16b, v16.16b, v14.16b
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	mov	w19, w14
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_128_out_start_dw
@@ -9949,7 +9949,7 @@ L_aes_gcm_encrypt_arm64_crypto_128_start_zero:
 	strb	wzr, [x11], #1
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_128_start_zero
 	sub	x11, x11, #16
-	ld1	{v14.2d}, [x11]
+	ld1	{v14.16b}, [x11]
 	rbit	v14.16b, v14.16b
 	eor	v15.16b, v26.16b, v14.16b
 	#   X  = C * H^1
@@ -9969,7 +9969,7 @@ L_aes_gcm_encrypt_arm64_crypto_128_start_zero:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_128_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -10065,7 +10065,7 @@ L_aes_gcm_encrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_AARCH64)
 .type	AES_GCM_decrypt_AARCH64,@function
 .align	2
-AES_GCM_decrypt_AARCH64:
+AES_GCM_decrypt_AARCH64: WC_ASM_FILC(int(ptr, ptr, int, ptr, int, ptr, int, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_AARCH64
@@ -10083,16 +10083,16 @@ _AES_GCM_decrypt_AARCH64:
 	stp	d10, d11, [x29, #96]
 	stp	d12, d13, [x29, #112]
 	stp	d14, d15, [x29, #128]
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	v27.16b, #0x87
 	eor	v26.16b, v26.16b, v26.16b
 	ushr	v27.2d, v27.2d, #56
-	ld1	{v22.2d}, [x10]
+	ld1	{v22.16b}, [x10]
 	cmp	w8, #0x40
 	csetm	x16, cc
 	cmp	w2, #32
@@ -10431,7 +10431,7 @@ L_aes_gcm_decrypt_arm64_crypto_aad_done:
 	cbz	w14, L_aes_gcm_decrypt_arm64_crypto_aad_partial_done
 	eor	v28.16b, v28.16b, v28.16b
 	mov	w20, w14
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	w20, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_aad_start_dw
 	ldr	x19, [x7], #8
@@ -10457,7 +10457,7 @@ L_aes_gcm_decrypt_arm64_crypto_aad_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_aad_start_byte
 L_aes_gcm_decrypt_arm64_crypto_aad_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v18.2d}, [x11]
+	ld1	{v18.16b}, [x11]
 	rbit	v18.16b, v18.16b
 	eor	v21.16b, v26.16b, v18.16b
 	#   X  = C * H^1
@@ -10518,7 +10518,7 @@ L_aes_gcm_decrypt_arm64_crypto_nonce_done:
 	cbz	x24, L_aes_gcm_decrypt_arm64_crypto_nonce_partial_done
 	eor	v28.16b, v28.16b, v28.16b
 	mov	w20, w24
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	w20, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_nonce_start_dw
 	ldr	x19, [x3], #8
@@ -10544,7 +10544,7 @@ L_aes_gcm_decrypt_arm64_crypto_nonce_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_nonce_start_byte
 L_aes_gcm_decrypt_arm64_crypto_nonce_end_bytes:
 	sub	x11, x11, x24
-	ld1	{v18.2d}, [x11]
+	ld1	{v18.16b}, [x11]
 	rbit	v18.16b, v18.16b
 	eor	v21.16b, v13.16b, v18.16b
 	#   X  = C * H^1
@@ -10588,7 +10588,7 @@ L_aes_gcm_decrypt_arm64_crypto_nonce_partial_done:
 	mov	w15, v13.s[3]
 	rev	w15, w15
 L_aes_gcm_decrypt_arm64_crypto_done_nonce:
-	st1	{v13.2d}, [x12]
+	st1	{v13.16b}, [x12]
 	lsr	w14, w2, #4
 	cmp	w13, #12
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_start_128
@@ -10852,7 +10852,7 @@ L_aes_gcm_decrypt_arm64_crypto_192_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x1], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -11199,7 +11199,7 @@ L_aes_gcm_decrypt_arm64_crypto_192_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -11309,10 +11309,10 @@ L_aes_gcm_decrypt_arm64_crypto_192_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_arm64_crypto_192_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x9], #0x40
-	ld1	{v12.2d}, [x9]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x9], #0x40
+	ld1	{v12.16b}, [x9]
 	cmp	w14, #1
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_192_done
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_192_start_1
@@ -11819,7 +11819,7 @@ L_aes_gcm_decrypt_arm64_crypto_192_done:
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_192_partial_done
 	eor	v15.16b, v15.16b, v15.16b
 	mov	w19, w14
-	st1	{v15.2d}, [x11]
+	st1	{v15.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_192_start_dw
 	ldr	x17, [x0], #8
@@ -11845,7 +11845,7 @@ L_aes_gcm_decrypt_arm64_crypto_192_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_192_start_byte
 L_aes_gcm_decrypt_arm64_crypto_192_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v15.2d}, [x11]
+	ld1	{v15.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rbit	v15.16b, v15.16b
@@ -11894,7 +11894,7 @@ L_aes_gcm_decrypt_arm64_crypto_192_end_bytes:
 	# Done GHASH
 	rbit	v15.16b, v15.16b
 	eor	v14.16b, v14.16b, v15.16b
-	st1	{v14.2d}, [x11]
+	st1	{v14.16b}, [x11]
 	cmp	w14, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_192_out_start_dw
 	ldr	x17, [x11], #8
@@ -11920,7 +11920,7 @@ L_aes_gcm_decrypt_arm64_crypto_192_out_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_192_out_start_byte
 L_aes_gcm_decrypt_arm64_crypto_192_out_end_bytes:
 L_aes_gcm_decrypt_arm64_crypto_192_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -11976,7 +11976,7 @@ L_aes_gcm_decrypt_arm64_crypto_192_part_tag:
 	ubfiz	x6, x6, #0, #32
 	eor	v28.16b, v28.16b, v28.16b
 	mov	x17, x6
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	x17, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_192_tag_start_dw
 	ldr	x16, [x5], #8
@@ -12002,9 +12002,9 @@ L_aes_gcm_decrypt_arm64_crypto_192_tag_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_192_tag_start_byte
 L_aes_gcm_decrypt_arm64_crypto_192_tag_end_bytes:
 	sub	x11, x11, x6
-	ld1	{v28.2d}, [x11]
+	ld1	{v28.16b}, [x11]
 	mov	x17, #16
-	st1	{v26.2d}, [x11]
+	st1	{v26.16b}, [x11]
 	sub	x17, x17, x6
 	add	x11, x11, x6
 L_aes_gcm_decrypt_arm64_crypto_192_calc_tag_byte:
@@ -12012,7 +12012,7 @@ L_aes_gcm_decrypt_arm64_crypto_192_calc_tag_byte:
 	subs	x17, x17, #1
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_192_calc_tag_byte
 	subs	x11, x11, #16
-	ld1	{v26.2d}, [x11]
+	ld1	{v26.16b}, [x11]
 L_aes_gcm_decrypt_arm64_crypto_192_tag_loaded:
 	eor	v28.16b, v28.16b, v26.16b
 	mov	x16, v28.d[0]
@@ -12318,7 +12318,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x1], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -12699,7 +12699,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -12809,10 +12809,10 @@ L_aes_gcm_decrypt_arm64_crypto_256_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_arm64_crypto_256_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x9], #0x40
-	ld1	{v12.2d}, [x9], #16
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x9], #0x40
+	ld1	{v12.16b}, [x9], #16
 	cmp	w14, #1
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_256_done
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_256_start_1
@@ -12935,7 +12935,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_start_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -13125,7 +13125,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_both_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -13264,7 +13264,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_start_2:
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v11.16b
 	aesmc	v15.16b, v15.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -13367,7 +13367,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_done:
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_256_partial_done
 	eor	v15.16b, v15.16b, v15.16b
 	mov	w19, w14
-	st1	{v15.2d}, [x11]
+	st1	{v15.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_256_start_dw
 	ldr	x17, [x0], #8
@@ -13393,7 +13393,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_256_start_byte
 L_aes_gcm_decrypt_arm64_crypto_256_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v15.2d}, [x11]
+	ld1	{v15.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rbit	v15.16b, v15.16b
@@ -13448,7 +13448,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_end_bytes:
 	eor	v14.16b, v14.16b, v30.16b
 	rbit	v15.16b, v15.16b
 	eor	v14.16b, v14.16b, v15.16b
-	st1	{v14.2d}, [x11]
+	st1	{v14.16b}, [x11]
 	cmp	w14, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_256_out_start_dw
 	ldr	x17, [x11], #8
@@ -13474,7 +13474,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_out_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_256_out_start_byte
 L_aes_gcm_decrypt_arm64_crypto_256_out_end_bytes:
 L_aes_gcm_decrypt_arm64_crypto_256_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -13538,7 +13538,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_part_tag:
 	ubfiz	x6, x6, #0, #32
 	eor	v28.16b, v28.16b, v28.16b
 	mov	x17, x6
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	x17, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_256_tag_start_dw
 	ldr	x16, [x5], #8
@@ -13564,9 +13564,9 @@ L_aes_gcm_decrypt_arm64_crypto_256_tag_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_256_tag_start_byte
 L_aes_gcm_decrypt_arm64_crypto_256_tag_end_bytes:
 	sub	x11, x11, x6
-	ld1	{v28.2d}, [x11]
+	ld1	{v28.16b}, [x11]
 	mov	x17, #16
-	st1	{v26.2d}, [x11]
+	st1	{v26.16b}, [x11]
 	sub	x17, x17, x6
 	add	x11, x11, x6
 L_aes_gcm_decrypt_arm64_crypto_256_calc_tag_byte:
@@ -13574,7 +13574,7 @@ L_aes_gcm_decrypt_arm64_crypto_256_calc_tag_byte:
 	subs	x17, x17, #1
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_256_calc_tag_byte
 	subs	x11, x11, #16
-	ld1	{v26.2d}, [x11]
+	ld1	{v26.16b}, [x11]
 L_aes_gcm_decrypt_arm64_crypto_256_tag_loaded:
 	eor	v28.16b, v28.16b, v26.16b
 	mov	x16, v28.d[0]
@@ -13812,7 +13812,7 @@ L_aes_gcm_decrypt_arm64_crypto_128_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x1], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -14125,7 +14125,7 @@ L_aes_gcm_decrypt_arm64_crypto_128_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -14235,10 +14235,10 @@ L_aes_gcm_decrypt_arm64_crypto_128_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_arm64_crypto_128_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d}, [x9], #32
-	ld1	{v10.2d}, [x9]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b}, [x9], #32
+	ld1	{v10.16b}, [x9]
 	cmp	w14, #1
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_128_done
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_128_start_1
@@ -14700,7 +14700,7 @@ L_aes_gcm_decrypt_arm64_crypto_128_done:
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_128_partial_done
 	eor	v15.16b, v15.16b, v15.16b
 	mov	w19, w14
-	st1	{v15.2d}, [x11]
+	st1	{v15.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_128_start_dw
 	ldr	x17, [x0], #8
@@ -14726,7 +14726,7 @@ L_aes_gcm_decrypt_arm64_crypto_128_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_128_start_byte
 L_aes_gcm_decrypt_arm64_crypto_128_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v15.2d}, [x11]
+	ld1	{v15.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rbit	v15.16b, v15.16b
@@ -14771,7 +14771,7 @@ L_aes_gcm_decrypt_arm64_crypto_128_end_bytes:
 	# Done GHASH
 	rbit	v15.16b, v15.16b
 	eor	v14.16b, v14.16b, v15.16b
-	st1	{v14.2d}, [x11]
+	st1	{v14.16b}, [x11]
 	cmp	w14, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_128_out_start_dw
 	ldr	x17, [x11], #8
@@ -14797,7 +14797,7 @@ L_aes_gcm_decrypt_arm64_crypto_128_out_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_128_out_start_byte
 L_aes_gcm_decrypt_arm64_crypto_128_out_end_bytes:
 L_aes_gcm_decrypt_arm64_crypto_128_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -14849,7 +14849,7 @@ L_aes_gcm_decrypt_arm64_crypto_128_part_tag:
 	ubfiz	x6, x6, #0, #32
 	eor	v28.16b, v28.16b, v28.16b
 	mov	x17, x6
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	x17, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_128_tag_start_dw
 	ldr	x16, [x5], #8
@@ -14875,9 +14875,9 @@ L_aes_gcm_decrypt_arm64_crypto_128_tag_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_128_tag_start_byte
 L_aes_gcm_decrypt_arm64_crypto_128_tag_end_bytes:
 	sub	x11, x11, x6
-	ld1	{v28.2d}, [x11]
+	ld1	{v28.16b}, [x11]
 	mov	x17, #16
-	st1	{v26.2d}, [x11]
+	st1	{v26.16b}, [x11]
 	sub	x17, x17, x6
 	add	x11, x11, x6
 L_aes_gcm_decrypt_arm64_crypto_128_calc_tag_byte:
@@ -14885,7 +14885,7 @@ L_aes_gcm_decrypt_arm64_crypto_128_calc_tag_byte:
 	subs	x17, x17, #1
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_128_calc_tag_byte
 	subs	x11, x11, #16
-	ld1	{v26.2d}, [x11]
+	ld1	{v26.16b}, [x11]
 L_aes_gcm_decrypt_arm64_crypto_128_tag_loaded:
 	eor	v28.16b, v28.16b, v26.16b
 	mov	x16, v28.d[0]
@@ -14921,7 +14921,7 @@ L_aes_gcm_decrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_AARCH64_EOR3)
 .type	AES_GCM_encrypt_AARCH64_EOR3,@function
 .align	2
-AES_GCM_encrypt_AARCH64_EOR3:
+AES_GCM_encrypt_AARCH64_EOR3: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr, int, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_AARCH64_EOR3
@@ -14944,16 +14944,16 @@ _AES_GCM_encrypt_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	v27.16b, #0x87
 	eor	v26.16b, v26.16b, v26.16b
 	ushr	v27.2d, v27.2d, #56
-	ld1	{v22.2d}, [x10]
+	ld1	{v22.16b}, [x10]
 	cmp	w8, #0x40
 	csetm	x16, cc
 	cmp	w2, #32
@@ -15274,7 +15274,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_aad_done:
 	cbz	w14, L_aes_gcm_encrypt_arm64_crypto_eor3_aad_partial_done
 	eor	v28.16b, v28.16b, v28.16b
 	mov	w20, w14
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	w20, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_aad_start_dw
 	ldr	x19, [x7], #8
@@ -15300,7 +15300,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_aad_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_eor3_aad_start_byte
 L_aes_gcm_encrypt_arm64_crypto_eor3_aad_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v18.2d}, [x11]
+	ld1	{v18.16b}, [x11]
 	rbit	v18.16b, v18.16b
 	eor	v21.16b, v26.16b, v18.16b
 	#   X  = C * H^1
@@ -15359,7 +15359,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_nonce_done:
 	cbz	x24, L_aes_gcm_encrypt_arm64_crypto_eor3_nonce_partial_done
 	eor	v28.16b, v28.16b, v28.16b
 	mov	w20, w24
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	w20, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_nonce_start_dw
 	ldr	x19, [x3], #8
@@ -15385,7 +15385,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_nonce_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_eor3_nonce_start_byte
 L_aes_gcm_encrypt_arm64_crypto_eor3_nonce_end_bytes:
 	sub	x11, x11, x24
-	ld1	{v18.2d}, [x11]
+	ld1	{v18.16b}, [x11]
 	rbit	v18.16b, v18.16b
 	eor	v21.16b, v13.16b, v18.16b
 	#   X  = C * H^1
@@ -15427,7 +15427,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_nonce_partial_done:
 	mov	w15, v13.s[3]
 	rev	w15, w15
 L_aes_gcm_encrypt_arm64_crypto_eor3_done_nonce:
-	st1	{v13.2d}, [x12]
+	st1	{v13.16b}, [x12]
 	lsr	w14, w2, #4
 	cmp	w13, #12
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_start_128
@@ -15691,7 +15691,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_192_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x1], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -16030,7 +16030,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_192_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -16132,10 +16132,10 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_192_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_eor3_192_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x9], #0x40
-	ld1	{v12.2d}, [x9]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x9], #0x40
+	ld1	{v12.16b}, [x9]
 	cmp	w14, #1
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_192_done
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_eor3_192_start_1
@@ -16630,7 +16630,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_192_done:
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_eor3_192_partial_done
 	eor	v16.16b, v16.16b, v16.16b
 	mov	w19, w14
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_192_start_dw
 	ldr	x17, [x0], #8
@@ -16656,7 +16656,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_192_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_eor3_192_start_byte
 L_aes_gcm_encrypt_arm64_crypto_eor3_192_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v16.2d}, [x11]
+	ld1	{v16.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rev	w16, w15
@@ -16686,7 +16686,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_192_end_bytes:
 	aese	v14.16b, v11.16b
 	eor	v14.16b, v14.16b, v12.16b
 	eor	v16.16b, v16.16b, v14.16b
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	mov	w19, w14
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_192_out_start_dw
@@ -16719,7 +16719,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_192_start_zero:
 	strb	wzr, [x11], #1
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_eor3_192_start_zero
 	sub	x11, x11, #16
-	ld1	{v14.2d}, [x11]
+	ld1	{v14.16b}, [x11]
 	rbit	v14.16b, v14.16b
 	eor	v15.16b, v26.16b, v14.16b
 	#   X  = C * H^1
@@ -16738,7 +16738,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_192_start_zero:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_eor3_192_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -17111,7 +17111,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x1], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -17484,7 +17484,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -17586,10 +17586,10 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x9], #0x40
-	ld1	{v12.2d}, [x9], #16
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x9], #0x40
+	ld1	{v12.16b}, [x9], #16
 	cmp	w14, #1
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_256_done
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_1
@@ -17712,7 +17712,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -17898,7 +17898,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_both_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -18033,7 +18033,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_2:
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v11.16b
 	aesmc	v15.16b, v15.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -18133,7 +18133,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_done:
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_eor3_256_partial_done
 	eor	v16.16b, v16.16b, v16.16b
 	mov	w19, w14
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_dw
 	ldr	x17, [x0], #8
@@ -18159,7 +18159,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_byte
 L_aes_gcm_encrypt_arm64_crypto_eor3_256_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v16.2d}, [x11]
+	ld1	{v16.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rev	w16, w15
@@ -18195,7 +18195,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_end_bytes:
 	aese	v14.16b, v29.16b
 	eor	v14.16b, v14.16b, v30.16b
 	eor	v16.16b, v16.16b, v14.16b
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	mov	w19, w14
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_256_out_start_dw
@@ -18228,7 +18228,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_zero:
 	strb	wzr, [x11], #1
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_zero
 	sub	x11, x11, #16
-	ld1	{v14.2d}, [x11]
+	ld1	{v14.16b}, [x11]
 	rbit	v14.16b, v14.16b
 	eor	v15.16b, v26.16b, v14.16b
 	#   X  = C * H^1
@@ -18247,7 +18247,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_256_start_zero:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_eor3_256_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -18560,7 +18560,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_128_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x1], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -18865,7 +18865,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_128_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -18967,10 +18967,10 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_128_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_eor3_128_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d}, [x9], #32
-	ld1	{v10.2d}, [x9]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b}, [x9], #32
+	ld1	{v10.16b}, [x9]
 	cmp	w14, #1
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_128_done
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_eor3_128_start_1
@@ -19421,7 +19421,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_128_done:
 	b.eq	L_aes_gcm_encrypt_arm64_crypto_eor3_128_partial_done
 	eor	v16.16b, v16.16b, v16.16b
 	mov	w19, w14
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_128_start_dw
 	ldr	x17, [x0], #8
@@ -19447,7 +19447,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_128_start_byte:
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_eor3_128_start_byte
 L_aes_gcm_encrypt_arm64_crypto_eor3_128_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v16.2d}, [x11]
+	ld1	{v16.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rev	w16, w15
@@ -19473,7 +19473,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_128_end_bytes:
 	aese	v14.16b, v9.16b
 	eor	v14.16b, v14.16b, v10.16b
 	eor	v16.16b, v16.16b, v14.16b
-	st1	{v16.2d}, [x11]
+	st1	{v16.16b}, [x11]
 	mov	w19, w14
 	cmp	x19, #8
 	b.lt	L_aes_gcm_encrypt_arm64_crypto_eor3_128_out_start_dw
@@ -19506,7 +19506,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_128_start_zero:
 	strb	wzr, [x11], #1
 	b.ne	L_aes_gcm_encrypt_arm64_crypto_eor3_128_start_zero
 	sub	x11, x11, #16
-	ld1	{v14.2d}, [x11]
+	ld1	{v14.16b}, [x11]
 	rbit	v14.16b, v14.16b
 	eor	v15.16b, v26.16b, v14.16b
 	#   X  = C * H^1
@@ -19525,7 +19525,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_128_start_zero:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_arm64_crypto_eor3_128_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -19620,7 +19620,7 @@ L_aes_gcm_encrypt_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_AARCH64_EOR3)
 .type	AES_GCM_decrypt_AARCH64_EOR3,@function
 .align	2
-AES_GCM_decrypt_AARCH64_EOR3:
+AES_GCM_decrypt_AARCH64_EOR3: WC_ASM_FILC(int(ptr, ptr, int, ptr, int, ptr, int, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_AARCH64_EOR3
@@ -19643,16 +19643,16 @@ _AES_GCM_decrypt_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ldr	w8, [x29, #144]
-	ldr	x9, [x29, #152]
-	ldr	x10, [x29, #160]
-	ldr	x11, [x29, #168]
-	ldr	x12, [x29, #176]
-	ldr	w13, [x29, #184]
+	ldr	w8, [sp, #144]
+	ldr	x9, [sp, #152]
+	ldr	x10, [sp, #160]
+	ldr	x11, [sp, #168]
+	ldr	x12, [sp, #176]
+	ldr	w13, [sp, #184]
 	movi	v27.16b, #0x87
 	eor	v26.16b, v26.16b, v26.16b
 	ushr	v27.2d, v27.2d, #56
-	ld1	{v22.2d}, [x10]
+	ld1	{v22.16b}, [x10]
 	cmp	w8, #0x40
 	csetm	x16, cc
 	cmp	w2, #32
@@ -19973,7 +19973,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_aad_done:
 	cbz	w14, L_aes_gcm_decrypt_arm64_crypto_eor3_aad_partial_done
 	eor	v28.16b, v28.16b, v28.16b
 	mov	w20, w14
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	w20, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_aad_start_dw
 	ldr	x19, [x7], #8
@@ -19999,7 +19999,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_aad_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_aad_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_aad_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v18.2d}, [x11]
+	ld1	{v18.16b}, [x11]
 	rbit	v18.16b, v18.16b
 	eor	v21.16b, v26.16b, v18.16b
 	#   X  = C * H^1
@@ -20058,7 +20058,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_nonce_done:
 	cbz	x24, L_aes_gcm_decrypt_arm64_crypto_eor3_nonce_partial_done
 	eor	v28.16b, v28.16b, v28.16b
 	mov	w20, w24
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	w20, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_nonce_start_dw
 	ldr	x19, [x3], #8
@@ -20084,7 +20084,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_nonce_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_nonce_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_nonce_end_bytes:
 	sub	x11, x11, x24
-	ld1	{v18.2d}, [x11]
+	ld1	{v18.16b}, [x11]
 	rbit	v18.16b, v18.16b
 	eor	v21.16b, v13.16b, v18.16b
 	#   X  = C * H^1
@@ -20126,7 +20126,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_nonce_partial_done:
 	mov	w15, v13.s[3]
 	rev	w15, w15
 L_aes_gcm_decrypt_arm64_crypto_eor3_done_nonce:
-	st1	{v13.2d}, [x12]
+	st1	{v13.16b}, [x12]
 	lsr	w14, w2, #4
 	cmp	w13, #12
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_start_128
@@ -20390,7 +20390,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x1], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -20729,7 +20729,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -20831,10 +20831,10 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_arm64_crypto_eor3_192_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x9], #0x40
-	ld1	{v12.2d}, [x9]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x9], #0x40
+	ld1	{v12.16b}, [x9]
 	cmp	w14, #1
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_192_done
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_eor3_192_start_1
@@ -21330,7 +21330,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_done:
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_eor3_192_partial_done
 	eor	v15.16b, v15.16b, v15.16b
 	mov	w19, w14
-	st1	{v15.2d}, [x11]
+	st1	{v15.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_192_start_dw
 	ldr	x17, [x0], #8
@@ -21356,7 +21356,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_192_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_192_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v15.2d}, [x11]
+	ld1	{v15.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rbit	v15.16b, v15.16b
@@ -21404,7 +21404,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_end_bytes:
 	# Done GHASH
 	rbit	v15.16b, v15.16b
 	eor	v14.16b, v14.16b, v15.16b
-	st1	{v14.2d}, [x11]
+	st1	{v14.16b}, [x11]
 	cmp	w14, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_192_out_start_dw
 	ldr	x17, [x11], #8
@@ -21430,7 +21430,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_out_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_192_out_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_192_out_end_bytes:
 L_aes_gcm_decrypt_arm64_crypto_eor3_192_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -21485,7 +21485,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_part_tag:
 	ubfiz	x6, x6, #0, #32
 	eor	v28.16b, v28.16b, v28.16b
 	mov	x17, x6
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	x17, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_192_tag_start_dw
 	ldr	x16, [x5], #8
@@ -21511,9 +21511,9 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_tag_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_192_tag_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_192_tag_end_bytes:
 	sub	x11, x11, x6
-	ld1	{v28.2d}, [x11]
+	ld1	{v28.16b}, [x11]
 	mov	x17, #16
-	st1	{v26.2d}, [x11]
+	st1	{v26.16b}, [x11]
 	sub	x17, x17, x6
 	add	x11, x11, x6
 L_aes_gcm_decrypt_arm64_crypto_eor3_192_calc_tag_byte:
@@ -21521,7 +21521,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_192_calc_tag_byte:
 	subs	x17, x17, #1
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_192_calc_tag_byte
 	subs	x11, x11, #16
-	ld1	{v26.2d}, [x11]
+	ld1	{v26.16b}, [x11]
 L_aes_gcm_decrypt_arm64_crypto_eor3_192_tag_loaded:
 	eor	v28.16b, v28.16b, v26.16b
 	mov	x16, v28.d[0]
@@ -21827,7 +21827,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x1], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -22200,7 +22200,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -22302,10 +22302,10 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_arm64_crypto_eor3_256_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x9], #0x40
-	ld1	{v12.2d}, [x9], #16
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x9], #0x40
+	ld1	{v12.16b}, [x9], #16
 	cmp	w14, #1
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_256_done
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_eor3_256_start_1
@@ -22428,7 +22428,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_start_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -22614,7 +22614,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_both_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -22749,7 +22749,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_start_2:
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v11.16b
 	aesmc	v15.16b, v15.16b
-	ld1	{v29.2d, v30.2d}, [x9]
+	ld1	{v29.16b, v30.16b}, [x9]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -22849,7 +22849,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_done:
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_eor3_256_partial_done
 	eor	v15.16b, v15.16b, v15.16b
 	mov	w19, w14
-	st1	{v15.2d}, [x11]
+	st1	{v15.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_256_start_dw
 	ldr	x17, [x0], #8
@@ -22875,7 +22875,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_256_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_256_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v15.2d}, [x11]
+	ld1	{v15.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rbit	v15.16b, v15.16b
@@ -22929,7 +22929,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_end_bytes:
 	eor	v14.16b, v14.16b, v30.16b
 	rbit	v15.16b, v15.16b
 	eor	v14.16b, v14.16b, v15.16b
-	st1	{v14.2d}, [x11]
+	st1	{v14.16b}, [x11]
 	cmp	w14, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_256_out_start_dw
 	ldr	x17, [x11], #8
@@ -22955,7 +22955,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_out_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_256_out_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_256_out_end_bytes:
 L_aes_gcm_decrypt_arm64_crypto_eor3_256_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -23018,7 +23018,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_part_tag:
 	ubfiz	x6, x6, #0, #32
 	eor	v28.16b, v28.16b, v28.16b
 	mov	x17, x6
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	x17, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_256_tag_start_dw
 	ldr	x16, [x5], #8
@@ -23044,9 +23044,9 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_tag_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_256_tag_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_256_tag_end_bytes:
 	sub	x11, x11, x6
-	ld1	{v28.2d}, [x11]
+	ld1	{v28.16b}, [x11]
 	mov	x17, #16
-	st1	{v26.2d}, [x11]
+	st1	{v26.16b}, [x11]
 	sub	x17, x17, x6
 	add	x11, x11, x6
 L_aes_gcm_decrypt_arm64_crypto_eor3_256_calc_tag_byte:
@@ -23054,7 +23054,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_256_calc_tag_byte:
 	subs	x17, x17, #1
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_256_calc_tag_byte
 	subs	x11, x11, #16
-	ld1	{v26.2d}, [x11]
+	ld1	{v26.16b}, [x11]
 L_aes_gcm_decrypt_arm64_crypto_eor3_256_tag_loaded:
 	eor	v28.16b, v28.16b, v26.16b
 	mov	x16, v28.d[0]
@@ -23292,7 +23292,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x1], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x1], #0x40
 	cmp	w14, #8
@@ -23597,7 +23597,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x12]
+	ld1	{v13.16b}, [x12]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -23699,10 +23699,10 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_arm64_crypto_eor3_128_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x9], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x9], #0x40
-	ld1	{v8.2d, v9.2d}, [x9], #32
-	ld1	{v10.2d}, [x9]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x9], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x9], #0x40
+	ld1	{v8.16b, v9.16b}, [x9], #32
+	ld1	{v10.16b}, [x9]
 	cmp	w14, #1
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_128_done
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_eor3_128_start_1
@@ -24153,7 +24153,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_done:
 	b.eq	L_aes_gcm_decrypt_arm64_crypto_eor3_128_partial_done
 	eor	v15.16b, v15.16b, v15.16b
 	mov	w19, w14
-	st1	{v15.2d}, [x11]
+	st1	{v15.16b}, [x11]
 	cmp	x19, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_128_start_dw
 	ldr	x17, [x0], #8
@@ -24179,7 +24179,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_128_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_128_end_bytes:
 	sub	x11, x11, x14
-	ld1	{v15.2d}, [x11]
+	ld1	{v15.16b}, [x11]
 	add	w15, w15, #1
 	mov	v14.16b, v13.16b
 	rbit	v15.16b, v15.16b
@@ -24223,7 +24223,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_end_bytes:
 	# Done GHASH
 	rbit	v15.16b, v15.16b
 	eor	v14.16b, v14.16b, v15.16b
-	st1	{v14.2d}, [x11]
+	st1	{v14.16b}, [x11]
 	cmp	w14, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_128_out_start_dw
 	ldr	x17, [x11], #8
@@ -24249,7 +24249,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_out_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_128_out_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_128_out_end_bytes:
 L_aes_gcm_decrypt_arm64_crypto_eor3_128_partial_done:
-	ld1	{v14.2d}, [x12]
+	ld1	{v14.16b}, [x12]
 	ubfiz	x8, x8, #3, #32
 	rbit	x8, x8
 	mov	v28.d[0], x8
@@ -24300,7 +24300,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_part_tag:
 	ubfiz	x6, x6, #0, #32
 	eor	v28.16b, v28.16b, v28.16b
 	mov	x17, x6
-	st1	{v28.2d}, [x11]
+	st1	{v28.16b}, [x11]
 	cmp	x17, #8
 	b.lt	L_aes_gcm_decrypt_arm64_crypto_eor3_128_tag_start_dw
 	ldr	x16, [x5], #8
@@ -24326,9 +24326,9 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_tag_start_byte:
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_128_tag_start_byte
 L_aes_gcm_decrypt_arm64_crypto_eor3_128_tag_end_bytes:
 	sub	x11, x11, x6
-	ld1	{v28.2d}, [x11]
+	ld1	{v28.16b}, [x11]
 	mov	x17, #16
-	st1	{v26.2d}, [x11]
+	st1	{v26.16b}, [x11]
 	sub	x17, x17, x6
 	add	x11, x11, x6
 L_aes_gcm_decrypt_arm64_crypto_eor3_128_calc_tag_byte:
@@ -24336,7 +24336,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_128_calc_tag_byte:
 	subs	x17, x17, #1
 	b.ne	L_aes_gcm_decrypt_arm64_crypto_eor3_128_calc_tag_byte
 	subs	x11, x11, #16
-	ld1	{v26.2d}, [x11]
+	ld1	{v26.16b}, [x11]
 L_aes_gcm_decrypt_arm64_crypto_eor3_128_tag_loaded:
 	eor	v28.16b, v28.16b, v26.16b
 	mov	x16, v28.d[0]
@@ -24370,7 +24370,7 @@ L_aes_gcm_decrypt_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_init_AARCH64)
 .type	AES_GCM_init_AARCH64,@function
 .align	2
-AES_GCM_init_AARCH64:
+AES_GCM_init_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_init_AARCH64
@@ -24383,7 +24383,7 @@ _AES_GCM_init_AARCH64:
 	stp	d8, d9, [x29, #16]
 	stp	d10, d11, [x29, #32]
 	movi	v6.16b, #0x87
-	ld1	{v5.2d}, [x4]
+	ld1	{v5.16b}, [x4]
 	ushr	v6.2d, v6.2d, #56
 	# Load Nonce
 	cmp	w3, #12
@@ -24426,7 +24426,7 @@ L_aes_gcm_init_arm64_crypto_done:
 	cbz	x13, L_aes_gcm_init_arm64_crypto_partial_done
 	eor	v7.16b, v7.16b, v7.16b
 	mov	w12, w13
-	st1	{v7.2d}, [x6]
+	st1	{v7.16b}, [x6]
 	cmp	w12, #8
 	b.lt	L_aes_gcm_init_arm64_crypto_start_dw
 	ldr	x11, [x2], #8
@@ -24452,7 +24452,7 @@ L_aes_gcm_init_arm64_crypto_start_byte:
 	b.ne	L_aes_gcm_init_arm64_crypto_start_byte
 L_aes_gcm_init_arm64_crypto_end_bytes:
 	sub	x6, x6, x13
-	ld1	{v0.2d}, [x6]
+	ld1	{v0.16b}, [x6]
 	rbit	v0.16b, v0.16b
 	eor	v3.16b, v4.16b, v0.16b
 	#   X  = C * H^1
@@ -24496,8 +24496,8 @@ L_aes_gcm_init_arm64_crypto_partial_done:
 	mov	w8, v4.s[3]
 	rev	w8, w8
 L_aes_gcm_init_arm64_crypto_done_nonce:
-	st1	{v4.2d}, [x5]
-	ld1	{v7.2d, v8.2d, v9.2d, v10.2d}, [x0], #0x40
+	st1	{v4.16b}, [x5]
+	ld1	{v7.16b, v8.16b, v9.16b, v10.16b}, [x0], #0x40
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
@@ -24506,7 +24506,7 @@ L_aes_gcm_init_arm64_crypto_done_nonce:
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v10.16b
 	aesmc	v4.16b, v4.16b
-	ld1	{v7.2d, v8.2d, v9.2d, v10.2d}, [x0], #0x40
+	ld1	{v7.16b, v8.16b, v9.16b, v10.16b}, [x0], #0x40
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
@@ -24516,27 +24516,27 @@ L_aes_gcm_init_arm64_crypto_done_nonce:
 	aese	v4.16b, v10.16b
 	aesmc	v4.16b, v4.16b
 	subs	w1, w1, #10
-	ld1	{v7.2d, v8.2d}, [x0], #32
+	ld1	{v7.16b, v8.16b}, [x0], #32
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
 	b.eq	L_aes_gcm_init_arm64_crypto_round_done
-	ld1	{v7.2d, v8.2d}, [x0], #32
+	ld1	{v7.16b, v8.16b}, [x0], #32
 	subs	w1, w1, #2
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
 	b.eq	L_aes_gcm_init_arm64_crypto_round_done
-	ld1	{v7.2d, v8.2d}, [x0], #32
+	ld1	{v7.16b, v8.16b}, [x0], #32
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
 L_aes_gcm_init_arm64_crypto_round_done:
-	ld1	{v7.2d}, [x0]
+	ld1	{v7.16b}, [x0]
 	eor	v4.16b, v4.16b, v7.16b
-	st1	{v4.2d}, [x6]
+	st1	{v4.16b}, [x6]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	x29, x30, [sp], #48
@@ -24550,7 +24550,7 @@ L_aes_gcm_init_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_ghash_block_AARCH64)
 .type	AES_GCM_ghash_block_AARCH64,@function
 .align	2
-AES_GCM_ghash_block_AARCH64:
+AES_GCM_ghash_block_AARCH64: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_ghash_block_AARCH64
@@ -24561,11 +24561,11 @@ _AES_GCM_ghash_block_AARCH64:
 	stp	x29, x30, [sp, #-32]!
 	add	x29, sp, #0
 	stp	d8, d9, [x29, #16]
-	ld1	{v6.2d}, [x1]
+	ld1	{v6.16b}, [x1]
 	movi	v7.16b, #0x87
-	ld1	{v5.2d}, [x2]
+	ld1	{v5.16b}, [x2]
 	ushr	v7.2d, v7.2d, #56
-	ld1	{v4.2d}, [x0]
+	ld1	{v4.16b}, [x0]
 	rbit	v4.16b, v4.16b
 	eor	v8.16b, v6.16b, v4.16b
 	#   X  = C * H^1
@@ -24584,7 +24584,7 @@ _AES_GCM_ghash_block_AARCH64:
 	mov	v0.d[1], v3.d[0]
 	eor	v6.16b, v0.16b, v2.16b
 	# Done GHASH
-	st1	{v6.2d}, [x1]
+	st1	{v6.16b}, [x1]
 	ldp	d8, d9, [x29, #16]
 	ldp	x29, x30, [sp], #32
 	ret
@@ -24597,7 +24597,7 @@ _AES_GCM_ghash_block_AARCH64:
 WC_ASM_ATT_HIDDEN(AES_GCM_aad_update_AARCH64)
 .type	AES_GCM_aad_update_AARCH64,@function
 .align	2
-AES_GCM_aad_update_AARCH64:
+AES_GCM_aad_update_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_aad_update_AARCH64
@@ -24611,9 +24611,9 @@ _AES_GCM_aad_update_AARCH64:
 	stp	d10, d11, [x29, #32]
 	stp	d12, d13, [x29, #48]
 	stp	d14, d15, [x29, #64]
-	ld1	{v20.2d}, [x2]
+	ld1	{v20.16b}, [x2]
 	movi	v21.16b, #0x87
-	ld1	{v12.2d}, [x3]
+	ld1	{v12.16b}, [x3]
 	ushr	v21.2d, v21.2d, #56
 	cmp	x1, #0x40
 	b.lt	L_aes_gcm_aad_update_arm64_crypto_h_done
@@ -24937,7 +24937,7 @@ L_aes_gcm_aad_update_arm64_crypto_both_1:
 	subs	x1, x1, #1
 	b.ne	L_aes_gcm_aad_update_arm64_crypto_both_1
 L_aes_gcm_aad_update_arm64_crypto_done:
-	st1	{v20.2d}, [x2]
+	st1	{v20.16b}, [x2]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]
@@ -24953,7 +24953,7 @@ L_aes_gcm_aad_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_block_AARCH64)
 .type	AES_GCM_encrypt_block_AARCH64,@function
 .align	2
-AES_GCM_encrypt_block_AARCH64:
+AES_GCM_encrypt_block_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_block_AARCH64
@@ -24961,15 +24961,15 @@ WC_ASM_ATT_HIDDEN(_AES_GCM_encrypt_block_AARCH64)
 .p2align	2
 _AES_GCM_encrypt_block_AARCH64:
 #endif /* __APPLE__ */
-	ld1	{v5.2d}, [x4]
-	ld1	{v4.2d}, [x3]
+	ld1	{v5.16b}, [x4]
+	ld1	{v4.16b}, [x3]
 	mov	w5, v5.s[3]
 	rev	w5, w5
 	add	w5, w5, #1
 	rev	w5, w5
 	mov	v5.s[3], w5
-	st1	{v5.2d}, [x4]
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
+	st1	{v5.16b}, [x4]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
@@ -24978,7 +24978,7 @@ _AES_GCM_encrypt_block_AARCH64:
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v3.16b
 	aesmc	v5.16b, v5.16b
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
@@ -24988,28 +24988,28 @@ _AES_GCM_encrypt_block_AARCH64:
 	aese	v5.16b, v3.16b
 	aesmc	v5.16b, v5.16b
 	subs	w1, w1, #10
-	ld1	{v0.2d, v1.2d}, [x0], #32
+	ld1	{v0.16b, v1.16b}, [x0], #32
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
 	b.eq	L_aes_gcm_encrypt_block_arm64_crypto_round_done
-	ld1	{v0.2d, v1.2d}, [x0], #32
+	ld1	{v0.16b, v1.16b}, [x0], #32
 	subs	w1, w1, #2
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
 	b.eq	L_aes_gcm_encrypt_block_arm64_crypto_round_done
-	ld1	{v0.2d, v1.2d}, [x0], #32
+	ld1	{v0.16b, v1.16b}, [x0], #32
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
 L_aes_gcm_encrypt_block_arm64_crypto_round_done:
-	ld1	{v0.2d}, [x0]
+	ld1	{v0.16b}, [x0]
 	eor	v5.16b, v5.16b, v0.16b
 	eor	v4.16b, v4.16b, v5.16b
-	st1	{v4.2d}, [x2]
+	st1	{v4.16b}, [x2]
 	ret
 #ifndef __APPLE__
 	.size	AES_GCM_encrypt_block_AARCH64,.-AES_GCM_encrypt_block_AARCH64
@@ -25020,7 +25020,7 @@ L_aes_gcm_encrypt_block_arm64_crypto_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_update_AARCH64)
 .type	AES_GCM_encrypt_update_AARCH64,@function
 .align	2
-AES_GCM_encrypt_update_AARCH64:
+AES_GCM_encrypt_update_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_update_AARCH64
@@ -25035,11 +25035,11 @@ _AES_GCM_encrypt_update_AARCH64:
 	stp	d10, d11, [x29, #48]
 	stp	d12, d13, [x29, #64]
 	stp	d14, d15, [x29, #80]
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	movi	v27.16b, #0x87
-	ld1	{v26.2d}, [x5]
+	ld1	{v26.16b}, [x5]
 	ushr	v27.2d, v27.2d, #56
-	ld1	{v22.2d}, [x6]
+	ld1	{v22.16b}, [x6]
 	mov	w9, v13.s[3]
 	rev	w9, w9
 	cmp	w4, #32
@@ -25395,7 +25395,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_192_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x2], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -25742,7 +25742,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_192_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -25852,10 +25852,10 @@ L_aes_gcm_encrypt_update_arm64_crypto_192_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_update_arm64_crypto_192_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x0], #0x40
-	ld1	{v12.2d}, [x0]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x0], #0x40
+	ld1	{v12.16b}, [x0]
 	cmp	w8, #1
 	b.lt	L_aes_gcm_encrypt_update_arm64_crypto_192_done
 	b.eq	L_aes_gcm_encrypt_update_arm64_crypto_192_start_1
@@ -26653,7 +26653,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_256_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x2], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -27034,7 +27034,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_256_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -27144,10 +27144,10 @@ L_aes_gcm_encrypt_update_arm64_crypto_256_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_update_arm64_crypto_256_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x0], #0x40
-	ld1	{v12.2d}, [x0], #16
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x0], #0x40
+	ld1	{v12.16b}, [x0], #16
 	cmp	w8, #1
 	b.lt	L_aes_gcm_encrypt_update_arm64_crypto_256_done
 	b.eq	L_aes_gcm_encrypt_update_arm64_crypto_256_start_1
@@ -27270,7 +27270,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_256_start_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -27460,7 +27460,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_256_both_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -27599,7 +27599,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_256_start_2:
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v11.16b
 	aesmc	v15.16b, v15.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -27926,7 +27926,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_128_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x2], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -28239,7 +28239,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_128_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -28349,10 +28349,10 @@ L_aes_gcm_encrypt_update_arm64_crypto_128_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_update_arm64_crypto_128_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d}, [x0], #32
-	ld1	{v10.2d}, [x0]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b}, [x0], #32
+	ld1	{v10.16b}, [x0]
 	cmp	w8, #1
 	b.lt	L_aes_gcm_encrypt_update_arm64_crypto_128_done
 	b.eq	L_aes_gcm_encrypt_update_arm64_crypto_128_start_1
@@ -28814,8 +28814,8 @@ L_aes_gcm_encrypt_update_arm64_crypto_128_done:
 L_aes_gcm_encrypt_update_arm64_crypto_done:
 	rev	w9, w9
 	mov	v13.s[3], w9
-	st1	{v26.2d}, [x5]
-	st1	{v13.2d}, [x7]
+	st1	{v26.16b}, [x5]
+	st1	{v13.16b}, [x7]
 	ldr	x17, [x29, #24]
 	ldp	d8, d9, [x29, #32]
 	ldp	d10, d11, [x29, #48]
@@ -28832,7 +28832,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_final_AARCH64)
 .type	AES_GCM_encrypt_final_AARCH64,@function
 .align	2
-AES_GCM_encrypt_final_AARCH64:
+AES_GCM_encrypt_final_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_final_AARCH64
@@ -28840,11 +28840,11 @@ WC_ASM_ATT_HIDDEN(_AES_GCM_encrypt_final_AARCH64)
 .p2align	2
 _AES_GCM_encrypt_final_AARCH64:
 #endif /* __APPLE__ */
-	ld1	{v5.2d}, [x0]
+	ld1	{v5.16b}, [x0]
 	movi	v6.16b, #0x87
-	ld1	{v4.2d}, [x5]
+	ld1	{v4.16b}, [x5]
 	ushr	v6.2d, v6.2d, #56
-	ld1	{v7.2d}, [x6]
+	ld1	{v7.16b}, [x6]
 	ubfiz	x4, x4, #3, #32
 	rbit	x4, x4
 	mov	v0.d[0], x4
@@ -28910,7 +28910,7 @@ L_aes_gcm_encrypt_final_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_update_AARCH64)
 .type	AES_GCM_decrypt_update_AARCH64,@function
 .align	2
-AES_GCM_decrypt_update_AARCH64:
+AES_GCM_decrypt_update_AARCH64: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_update_AARCH64
@@ -28925,11 +28925,11 @@ _AES_GCM_decrypt_update_AARCH64:
 	stp	d10, d11, [x29, #48]
 	stp	d12, d13, [x29, #64]
 	stp	d14, d15, [x29, #80]
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	movi	v27.16b, #0x87
-	ld1	{v26.2d}, [x5]
+	ld1	{v26.16b}, [x5]
 	ushr	v27.2d, v27.2d, #56
-	ld1	{v22.2d}, [x6]
+	ld1	{v22.16b}, [x6]
 	mov	w9, v13.s[3]
 	rev	w9, w9
 	cmp	w4, #32
@@ -29285,7 +29285,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_192_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x2], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -29632,7 +29632,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_192_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -29742,10 +29742,10 @@ L_aes_gcm_decrypt_update_arm64_crypto_192_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_update_arm64_crypto_192_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x0], #0x40
-	ld1	{v12.2d}, [x0]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x0], #0x40
+	ld1	{v12.16b}, [x0]
 	cmp	w8, #1
 	b.lt	L_aes_gcm_decrypt_update_arm64_crypto_192_done
 	b.eq	L_aes_gcm_decrypt_update_arm64_crypto_192_start_1
@@ -30544,7 +30544,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_256_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x2], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -30925,7 +30925,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_256_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -31035,10 +31035,10 @@ L_aes_gcm_decrypt_update_arm64_crypto_256_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_update_arm64_crypto_256_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x0], #0x40
-	ld1	{v12.2d}, [x0], #16
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x0], #0x40
+	ld1	{v12.16b}, [x0], #16
 	cmp	w8, #1
 	b.lt	L_aes_gcm_decrypt_update_arm64_crypto_256_done
 	b.eq	L_aes_gcm_decrypt_update_arm64_crypto_256_start_1
@@ -31161,7 +31161,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_256_start_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -31351,7 +31351,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_256_both_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -31490,7 +31490,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_256_start_2:
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v11.16b
 	aesmc	v15.16b, v15.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -31817,7 +31817,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_128_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x2], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -32130,7 +32130,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_128_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -32240,10 +32240,10 @@ L_aes_gcm_decrypt_update_arm64_crypto_128_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_update_arm64_crypto_128_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d}, [x0], #32
-	ld1	{v10.2d}, [x0]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b}, [x0], #32
+	ld1	{v10.16b}, [x0]
 	cmp	w8, #1
 	b.lt	L_aes_gcm_decrypt_update_arm64_crypto_128_done
 	b.eq	L_aes_gcm_decrypt_update_arm64_crypto_128_start_1
@@ -32705,8 +32705,8 @@ L_aes_gcm_decrypt_update_arm64_crypto_128_done:
 L_aes_gcm_decrypt_update_arm64_crypto_done:
 	rev	w9, w9
 	mov	v13.s[3], w9
-	st1	{v26.2d}, [x5]
-	st1	{v13.2d}, [x7]
+	st1	{v26.16b}, [x5]
+	st1	{v13.16b}, [x7]
 	ldr	x17, [x29, #24]
 	ldp	d8, d9, [x29, #32]
 	ldp	d10, d11, [x29, #48]
@@ -32723,7 +32723,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_final_AARCH64)
 .type	AES_GCM_decrypt_final_AARCH64,@function
 .align	2
-AES_GCM_decrypt_final_AARCH64:
+AES_GCM_decrypt_final_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_final_AARCH64
@@ -32731,11 +32731,11 @@ WC_ASM_ATT_HIDDEN(_AES_GCM_decrypt_final_AARCH64)
 .p2align	2
 _AES_GCM_decrypt_final_AARCH64:
 #endif /* __APPLE__ */
-	ld1	{v5.2d}, [x0]
+	ld1	{v5.16b}, [x0]
 	movi	v6.16b, #0x87
-	ld1	{v4.2d}, [x5]
+	ld1	{v4.16b}, [x5]
 	ushr	v6.2d, v6.2d, #56
-	ld1	{v7.2d}, [x6]
+	ld1	{v7.16b}, [x6]
 	ubfiz	x4, x4, #3, #32
 	rbit	x4, x4
 	mov	v0.d[0], x4
@@ -32767,7 +32767,7 @@ L_aes_gcm_decrypt_final_arm64_crypto_part_tag:
 	ubfiz	x2, x2, #0, #32
 	eor	v0.16b, v0.16b, v0.16b
 	mov	x10, x2
-	st1	{v0.2d}, [x0]
+	st1	{v0.16b}, [x0]
 	cmp	x10, #8
 	b.lt	L_aes_gcm_decrypt_final_arm64_crypto_tag_start_dw
 	ldr	x9, [x1], #8
@@ -32793,9 +32793,9 @@ L_aes_gcm_decrypt_final_arm64_crypto_tag_start_byte:
 	b.ne	L_aes_gcm_decrypt_final_arm64_crypto_tag_start_byte
 L_aes_gcm_decrypt_final_arm64_crypto_tag_end_bytes:
 	sub	x0, x0, x2
-	ld1	{v0.2d}, [x0]
+	ld1	{v0.16b}, [x0]
 	mov	x10, #16
-	st1	{v5.2d}, [x0]
+	st1	{v5.16b}, [x0]
 	sub	x10, x10, x2
 	add	x0, x0, x2
 L_aes_gcm_decrypt_final_arm64_crypto_calc_tag_byte:
@@ -32803,7 +32803,7 @@ L_aes_gcm_decrypt_final_arm64_crypto_calc_tag_byte:
 	subs	x10, x10, #1
 	b.ne	L_aes_gcm_decrypt_final_arm64_crypto_calc_tag_byte
 	subs	x0, x0, #16
-	ld1	{v5.2d}, [x0]
+	ld1	{v5.16b}, [x0]
 L_aes_gcm_decrypt_final_arm64_crypto_tag_loaded:
 	eor	v0.16b, v0.16b, v5.16b
 	mov	x9, v0.d[0]
@@ -32830,7 +32830,7 @@ L_aes_gcm_decrypt_final_arm64_crypto_tag_loaded:
 WC_ASM_ATT_HIDDEN(AES_GCM_init_AARCH64_EOR3)
 .type	AES_GCM_init_AARCH64_EOR3,@function
 .align	2
-AES_GCM_init_AARCH64_EOR3:
+AES_GCM_init_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_init_AARCH64_EOR3
@@ -32848,7 +32848,7 @@ _AES_GCM_init_AARCH64_EOR3:
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
 	movi	v6.16b, #0x87
-	ld1	{v5.2d}, [x4]
+	ld1	{v5.16b}, [x4]
 	ushr	v6.2d, v6.2d, #56
 	# Load Nonce
 	cmp	w3, #12
@@ -32890,7 +32890,7 @@ L_aes_gcm_init_arm64_crypto_eor3_done:
 	cbz	x13, L_aes_gcm_init_arm64_crypto_eor3_partial_done
 	eor	v7.16b, v7.16b, v7.16b
 	mov	w12, w13
-	st1	{v7.2d}, [x6]
+	st1	{v7.16b}, [x6]
 	cmp	w12, #8
 	b.lt	L_aes_gcm_init_arm64_crypto_eor3_start_dw
 	ldr	x11, [x2], #8
@@ -32916,7 +32916,7 @@ L_aes_gcm_init_arm64_crypto_eor3_start_byte:
 	b.ne	L_aes_gcm_init_arm64_crypto_eor3_start_byte
 L_aes_gcm_init_arm64_crypto_eor3_end_bytes:
 	sub	x6, x6, x13
-	ld1	{v0.2d}, [x6]
+	ld1	{v0.16b}, [x6]
 	rbit	v0.16b, v0.16b
 	eor	v3.16b, v4.16b, v0.16b
 	#   X  = C * H^1
@@ -32958,8 +32958,8 @@ L_aes_gcm_init_arm64_crypto_eor3_partial_done:
 	mov	w8, v4.s[3]
 	rev	w8, w8
 L_aes_gcm_init_arm64_crypto_eor3_done_nonce:
-	st1	{v4.2d}, [x5]
-	ld1	{v7.2d, v8.2d, v9.2d, v10.2d}, [x0], #0x40
+	st1	{v4.16b}, [x5]
+	ld1	{v7.16b, v8.16b, v9.16b, v10.16b}, [x0], #0x40
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
@@ -32968,7 +32968,7 @@ L_aes_gcm_init_arm64_crypto_eor3_done_nonce:
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v10.16b
 	aesmc	v4.16b, v4.16b
-	ld1	{v7.2d, v8.2d, v9.2d, v10.2d}, [x0], #0x40
+	ld1	{v7.16b, v8.16b, v9.16b, v10.16b}, [x0], #0x40
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
@@ -32978,27 +32978,27 @@ L_aes_gcm_init_arm64_crypto_eor3_done_nonce:
 	aese	v4.16b, v10.16b
 	aesmc	v4.16b, v4.16b
 	subs	w1, w1, #10
-	ld1	{v7.2d, v8.2d}, [x0], #32
+	ld1	{v7.16b, v8.16b}, [x0], #32
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
 	b.eq	L_aes_gcm_init_arm64_crypto_eor3_round_done
-	ld1	{v7.2d, v8.2d}, [x0], #32
+	ld1	{v7.16b, v8.16b}, [x0], #32
 	subs	w1, w1, #2
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
 	b.eq	L_aes_gcm_init_arm64_crypto_eor3_round_done
-	ld1	{v7.2d, v8.2d}, [x0], #32
+	ld1	{v7.16b, v8.16b}, [x0], #32
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v7.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v8.16b
 L_aes_gcm_init_arm64_crypto_eor3_round_done:
-	ld1	{v7.2d}, [x0]
+	ld1	{v7.16b}, [x0]
 	eor	v4.16b, v4.16b, v7.16b
-	st1	{v4.2d}, [x6]
+	st1	{v4.16b}, [x6]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	x29, x30, [sp], #48
@@ -33012,7 +33012,7 @@ L_aes_gcm_init_arm64_crypto_eor3_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_ghash_block_AARCH64_EOR3)
 .type	AES_GCM_ghash_block_AARCH64_EOR3,@function
 .align	2
-AES_GCM_ghash_block_AARCH64_EOR3:
+AES_GCM_ghash_block_AARCH64_EOR3: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_ghash_block_AARCH64_EOR3
@@ -33028,11 +33028,11 @@ _AES_GCM_ghash_block_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ld1	{v6.2d}, [x1]
+	ld1	{v6.16b}, [x1]
 	movi	v7.16b, #0x87
-	ld1	{v5.2d}, [x2]
+	ld1	{v5.16b}, [x2]
 	ushr	v7.2d, v7.2d, #56
-	ld1	{v4.2d}, [x0]
+	ld1	{v4.16b}, [x0]
 	rbit	v4.16b, v4.16b
 	eor	v8.16b, v6.16b, v4.16b
 	#   X  = C * H^1
@@ -33050,7 +33050,7 @@ _AES_GCM_ghash_block_AARCH64_EOR3:
 	mov	v0.d[1], v3.d[0]
 	eor	v6.16b, v0.16b, v2.16b
 	# Done GHASH
-	st1	{v6.2d}, [x1]
+	st1	{v6.16b}, [x1]
 	ldp	d8, d9, [x29, #16]
 	ldp	x29, x30, [sp], #32
 	ret
@@ -33063,7 +33063,7 @@ _AES_GCM_ghash_block_AARCH64_EOR3:
 WC_ASM_ATT_HIDDEN(AES_GCM_aad_update_AARCH64_EOR3)
 .type	AES_GCM_aad_update_AARCH64_EOR3,@function
 .align	2
-AES_GCM_aad_update_AARCH64_EOR3:
+AES_GCM_aad_update_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_aad_update_AARCH64_EOR3
@@ -33082,9 +33082,9 @@ _AES_GCM_aad_update_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ld1	{v20.2d}, [x2]
+	ld1	{v20.16b}, [x2]
 	movi	v21.16b, #0x87
-	ld1	{v12.2d}, [x3]
+	ld1	{v12.16b}, [x3]
 	ushr	v21.2d, v21.2d, #56
 	cmp	x1, #0x40
 	b.lt	L_aes_gcm_aad_update_arm64_crypto_eor3_h_done
@@ -33390,7 +33390,7 @@ L_aes_gcm_aad_update_arm64_crypto_eor3_both_1:
 	subs	x1, x1, #1
 	b.ne	L_aes_gcm_aad_update_arm64_crypto_eor3_both_1
 L_aes_gcm_aad_update_arm64_crypto_eor3_done:
-	st1	{v20.2d}, [x2]
+	st1	{v20.16b}, [x2]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]
@@ -33406,7 +33406,7 @@ L_aes_gcm_aad_update_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_block_AARCH64_EOR3)
 .type	AES_GCM_encrypt_block_AARCH64_EOR3,@function
 .align	2
-AES_GCM_encrypt_block_AARCH64_EOR3:
+AES_GCM_encrypt_block_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_block_AARCH64_EOR3
@@ -33419,15 +33419,15 @@ _AES_GCM_encrypt_block_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ld1	{v5.2d}, [x4]
-	ld1	{v4.2d}, [x3]
+	ld1	{v5.16b}, [x4]
+	ld1	{v4.16b}, [x3]
 	mov	w5, v5.s[3]
 	rev	w5, w5
 	add	w5, w5, #1
 	rev	w5, w5
 	mov	v5.s[3], w5
-	st1	{v5.2d}, [x4]
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
+	st1	{v5.16b}, [x4]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
@@ -33436,7 +33436,7 @@ _AES_GCM_encrypt_block_AARCH64_EOR3:
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v3.16b
 	aesmc	v5.16b, v5.16b
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
@@ -33446,28 +33446,28 @@ _AES_GCM_encrypt_block_AARCH64_EOR3:
 	aese	v5.16b, v3.16b
 	aesmc	v5.16b, v5.16b
 	subs	w1, w1, #10
-	ld1	{v0.2d, v1.2d}, [x0], #32
+	ld1	{v0.16b, v1.16b}, [x0], #32
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
 	b.eq	L_aes_gcm_encrypt_block_arm64_crypto_eor3_round_done
-	ld1	{v0.2d, v1.2d}, [x0], #32
+	ld1	{v0.16b, v1.16b}, [x0], #32
 	subs	w1, w1, #2
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
 	b.eq	L_aes_gcm_encrypt_block_arm64_crypto_eor3_round_done
-	ld1	{v0.2d, v1.2d}, [x0], #32
+	ld1	{v0.16b, v1.16b}, [x0], #32
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v0.16b
 	aesmc	v5.16b, v5.16b
 	aese	v5.16b, v1.16b
 L_aes_gcm_encrypt_block_arm64_crypto_eor3_round_done:
-	ld1	{v0.2d}, [x0]
+	ld1	{v0.16b}, [x0]
 	eor	v5.16b, v5.16b, v0.16b
 	eor	v4.16b, v4.16b, v5.16b
-	st1	{v4.2d}, [x2]
+	st1	{v4.16b}, [x2]
 	ret
 #ifndef __APPLE__
 	.size	AES_GCM_encrypt_block_AARCH64_EOR3,.-AES_GCM_encrypt_block_AARCH64_EOR3
@@ -33478,7 +33478,7 @@ L_aes_gcm_encrypt_block_arm64_crypto_eor3_round_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_update_AARCH64_EOR3)
 .type	AES_GCM_encrypt_update_AARCH64_EOR3,@function
 .align	2
-AES_GCM_encrypt_update_AARCH64_EOR3:
+AES_GCM_encrypt_update_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_update_AARCH64_EOR3
@@ -33498,11 +33498,11 @@ _AES_GCM_encrypt_update_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	movi	v27.16b, #0x87
-	ld1	{v26.2d}, [x5]
+	ld1	{v26.16b}, [x5]
 	ushr	v27.2d, v27.2d, #56
-	ld1	{v22.2d}, [x6]
+	ld1	{v22.16b}, [x6]
 	mov	w9, v13.s[3]
 	rev	w9, w9
 	cmp	w4, #32
@@ -33855,7 +33855,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_192_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x2], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -34194,7 +34194,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_192_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -34296,10 +34296,10 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_192_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_update_arm64_crypto_eor3_192_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x0], #0x40
-	ld1	{v12.2d}, [x0]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x0], #0x40
+	ld1	{v12.16b}, [x0]
 	cmp	w8, #1
 	b.lt	L_aes_gcm_encrypt_update_arm64_crypto_eor3_192_done
 	b.eq	L_aes_gcm_encrypt_update_arm64_crypto_eor3_192_start_1
@@ -35086,7 +35086,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_256_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x2], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -35459,7 +35459,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_256_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -35561,10 +35561,10 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_256_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_update_arm64_crypto_eor3_256_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x0], #0x40
-	ld1	{v12.2d}, [x0], #16
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x0], #0x40
+	ld1	{v12.16b}, [x0], #16
 	cmp	w8, #1
 	b.lt	L_aes_gcm_encrypt_update_arm64_crypto_eor3_256_done
 	b.eq	L_aes_gcm_encrypt_update_arm64_crypto_eor3_256_start_1
@@ -35687,7 +35687,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_256_start_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -35873,7 +35873,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_256_both_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -36008,7 +36008,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_256_start_2:
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v11.16b
 	aesmc	v15.16b, v15.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -36332,7 +36332,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_128_start_8:
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
 	eor	v3.16b, v3.16b, v11.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v18.16b, v19.16b, v20.16b, v21.16b}, [x2], #0x40
 	st1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -36637,7 +36637,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_128_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v18.16b, v18.16b, v14.16b
 	eor	v19.16b, v19.16b, v15.16b
 	eor	v20.16b, v20.16b, v16.16b
@@ -36739,10 +36739,10 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_128_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_encrypt_update_arm64_crypto_eor3_128_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d}, [x0], #32
-	ld1	{v10.2d}, [x0]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b}, [x0], #32
+	ld1	{v10.16b}, [x0]
 	cmp	w8, #1
 	b.lt	L_aes_gcm_encrypt_update_arm64_crypto_eor3_128_done
 	b.eq	L_aes_gcm_encrypt_update_arm64_crypto_eor3_128_start_1
@@ -37193,8 +37193,8 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_128_done:
 L_aes_gcm_encrypt_update_arm64_crypto_eor3_done:
 	rev	w9, w9
 	mov	v13.s[3], w9
-	st1	{v26.2d}, [x5]
-	st1	{v13.2d}, [x7]
+	st1	{v26.16b}, [x5]
+	st1	{v13.16b}, [x7]
 	ldr	x17, [x29, #24]
 	ldp	d8, d9, [x29, #32]
 	ldp	d10, d11, [x29, #48]
@@ -37211,7 +37211,7 @@ L_aes_gcm_encrypt_update_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_final_AARCH64_EOR3)
 .type	AES_GCM_encrypt_final_AARCH64_EOR3,@function
 .align	2
-AES_GCM_encrypt_final_AARCH64_EOR3:
+AES_GCM_encrypt_final_AARCH64_EOR3: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_final_AARCH64_EOR3
@@ -37224,11 +37224,11 @@ _AES_GCM_encrypt_final_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ld1	{v5.2d}, [x0]
+	ld1	{v5.16b}, [x0]
 	movi	v6.16b, #0x87
-	ld1	{v4.2d}, [x5]
+	ld1	{v4.16b}, [x5]
 	ushr	v6.2d, v6.2d, #56
-	ld1	{v7.2d}, [x6]
+	ld1	{v7.16b}, [x6]
 	ubfiz	x4, x4, #3, #32
 	rbit	x4, x4
 	mov	v0.d[0], x4
@@ -37293,7 +37293,7 @@ L_aes_gcm_encrypt_final_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_update_AARCH64_EOR3)
 .type	AES_GCM_decrypt_update_AARCH64_EOR3,@function
 .align	2
-AES_GCM_decrypt_update_AARCH64_EOR3:
+AES_GCM_decrypt_update_AARCH64_EOR3: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_update_AARCH64_EOR3
@@ -37313,11 +37313,11 @@ _AES_GCM_decrypt_update_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	movi	v27.16b, #0x87
-	ld1	{v26.2d}, [x5]
+	ld1	{v26.16b}, [x5]
 	ushr	v27.2d, v27.2d, #56
-	ld1	{v22.2d}, [x6]
+	ld1	{v22.16b}, [x6]
 	mov	w9, v13.s[3]
 	rev	w9, w9
 	cmp	w4, #32
@@ -37670,7 +37670,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_192_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x2], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -38009,7 +38009,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_192_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -38111,10 +38111,10 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_192_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_update_arm64_crypto_eor3_192_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x0], #0x40
-	ld1	{v12.2d}, [x0]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x0], #0x40
+	ld1	{v12.16b}, [x0]
 	cmp	w8, #1
 	b.lt	L_aes_gcm_decrypt_update_arm64_crypto_eor3_192_done
 	b.eq	L_aes_gcm_decrypt_update_arm64_crypto_eor3_192_start_1
@@ -38902,7 +38902,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_256_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x2], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -39275,7 +39275,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_256_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -39377,10 +39377,10 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_256_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_update_arm64_crypto_eor3_256_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x0], #0x40
-	ld1	{v12.2d}, [x0], #16
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x0], #0x40
+	ld1	{v12.16b}, [x0], #16
 	cmp	w8, #1
 	b.lt	L_aes_gcm_decrypt_update_arm64_crypto_eor3_256_done
 	b.eq	L_aes_gcm_decrypt_update_arm64_crypto_eor3_256_start_1
@@ -39503,7 +39503,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_256_start_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -39689,7 +39689,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_256_both_4:
 	aesmc	v16.16b, v16.16b
 	aese	v17.16b, v11.16b
 	aesmc	v17.16b, v17.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -39824,7 +39824,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_256_start_2:
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v11.16b
 	aesmc	v15.16b, v15.16b
-	ld1	{v29.2d, v30.2d}, [x0]
+	ld1	{v29.16b, v30.16b}, [x0]
 	aese	v14.16b, v12.16b
 	aesmc	v14.16b, v14.16b
 	aese	v15.16b, v12.16b
@@ -40148,7 +40148,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_128_start_8:
 	eor	v9.16b, v9.16b, v1.16b
 	eor	v10.16b, v10.16b, v2.16b
 	eor	v11.16b, v11.16b, v3.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	st1	{v14.16b, v15.16b, v16.16b, v17.16b}, [x2], #0x40
 	st1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x2], #0x40
 	cmp	w8, #8
@@ -40453,7 +40453,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_128_both_8:
 	eor	v10.16b, v10.16b, v12.16b
 	aese	v11.16b, v13.16b
 	eor	v11.16b, v11.16b, v12.16b
-	ld1	{v13.2d}, [x7]
+	ld1	{v13.16b}, [x7]
 	eor	v14.16b, v14.16b, v18.16b
 	eor	v15.16b, v15.16b, v19.16b
 	eor	v16.16b, v16.16b, v20.16b
@@ -40555,10 +40555,10 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_128_end_8:
 	eor	v26.16b, v28.16b, v30.16b
 	# Done GHASH
 L_aes_gcm_decrypt_update_arm64_crypto_eor3_128_start_4:
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x0], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x0], #0x40
-	ld1	{v8.2d, v9.2d}, [x0], #32
-	ld1	{v10.2d}, [x0]
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
+	ld1	{v8.16b, v9.16b}, [x0], #32
+	ld1	{v10.16b}, [x0]
 	cmp	w8, #1
 	b.lt	L_aes_gcm_decrypt_update_arm64_crypto_eor3_128_done
 	b.eq	L_aes_gcm_decrypt_update_arm64_crypto_eor3_128_start_1
@@ -41009,8 +41009,8 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_128_done:
 L_aes_gcm_decrypt_update_arm64_crypto_eor3_done:
 	rev	w9, w9
 	mov	v13.s[3], w9
-	st1	{v26.2d}, [x5]
-	st1	{v13.2d}, [x7]
+	st1	{v26.16b}, [x5]
+	st1	{v13.16b}, [x7]
 	ldr	x17, [x29, #24]
 	ldp	d8, d9, [x29, #32]
 	ldp	d10, d11, [x29, #48]
@@ -41027,7 +41027,7 @@ L_aes_gcm_decrypt_update_arm64_crypto_eor3_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_final_AARCH64_EOR3)
 .type	AES_GCM_decrypt_final_AARCH64_EOR3,@function
 .align	2
-AES_GCM_decrypt_final_AARCH64_EOR3:
+AES_GCM_decrypt_final_AARCH64_EOR3: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_final_AARCH64_EOR3
@@ -41040,11 +41040,11 @@ _AES_GCM_decrypt_final_AARCH64_EOR3:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 #endif /* __APPLE__ */
-	ld1	{v5.2d}, [x0]
+	ld1	{v5.16b}, [x0]
 	movi	v6.16b, #0x87
-	ld1	{v4.2d}, [x5]
+	ld1	{v4.16b}, [x5]
 	ushr	v6.2d, v6.2d, #56
-	ld1	{v7.2d}, [x6]
+	ld1	{v7.16b}, [x6]
 	ubfiz	x4, x4, #3, #32
 	rbit	x4, x4
 	mov	v0.d[0], x4
@@ -41075,7 +41075,7 @@ L_aes_gcm_decrypt_final_arm64_crypto_eor3_part_tag:
 	ubfiz	x2, x2, #0, #32
 	eor	v0.16b, v0.16b, v0.16b
 	mov	x10, x2
-	st1	{v0.2d}, [x0]
+	st1	{v0.16b}, [x0]
 	cmp	x10, #8
 	b.lt	L_aes_gcm_decrypt_final_arm64_crypto_eor3_tag_start_dw
 	ldr	x9, [x1], #8
@@ -41101,9 +41101,9 @@ L_aes_gcm_decrypt_final_arm64_crypto_eor3_tag_start_byte:
 	b.ne	L_aes_gcm_decrypt_final_arm64_crypto_eor3_tag_start_byte
 L_aes_gcm_decrypt_final_arm64_crypto_eor3_tag_end_bytes:
 	sub	x0, x0, x2
-	ld1	{v0.2d}, [x0]
+	ld1	{v0.16b}, [x0]
 	mov	x10, #16
-	st1	{v5.2d}, [x0]
+	st1	{v5.16b}, [x0]
 	sub	x10, x10, x2
 	add	x0, x0, x2
 L_aes_gcm_decrypt_final_arm64_crypto_eor3_calc_tag_byte:
@@ -41111,7 +41111,7 @@ L_aes_gcm_decrypt_final_arm64_crypto_eor3_calc_tag_byte:
 	subs	x10, x10, #1
 	b.ne	L_aes_gcm_decrypt_final_arm64_crypto_eor3_calc_tag_byte
 	subs	x0, x0, #16
-	ld1	{v5.2d}, [x0]
+	ld1	{v5.16b}, [x0]
 L_aes_gcm_decrypt_final_arm64_crypto_eor3_tag_loaded:
 	eor	v0.16b, v0.16b, v5.16b
 	mov	x9, v0.d[0]
@@ -41138,7 +41138,7 @@ L_aes_gcm_decrypt_final_arm64_crypto_eor3_tag_loaded:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_AARCH64)
 .type	AES_XTS_encrypt_AARCH64,@function
 .align	2
-AES_XTS_encrypt_AARCH64:
+AES_XTS_encrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_AARCH64
@@ -41149,8 +41149,8 @@ _AES_XTS_encrypt_AARCH64:
 	stp	x29, x30, [sp, #-48]!
 	add	x29, sp, #0
 	stp	x17, x19, [x29, #24]
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x5], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x5], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x5], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x5], #0x40
 	ld1	{v4.16b}, [x3]
 	lsr	w8, w2, #4
 	and	w2, w2, #15
@@ -41160,8 +41160,8 @@ _AES_XTS_encrypt_AARCH64:
 	b.gt	L_aes_xts_encrypt_arm64_crypto_start_256
 	# AES_XTS_192
 #ifndef NO_AES_192
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x5], #0x40
-	ld1	{v28.2d}, [x5]
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x5], #0x40
+	ld1	{v28.16b}, [x5]
 	aese	v4.16b, v16.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v17.16b
@@ -41188,10 +41188,10 @@ _AES_XTS_encrypt_AARCH64:
 	eor	v4.16b, v4.16b, v28.16b
 	mov	x10, v4.d[0]
 	mov	x11, v4.d[1]
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x4], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x4], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x4], #0x40
-	ld1	{v28.2d}, [x4]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x4], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x4], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x4], #0x40
+	ld1	{v28.16b}, [x4]
 	and	x9, x19, x11, asr 63
 	extr	x13, x11, x10, #63
 	eor	x12, x9, x10, lsl 1
@@ -41440,7 +41440,7 @@ L_aes_xts_encrypt_arm64_crypto_192_done:
 	cbz	w2, L_aes_xts_encrypt_arm64_crypto_192_partial_done
 	sub	x1, x1, #16
 	ld1	{v0.16b}, [x1], #16
-	st1	{v0.2d}, [x6]
+	st1	{v0.16b}, [x6]
 	mov	w9, w2
 L_aes_xts_encrypt_arm64_crypto_192_start_byte:
 	ldrb	w12, [x6]
@@ -41452,7 +41452,7 @@ L_aes_xts_encrypt_arm64_crypto_192_start_byte:
 	sub	x1, x1, x2
 	sub	x6, x6, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x6]
+	ld1	{v0.16b}, [x6]
 	eor	v0.16b, v0.16b, v4.16b
 	aese	v0.16b, v16.16b
 	aesmc	v0.16b, v0.16b
@@ -41486,9 +41486,9 @@ L_aes_xts_encrypt_arm64_crypto_192_partial_done:
 	# AES_XTS_256
 L_aes_xts_encrypt_arm64_crypto_start_256:
 #ifndef NO_AES_256
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x5], #0x40
-	ld1	{v28.2d, v29.2d}, [x5], #32
-	ld1	{v30.2d}, [x5]
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x5], #0x40
+	ld1	{v28.16b, v29.16b}, [x5], #32
+	ld1	{v30.16b}, [x5]
 	aese	v4.16b, v16.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v17.16b
@@ -41519,11 +41519,11 @@ L_aes_xts_encrypt_arm64_crypto_start_256:
 	eor	v4.16b, v4.16b, v30.16b
 	mov	x10, v4.d[0]
 	mov	x11, v4.d[1]
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x4], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x4], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x4], #0x40
-	ld1	{v28.2d, v29.2d}, [x4], #32
-	ld1	{v30.2d}, [x4]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x4], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x4], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x4], #0x40
+	ld1	{v28.16b, v29.16b}, [x4], #32
+	ld1	{v30.16b}, [x4]
 	and	x9, x19, x11, asr 63
 	extr	x13, x11, x10, #63
 	eor	x12, x9, x10, lsl 1
@@ -41800,7 +41800,7 @@ L_aes_xts_encrypt_arm64_crypto_256_done:
 	cbz	w2, L_aes_xts_encrypt_arm64_crypto_256_partial_done
 	sub	x1, x1, #16
 	ld1	{v0.16b}, [x1], #16
-	st1	{v0.2d}, [x6]
+	st1	{v0.16b}, [x6]
 	mov	w9, w2
 L_aes_xts_encrypt_arm64_crypto_256_start_byte:
 	ldrb	w12, [x6]
@@ -41812,7 +41812,7 @@ L_aes_xts_encrypt_arm64_crypto_256_start_byte:
 	sub	x1, x1, x2
 	sub	x6, x6, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x6]
+	ld1	{v0.16b}, [x6]
 	eor	v0.16b, v0.16b, v4.16b
 	aese	v0.16b, v16.16b
 	aesmc	v0.16b, v0.16b
@@ -41850,8 +41850,8 @@ L_aes_xts_encrypt_arm64_crypto_256_partial_done:
 	# AES_XTS_128
 L_aes_xts_encrypt_arm64_crypto_start_128:
 #ifndef NO_AES_128
-	ld1	{v24.2d, v25.2d}, [x5], #32
-	ld1	{v26.2d}, [x5]
+	ld1	{v24.16b, v25.16b}, [x5], #32
+	ld1	{v26.16b}, [x5]
 	aese	v4.16b, v16.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v17.16b
@@ -41874,10 +41874,10 @@ L_aes_xts_encrypt_arm64_crypto_start_128:
 	eor	v4.16b, v4.16b, v26.16b
 	mov	x10, v4.d[0]
 	mov	x11, v4.d[1]
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x4], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x4], #0x40
-	ld1	{v24.2d, v25.2d}, [x4], #32
-	ld1	{v26.2d}, [x4]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x4], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x4], #0x40
+	ld1	{v24.16b, v25.16b}, [x4], #32
+	ld1	{v26.16b}, [x4]
 	and	x9, x19, x11, asr 63
 	extr	x13, x11, x10, #63
 	eor	x12, x9, x10, lsl 1
@@ -42098,7 +42098,7 @@ L_aes_xts_encrypt_arm64_crypto_128_done:
 	cbz	w2, L_aes_xts_encrypt_arm64_crypto_128_partial_done
 	sub	x1, x1, #16
 	ld1	{v0.16b}, [x1], #16
-	st1	{v0.2d}, [x6]
+	st1	{v0.16b}, [x6]
 	mov	w9, w2
 L_aes_xts_encrypt_arm64_crypto_128_start_byte:
 	ldrb	w12, [x6]
@@ -42110,7 +42110,7 @@ L_aes_xts_encrypt_arm64_crypto_128_start_byte:
 	sub	x1, x1, x2
 	sub	x6, x6, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x6]
+	ld1	{v0.16b}, [x6]
 	eor	v0.16b, v0.16b, v4.16b
 	aese	v0.16b, v16.16b
 	aesmc	v0.16b, v0.16b
@@ -42150,7 +42150,7 @@ L_aes_xts_encrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_AARCH64)
 .type	AES_XTS_decrypt_AARCH64,@function
 .align	2
-AES_XTS_decrypt_AARCH64:
+AES_XTS_decrypt_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_AARCH64
@@ -42161,8 +42161,8 @@ _AES_XTS_decrypt_AARCH64:
 	stp	x29, x30, [sp, #-48]!
 	add	x29, sp, #0
 	stp	x17, x19, [x29, #24]
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x5], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x5], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x5], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x5], #0x40
 	ld1	{v4.16b}, [x3]
 	lsr	w8, w2, #4
 	ands	w2, w2, #15
@@ -42174,8 +42174,8 @@ _AES_XTS_decrypt_AARCH64:
 	b.gt	L_aes_xts_decrypt_arm64_crypto_start_256
 	# AES_XTS_192
 #ifndef NO_AES_192
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x5], #0x40
-	ld1	{v28.2d}, [x5]
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x5], #0x40
+	ld1	{v28.16b}, [x5]
 	aese	v4.16b, v16.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v17.16b
@@ -42202,10 +42202,10 @@ _AES_XTS_decrypt_AARCH64:
 	eor	v4.16b, v4.16b, v28.16b
 	mov	x10, v4.d[0]
 	mov	x11, v4.d[1]
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x4], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x4], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x4], #0x40
-	ld1	{v28.2d}, [x4]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x4], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x4], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x4], #0x40
+	ld1	{v28.16b}, [x4]
 	and	x9, x19, x11, asr 63
 	extr	x13, x11, x10, #63
 	eor	x12, x9, x10, lsl 1
@@ -42484,7 +42484,7 @@ L_aes_xts_decrypt_arm64_crypto_192_done:
 	aesd	v0.16b, v27.16b
 	eor	v0.16b, v0.16b, v28.16b
 	eor	v0.16b, v0.16b, v5.16b
-	st1	{v0.2d}, [x6]
+	st1	{v0.16b}, [x6]
 	add	x1, x1, #16
 	mov	w9, w2
 L_aes_xts_decrypt_arm64_crypto_192_start_byte:
@@ -42497,7 +42497,7 @@ L_aes_xts_decrypt_arm64_crypto_192_start_byte:
 	sub	x1, x1, x2
 	sub	x6, x6, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x6]
+	ld1	{v0.16b}, [x6]
 	eor	v0.16b, v0.16b, v4.16b
 	aesd	v0.16b, v16.16b
 	aesimc	v0.16b, v0.16b
@@ -42531,9 +42531,9 @@ L_aes_xts_decrypt_arm64_crypto_192_partial_done:
 	# AES_XTS_256
 L_aes_xts_decrypt_arm64_crypto_start_256:
 #ifndef NO_AES_256
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x5], #0x40
-	ld1	{v28.2d, v29.2d}, [x5], #32
-	ld1	{v30.2d}, [x5]
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x5], #0x40
+	ld1	{v28.16b, v29.16b}, [x5], #32
+	ld1	{v30.16b}, [x5]
 	aese	v4.16b, v16.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v17.16b
@@ -42564,11 +42564,11 @@ L_aes_xts_decrypt_arm64_crypto_start_256:
 	eor	v4.16b, v4.16b, v30.16b
 	mov	x10, v4.d[0]
 	mov	x11, v4.d[1]
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x4], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x4], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x4], #0x40
-	ld1	{v28.2d, v29.2d}, [x4], #32
-	ld1	{v30.2d}, [x4]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x4], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x4], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x4], #0x40
+	ld1	{v28.16b, v29.16b}, [x4], #32
+	ld1	{v30.16b}, [x4]
 	and	x9, x19, x11, asr 63
 	extr	x13, x11, x10, #63
 	eor	x12, x9, x10, lsl 1
@@ -42879,7 +42879,7 @@ L_aes_xts_decrypt_arm64_crypto_256_done:
 	aesd	v0.16b, v29.16b
 	eor	v0.16b, v0.16b, v30.16b
 	eor	v0.16b, v0.16b, v5.16b
-	st1	{v0.2d}, [x6]
+	st1	{v0.16b}, [x6]
 	add	x1, x1, #16
 	mov	w9, w2
 L_aes_xts_decrypt_arm64_crypto_256_start_byte:
@@ -42892,7 +42892,7 @@ L_aes_xts_decrypt_arm64_crypto_256_start_byte:
 	sub	x1, x1, x2
 	sub	x6, x6, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x6]
+	ld1	{v0.16b}, [x6]
 	eor	v0.16b, v0.16b, v4.16b
 	aesd	v0.16b, v16.16b
 	aesimc	v0.16b, v0.16b
@@ -42930,8 +42930,8 @@ L_aes_xts_decrypt_arm64_crypto_256_partial_done:
 	# AES_XTS_128
 L_aes_xts_decrypt_arm64_crypto_start_128:
 #ifndef NO_AES_128
-	ld1	{v24.2d, v25.2d}, [x5], #32
-	ld1	{v26.2d}, [x5]
+	ld1	{v24.16b, v25.16b}, [x5], #32
+	ld1	{v26.16b}, [x5]
 	aese	v4.16b, v16.16b
 	aesmc	v4.16b, v4.16b
 	aese	v4.16b, v17.16b
@@ -42954,10 +42954,10 @@ L_aes_xts_decrypt_arm64_crypto_start_128:
 	eor	v4.16b, v4.16b, v26.16b
 	mov	x10, v4.d[0]
 	mov	x11, v4.d[1]
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x4], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x4], #0x40
-	ld1	{v24.2d, v25.2d}, [x4], #32
-	ld1	{v26.2d}, [x4]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x4], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x4], #0x40
+	ld1	{v24.16b, v25.16b}, [x4], #32
+	ld1	{v26.16b}, [x4]
 	and	x9, x19, x11, asr 63
 	extr	x13, x11, x10, #63
 	eor	x12, x9, x10, lsl 1
@@ -43204,7 +43204,7 @@ L_aes_xts_decrypt_arm64_crypto_128_done:
 	aesd	v0.16b, v25.16b
 	eor	v0.16b, v0.16b, v26.16b
 	eor	v0.16b, v0.16b, v5.16b
-	st1	{v0.2d}, [x6]
+	st1	{v0.16b}, [x6]
 	add	x1, x1, #16
 	mov	w9, w2
 L_aes_xts_decrypt_arm64_crypto_128_start_byte:
@@ -43217,7 +43217,7 @@ L_aes_xts_decrypt_arm64_crypto_128_start_byte:
 	sub	x1, x1, x2
 	sub	x6, x6, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x6]
+	ld1	{v0.16b}, [x6]
 	eor	v0.16b, v0.16b, v4.16b
 	aesd	v0.16b, v16.16b
 	aesimc	v0.16b, v0.16b
@@ -43258,7 +43258,7 @@ L_aes_xts_decrypt_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_update_AARCH64)
 .type	AES_XTS_encrypt_update_AARCH64,@function
 .align	2
-AES_XTS_encrypt_update_AARCH64:
+AES_XTS_encrypt_update_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_update_AARCH64
@@ -43280,10 +43280,10 @@ _AES_XTS_encrypt_update_AARCH64:
 	b.gt	L_aes_xts_encrypt_update_arm64_crypto_start_256
 	# AES_XTS_192
 #ifndef NO_AES_192
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x3], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x3], #0x40
-	ld1	{v28.2d}, [x3]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x3], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x3], #0x40
+	ld1	{v28.16b}, [x3]
 	and	x8, x17, x10, asr 63
 	extr	x12, x10, x9, #63
 	eor	x11, x8, x9, lsl 1
@@ -43532,7 +43532,7 @@ L_aes_xts_encrypt_update_arm64_crypto_192_done:
 	cbz	w2, L_aes_xts_encrypt_update_arm64_crypto_192_partial_done
 	sub	x1, x1, #16
 	ld1	{v0.16b}, [x1], #16
-	st1	{v0.2d}, [x5]
+	st1	{v0.16b}, [x5]
 	mov	w8, w2
 L_aes_xts_encrypt_update_arm64_crypto_192_start_byte:
 	ldrb	w11, [x5]
@@ -43544,7 +43544,7 @@ L_aes_xts_encrypt_update_arm64_crypto_192_start_byte:
 	sub	x1, x1, x2
 	sub	x5, x5, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x5]
+	ld1	{v0.16b}, [x5]
 	eor	v0.16b, v0.16b, v4.16b
 	aese	v0.16b, v16.16b
 	aesmc	v0.16b, v0.16b
@@ -43578,11 +43578,11 @@ L_aes_xts_encrypt_update_arm64_crypto_192_partial_done:
 	# AES_XTS_256
 L_aes_xts_encrypt_update_arm64_crypto_start_256:
 #ifndef NO_AES_256
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x3], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x3], #0x40
-	ld1	{v28.2d, v29.2d}, [x3], #32
-	ld1	{v30.2d}, [x3]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x3], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x3], #0x40
+	ld1	{v28.16b, v29.16b}, [x3], #32
+	ld1	{v30.16b}, [x3]
 	and	x8, x17, x10, asr 63
 	extr	x12, x10, x9, #63
 	eor	x11, x8, x9, lsl 1
@@ -43859,7 +43859,7 @@ L_aes_xts_encrypt_update_arm64_crypto_256_done:
 	cbz	w2, L_aes_xts_encrypt_update_arm64_crypto_256_partial_done
 	sub	x1, x1, #16
 	ld1	{v0.16b}, [x1], #16
-	st1	{v0.2d}, [x5]
+	st1	{v0.16b}, [x5]
 	mov	w8, w2
 L_aes_xts_encrypt_update_arm64_crypto_256_start_byte:
 	ldrb	w11, [x5]
@@ -43871,7 +43871,7 @@ L_aes_xts_encrypt_update_arm64_crypto_256_start_byte:
 	sub	x1, x1, x2
 	sub	x5, x5, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x5]
+	ld1	{v0.16b}, [x5]
 	eor	v0.16b, v0.16b, v4.16b
 	aese	v0.16b, v16.16b
 	aesmc	v0.16b, v0.16b
@@ -43909,10 +43909,10 @@ L_aes_xts_encrypt_update_arm64_crypto_256_partial_done:
 	# AES_XTS_128
 L_aes_xts_encrypt_update_arm64_crypto_start_128:
 #ifndef NO_AES_128
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x3], #0x40
-	ld1	{v24.2d, v25.2d}, [x3], #32
-	ld1	{v26.2d}, [x3]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x3], #0x40
+	ld1	{v24.16b, v25.16b}, [x3], #32
+	ld1	{v26.16b}, [x3]
 	and	x8, x17, x10, asr 63
 	extr	x12, x10, x9, #63
 	eor	x11, x8, x9, lsl 1
@@ -44133,7 +44133,7 @@ L_aes_xts_encrypt_update_arm64_crypto_128_done:
 	cbz	w2, L_aes_xts_encrypt_update_arm64_crypto_128_partial_done
 	sub	x1, x1, #16
 	ld1	{v0.16b}, [x1], #16
-	st1	{v0.2d}, [x5]
+	st1	{v0.16b}, [x5]
 	mov	w8, w2
 L_aes_xts_encrypt_update_arm64_crypto_128_start_byte:
 	ldrb	w11, [x5]
@@ -44145,7 +44145,7 @@ L_aes_xts_encrypt_update_arm64_crypto_128_start_byte:
 	sub	x1, x1, x2
 	sub	x5, x5, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x5]
+	ld1	{v0.16b}, [x5]
 	eor	v0.16b, v0.16b, v4.16b
 	aese	v0.16b, v16.16b
 	aesmc	v0.16b, v0.16b
@@ -44186,7 +44186,7 @@ L_aes_xts_encrypt_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_update_AARCH64)
 .type	AES_XTS_decrypt_update_AARCH64,@function
 .align	2
-AES_XTS_decrypt_update_AARCH64:
+AES_XTS_decrypt_update_AARCH64: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_update_AARCH64
@@ -44210,10 +44210,10 @@ _AES_XTS_decrypt_update_AARCH64:
 	b.gt	L_aes_xts_decrypt_update_arm64_crypto_start_256
 	# AES_XTS_192
 #ifndef NO_AES_192
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x3], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x3], #0x40
-	ld1	{v28.2d}, [x3]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x3], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x3], #0x40
+	ld1	{v28.16b}, [x3]
 	and	x8, x17, x10, asr 63
 	extr	x12, x10, x9, #63
 	eor	x11, x8, x9, lsl 1
@@ -44492,7 +44492,7 @@ L_aes_xts_decrypt_update_arm64_crypto_192_done:
 	aesd	v0.16b, v27.16b
 	eor	v0.16b, v0.16b, v28.16b
 	eor	v0.16b, v0.16b, v5.16b
-	st1	{v0.2d}, [x5]
+	st1	{v0.16b}, [x5]
 	add	x1, x1, #16
 	mov	w8, w2
 L_aes_xts_decrypt_update_arm64_crypto_192_start_byte:
@@ -44505,7 +44505,7 @@ L_aes_xts_decrypt_update_arm64_crypto_192_start_byte:
 	sub	x1, x1, x2
 	sub	x5, x5, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x5]
+	ld1	{v0.16b}, [x5]
 	eor	v0.16b, v0.16b, v4.16b
 	aesd	v0.16b, v16.16b
 	aesimc	v0.16b, v0.16b
@@ -44539,11 +44539,11 @@ L_aes_xts_decrypt_update_arm64_crypto_192_partial_done:
 	# AES_XTS_256
 L_aes_xts_decrypt_update_arm64_crypto_start_256:
 #ifndef NO_AES_256
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x3], #0x40
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x3], #0x40
-	ld1	{v28.2d, v29.2d}, [x3], #32
-	ld1	{v30.2d}, [x3]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x3], #0x40
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x3], #0x40
+	ld1	{v28.16b, v29.16b}, [x3], #32
+	ld1	{v30.16b}, [x3]
 	and	x8, x17, x10, asr 63
 	extr	x12, x10, x9, #63
 	eor	x11, x8, x9, lsl 1
@@ -44854,7 +44854,7 @@ L_aes_xts_decrypt_update_arm64_crypto_256_done:
 	aesd	v0.16b, v29.16b
 	eor	v0.16b, v0.16b, v30.16b
 	eor	v0.16b, v0.16b, v5.16b
-	st1	{v0.2d}, [x5]
+	st1	{v0.16b}, [x5]
 	add	x1, x1, #16
 	mov	w8, w2
 L_aes_xts_decrypt_update_arm64_crypto_256_start_byte:
@@ -44867,7 +44867,7 @@ L_aes_xts_decrypt_update_arm64_crypto_256_start_byte:
 	sub	x1, x1, x2
 	sub	x5, x5, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x5]
+	ld1	{v0.16b}, [x5]
 	eor	v0.16b, v0.16b, v4.16b
 	aesd	v0.16b, v16.16b
 	aesimc	v0.16b, v0.16b
@@ -44905,10 +44905,10 @@ L_aes_xts_decrypt_update_arm64_crypto_256_partial_done:
 	# AES_XTS_128
 L_aes_xts_decrypt_update_arm64_crypto_start_128:
 #ifndef NO_AES_128
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
-	ld1	{v20.2d, v21.2d, v22.2d, v23.2d}, [x3], #0x40
-	ld1	{v24.2d, v25.2d}, [x3], #32
-	ld1	{v26.2d}, [x3]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
+	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x3], #0x40
+	ld1	{v24.16b, v25.16b}, [x3], #32
+	ld1	{v26.16b}, [x3]
 	and	x8, x17, x10, asr 63
 	extr	x12, x10, x9, #63
 	eor	x11, x8, x9, lsl 1
@@ -45155,7 +45155,7 @@ L_aes_xts_decrypt_update_arm64_crypto_128_done:
 	aesd	v0.16b, v25.16b
 	eor	v0.16b, v0.16b, v26.16b
 	eor	v0.16b, v0.16b, v5.16b
-	st1	{v0.2d}, [x5]
+	st1	{v0.16b}, [x5]
 	add	x1, x1, #16
 	mov	w8, w2
 L_aes_xts_decrypt_update_arm64_crypto_128_start_byte:
@@ -45168,7 +45168,7 @@ L_aes_xts_decrypt_update_arm64_crypto_128_start_byte:
 	sub	x1, x1, x2
 	sub	x5, x5, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x5]
+	ld1	{v0.16b}, [x5]
 	eor	v0.16b, v0.16b, v4.16b
 	aesd	v0.16b, v16.16b
 	aesimc	v0.16b, v0.16b
@@ -45212,7 +45212,7 @@ L_aes_xts_decrypt_update_arm64_crypto_done:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_pmull)
 .type	AES_GCMSIV_polyval_pmull,@function
 .align	2
-AES_GCMSIV_polyval_pmull:
+AES_GCMSIV_polyval_pmull: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_pmull
@@ -45753,7 +45753,7 @@ L_AES_GCMSIV_polyval_pmull_done:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_aarch64)
 .type	AES_GCMSIV_ctr_aarch64,@function
 .align	2
-AES_GCMSIV_ctr_aarch64:
+AES_GCMSIV_ctr_aarch64: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_aarch64
@@ -45767,18 +45767,18 @@ _AES_GCMSIV_ctr_aarch64:
 	stp	d10, d11, [x29, #32]
 	stp	d12, d13, [x29, #48]
 	stp	d14, d15, [x29, #64]
-	ld1	{v15.2d}, [x5]
+	ld1	{v15.16b}, [x5]
 	mov	w7, v15.s[0]
 	lsr	x6, x2, #4
-	ld1	{v0.2d, v1.2d, v2.2d, v3.2d}, [x3], #0x40
-	ld1	{v4.2d, v5.2d, v6.2d, v7.2d}, [x3], #0x40
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x3], #0x40
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x3], #0x40
 	cmp	w4, #12
 	b.lt	L_AES_GCMSIV_ctr_aarch64_start_128
 	b.gt	L_AES_GCMSIV_ctr_aarch64_start_256
 	# AES_GCMSIV_CTR_192
 #ifndef NO_AES_192
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x3], #0x40
-	ld1	{v12.2d}, [x3]
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x3], #0x40
+	ld1	{v12.16b}, [x3]
 L_AES_GCMSIV_ctr_aarch64_192_loop4:
 	cmp	x6, #4
 	b.lt	L_AES_GCMSIV_ctr_aarch64_192_done4
@@ -45940,9 +45940,9 @@ L_AES_GCMSIV_ctr_aarch64_192_done1:
 	# AES_GCMSIV_CTR_256
 L_AES_GCMSIV_ctr_aarch64_start_256:
 #ifndef NO_AES_256
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x3], #0x40
-	ld1	{v12.2d, v13.2d}, [x3], #32
-	ld1	{v14.2d}, [x3]
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x3], #0x40
+	ld1	{v12.16b, v13.16b}, [x3], #32
+	ld1	{v14.16b}, [x3]
 L_AES_GCMSIV_ctr_aarch64_256_loop4:
 	cmp	x6, #4
 	b.lt	L_AES_GCMSIV_ctr_aarch64_256_done4
@@ -46124,8 +46124,8 @@ L_AES_GCMSIV_ctr_aarch64_256_done1:
 	# AES_GCMSIV_CTR_128
 L_AES_GCMSIV_ctr_aarch64_start_128:
 #ifndef NO_AES_128
-	ld1	{v8.2d, v9.2d}, [x3], #32
-	ld1	{v10.2d}, [x3]
+	ld1	{v8.16b, v9.16b}, [x3], #32
+	ld1	{v10.16b}, [x3]
 L_AES_GCMSIV_ctr_aarch64_128_loop4:
 	cmp	x6, #4
 	b.lt	L_AES_GCMSIV_ctr_aarch64_128_done4
@@ -46265,7 +46265,7 @@ L_AES_GCMSIV_ctr_aarch64_128_done1:
 #endif /* !NO_AES_128 */
 L_AES_GCMSIV_ctr_aarch64_done:
 	mov	v15.s[0], w7
-	st1	{v15.2d}, [x5]
+	st1	{v15.16b}, [x5]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]
@@ -46351,7 +46351,7 @@ L_AES_ARM64_NEON_shift_rows_shuffle:
 WC_ASM_ATT_HIDDEN(AES_invert_key_NEON)
 .type	AES_invert_key_NEON,@function
 .align	2
-AES_invert_key_NEON:
+AES_invert_key_NEON: WC_ASM_FILC(void(ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_invert_key_NEON
@@ -46363,10 +46363,10 @@ _AES_invert_key_NEON:
 	mov	x2, x0
 	mov	w4, w1
 L_AES_invert_key_NEON_loop:
-	ld1	{v0.2d}, [x2]
-	ld1	{v1.2d}, [x3]
-	st1	{v0.2d}, [x3]
-	st1	{v1.2d}, [x2], #16
+	ld1	{v0.16b}, [x2]
+	ld1	{v1.16b}, [x3]
+	st1	{v0.16b}, [x3]
+	st1	{v1.16b}, [x2], #16
 	subs	w4, w4, #2
 	sub	x3, x3, #16
 	b.ne	L_AES_invert_key_NEON_loop
@@ -46374,7 +46374,7 @@ L_AES_invert_key_NEON_loop:
 	add	x2, x0, #16
 	sub	w4, w1, #1
 L_AES_invert_key_NEON_mix_loop:
-	ld1	{v0.2d}, [x2]
+	ld1	{v0.16b}, [x2]
 	sshr	v5.16b, v0.16b, #7
 	ushr	v6.16b, v0.16b, #6
 	ushr	v3.16b, v0.16b, #5
@@ -46400,7 +46400,7 @@ L_AES_invert_key_NEON_mix_loop:
 	eor	v0.16b, v0.16b, v5.16b
 	sri	v4.4s, v3.4s, #8
 	eor	v0.16b, v0.16b, v4.16b
-	st1	{v0.2d}, [x2], #16
+	st1	{v0.16b}, [x2], #16
 	subs	w4, w4, #1
 	b.ne	L_AES_invert_key_NEON_mix_loop
 	ret
@@ -46432,7 +46432,7 @@ L_AES_ARM64_NEON_rcon:
 WC_ASM_ATT_HIDDEN(AES_set_encrypt_key_NEON)
 .type	AES_set_encrypt_key_NEON,@function
 .align	2
-AES_set_encrypt_key_NEON:
+AES_set_encrypt_key_NEON: WC_ASM_FILC(void(ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_set_encrypt_key_NEON
@@ -46477,8 +46477,8 @@ _AES_set_encrypt_key_NEON:
 	ld1	{v1.16b}, [x0]
 	rev32	v0.16b, v0.16b
 	rev32	v1.16b, v1.16b
-	st1	{v0.2d}, [x2], #16
-	st1	{v1.2d}, [x2], #16
+	st1	{v0.16b}, [x2], #16
+	st1	{v1.16b}, [x2], #16
 	mov	x3, #6
 L_AES_set_encrypt_key_NEON_loop_256:
 	eor	v22.16b, v1.16b, v2.16b
@@ -46506,7 +46506,7 @@ L_AES_set_encrypt_key_NEON_loop_256:
 	eor	v0.16b, v0.16b, v23.16b
 	eor	v0.16b, v0.16b, v24.16b
 	eor	v0.16b, v0.16b, v25.16b
-	st1	{v0.2d}, [x2], #16
+	st1	{v0.16b}, [x2], #16
 	eor	v22.16b, v0.16b, v2.16b
 	eor	v23.16b, v0.16b, v3.16b
 	eor	v24.16b, v0.16b, v4.16b
@@ -46528,7 +46528,7 @@ L_AES_set_encrypt_key_NEON_loop_256:
 	ext	v24.16b, v26.16b, v24.16b, #4
 	eor	v1.16b, v1.16b, v23.16b
 	eor	v1.16b, v1.16b, v24.16b
-	st1	{v1.2d}, [x2], #16
+	st1	{v1.16b}, [x2], #16
 	subs	x3, x3, #1
 	b.ne	L_AES_set_encrypt_key_NEON_loop_256
 	eor	v22.16b, v1.16b, v2.16b
@@ -46556,7 +46556,7 @@ L_AES_set_encrypt_key_NEON_loop_256:
 	eor	v0.16b, v0.16b, v23.16b
 	eor	v0.16b, v0.16b, v24.16b
 	eor	v0.16b, v0.16b, v25.16b
-	st1	{v0.2d}, [x2], #16
+	st1	{v0.16b}, [x2], #16
 	b	L_AES_set_encrypt_key_NEON_end
 L_AES_set_encrypt_key_NEON_start_192:
 	ld1	{v0.16b}, [x0], #16
@@ -46593,7 +46593,7 @@ L_AES_set_encrypt_key_NEON_loop_192:
 	eor	v0.16b, v0.16b, v23.16b
 	eor	v0.16b, v0.16b, v24.16b
 	eor	v0.16b, v0.16b, v25.16b
-	st1	{v0.2d}, [x2], #16
+	st1	{v0.16b}, [x2], #16
 	mov	v23.16b, v26.16b
 	mov	v23.s[2], v0.s[3]
 	eor	v1.16b, v1.16b, v23.16b
@@ -46628,12 +46628,12 @@ L_AES_set_encrypt_key_NEON_loop_192:
 	eor	v0.16b, v0.16b, v23.16b
 	eor	v0.16b, v0.16b, v24.16b
 	eor	v0.16b, v0.16b, v25.16b
-	st1	{v0.2d}, [x2], #16
+	st1	{v0.16b}, [x2], #16
 	b	L_AES_set_encrypt_key_NEON_end
 L_AES_set_encrypt_key_NEON_start_128:
 	ld1	{v0.16b}, [x0]
 	rev32	v0.16b, v0.16b
-	st1	{v0.2d}, [x2], #16
+	st1	{v0.16b}, [x2], #16
 	mov	x3, #10
 L_AES_set_encrypt_key_NEON_loop_128:
 	eor	v22.16b, v0.16b, v2.16b
@@ -46661,7 +46661,7 @@ L_AES_set_encrypt_key_NEON_loop_128:
 	eor	v0.16b, v0.16b, v23.16b
 	eor	v0.16b, v0.16b, v24.16b
 	eor	v0.16b, v0.16b, v25.16b
-	st1	{v0.2d}, [x2], #16
+	st1	{v0.16b}, [x2], #16
 	subs	x3, x3, #1
 	b.ne	L_AES_set_encrypt_key_NEON_loop_128
 L_AES_set_encrypt_key_NEON_end:
@@ -46681,7 +46681,7 @@ L_AES_set_encrypt_key_NEON_end:
 WC_ASM_ATT_HIDDEN(AES_ECB_encrypt_NEON)
 .type	AES_ECB_encrypt_NEON,@function
 .align	2
-AES_ECB_encrypt_NEON:
+AES_ECB_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_encrypt_NEON
@@ -46718,7 +46718,7 @@ _AES_ECB_encrypt_NEON:
 L_AES_ECB_encrypt_NEON_loop_4:
 	mov	x8, x3
 	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	rev32	v0.16b, v0.16b
 	rev32	v1.16b, v1.16b
 	rev32	v2.16b, v2.16b
@@ -46824,7 +46824,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -46932,7 +46932,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_4:
 	eor	v2.16b, v2.16b, v6.16b
 	eor	v3.16b, v3.16b, v7.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
@@ -47042,7 +47042,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -47105,7 +47105,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_4:
 	tbl	v2.16b, {v2.16b}, v4.16b
 	tbl	v3.16b, {v3.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	eor	v2.16b, v2.16b, v4.16b
@@ -47130,7 +47130,7 @@ L_AES_ECB_encrypt_NEON_start_2:
 L_AES_ECB_encrypt_NEON_loop_2:
 	mov	x8, x3
 	ld1	{v0.16b, v1.16b}, [x0], #32
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	rev32	v0.16b, v0.16b
 	rev32	v1.16b, v1.16b
 	# Round: 0 - XOR in key schedule
@@ -47184,7 +47184,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -47238,7 +47238,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_2:
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v5.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -47294,7 +47294,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -47326,7 +47326,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_2:
 	tbl	v0.16b, {v0.16b}, v4.16b
 	tbl	v1.16b, {v1.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	# Round Done
@@ -47337,10 +47337,10 @@ L_AES_ECB_encrypt_NEON_loop_nr_2:
 	cmp	x2, #0
 	b.eq	L_AES_ECB_encrypt_NEON_data_done
 L_AES_ECB_encrypt_NEON_start_1:
-	ld1	{v3.2d}, [x6]
+	ld1	{v3.16b}, [x6]
 	mov	x8, x3
 	ld1	{v0.16b}, [x0], #16
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	rev32	v0.16b, v0.16b
 	# Round: 0 - XOR in key schedule
 	eor	v0.16b, v0.16b, v4.16b
@@ -47357,7 +47357,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -47384,7 +47384,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	sshr	v10.16b, v0.16b, #7
 	shl	v9.16b, v0.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -47413,7 +47413,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -47440,7 +47440,7 @@ L_AES_ECB_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
@@ -47463,7 +47463,7 @@ L_AES_ECB_encrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt_NEON)
 .type	AES_CBC_encrypt_NEON,@function
 .align	2
-AES_CBC_encrypt_NEON:
+AES_CBC_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt_NEON
@@ -47499,8 +47499,8 @@ _AES_CBC_encrypt_NEON:
 	movi	v7.16b, #0x80
 	movi	v8.16b, #0xc0
 	movi	v9.16b, #27
-	ld1	{v0.2d}, [x5]
-	ld1	{v26.2d}, [x7]
+	ld1	{v0.16b}, [x5]
+	ld1	{v26.16b}, [x7]
 L_AES_CBC_encrypt_NEON_loop_block:
 	add	x9, x3, #16
 	ld1	{v1.16b}, [x0], #16
@@ -47522,7 +47522,7 @@ L_AES_CBC_encrypt_NEON_loop_nr:
 	orr	v3.16b, v3.16b, v4.16b
 	orr	v1.16b, v1.16b, v3.16b
 	tbl	v1.16b, {v1.16b}, v26.16b
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	sshr	v4.16b, v1.16b, #7
 	shl	v3.16b, v1.16b, #1
 	and	v4.16b, v4.16b, v9.16b
@@ -47549,7 +47549,7 @@ L_AES_CBC_encrypt_NEON_loop_nr:
 	orr	v3.16b, v3.16b, v4.16b
 	orr	v0.16b, v0.16b, v3.16b
 	tbl	v0.16b, {v0.16b}, v26.16b
-	ld1	{v1.2d}, [x9], #16
+	ld1	{v1.16b}, [x9], #16
 	sshr	v4.16b, v0.16b, #7
 	shl	v3.16b, v0.16b, #1
 	and	v4.16b, v4.16b, v9.16b
@@ -47578,7 +47578,7 @@ L_AES_CBC_encrypt_NEON_loop_nr:
 	orr	v3.16b, v3.16b, v4.16b
 	orr	v1.16b, v1.16b, v3.16b
 	tbl	v1.16b, {v1.16b}, v26.16b
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	sshr	v4.16b, v1.16b, #7
 	shl	v3.16b, v1.16b, #1
 	and	v4.16b, v4.16b, v9.16b
@@ -47605,14 +47605,14 @@ L_AES_CBC_encrypt_NEON_loop_nr:
 	orr	v3.16b, v3.16b, v4.16b
 	orr	v0.16b, v0.16b, v3.16b
 	tbl	v0.16b, {v0.16b}, v26.16b
-	ld1	{v1.2d}, [x9], #16
+	ld1	{v1.16b}, [x9], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v1.16b
 	rev32	v0.16b, v0.16b
 	st1	{v0.16b}, [x1], #16
 	subs	x2, x2, #16
 	b.ne	L_AES_CBC_encrypt_NEON_loop_block
-	st1	{v0.2d}, [x5]
+	st1	{v0.16b}, [x5]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]
@@ -47630,7 +47630,7 @@ L_AES_CBC_encrypt_NEON_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt_NEON)
 .type	AES_CTR_encrypt_NEON,@function
 .align	2
-AES_CTR_encrypt_NEON:
+AES_CTR_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt_NEON
@@ -47662,7 +47662,7 @@ _AES_CTR_encrypt_NEON:
 	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x6], #0x40
 	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x6], #0x40
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x6]
-	ld1	{v2.2d}, [x5]
+	ld1	{v2.16b}, [x5]
 	rev64	v8.16b, v2.16b
 	rev32	v2.16b, v2.16b
 	mov	x10, v8.d[1]
@@ -47671,7 +47671,7 @@ _AES_CTR_encrypt_NEON:
 	b.cc	L_AES_CTR_encrypt_NEON_start_2
 L_AES_CTR_encrypt_NEON_loop_4:
 	mov	x9, x3
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	mov	v8.d[1], x10
 	mov	v8.d[0], x11
 	rev64	v8.4s, v8.4s
@@ -47796,7 +47796,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -47904,7 +47904,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_4:
 	eor	v2.16b, v2.16b, v6.16b
 	eor	v3.16b, v3.16b, v7.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
@@ -48014,7 +48014,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -48077,7 +48077,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_4:
 	tbl	v2.16b, {v2.16b}, v4.16b
 	tbl	v3.16b, {v3.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	eor	v2.16b, v2.16b, v4.16b
@@ -48109,7 +48109,7 @@ L_AES_CTR_encrypt_NEON_start_2:
 	b.cc	L_AES_CTR_encrypt_NEON_data_done
 L_AES_CTR_encrypt_NEON_loop_2:
 	mov	x9, x3
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	# Round: 0 - XOR in key schedule
 	eor	v0.16b, v2.16b, v4.16b
 	adds	x10, x10, #1
@@ -48171,7 +48171,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -48225,7 +48225,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_2:
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v5.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -48281,7 +48281,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -48313,7 +48313,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_2:
 	tbl	v0.16b, {v0.16b}, v4.16b
 	tbl	v1.16b, {v1.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	# Round Done
@@ -48327,9 +48327,9 @@ L_AES_CTR_encrypt_NEON_loop_nr_2:
 	cmp	x2, #0
 	b.eq	L_AES_CTR_encrypt_NEON_data_done
 L_AES_CTR_encrypt_NEON_start_1:
-	ld1	{v3.2d}, [x7]
+	ld1	{v3.16b}, [x7]
 	mov	x9, x3
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	# Round: 0 - XOR in key schedule
 	eor	v0.16b, v2.16b, v4.16b
 	sub	w8, w4, #2
@@ -48345,7 +48345,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -48372,7 +48372,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	sshr	v10.16b, v0.16b, #7
 	shl	v9.16b, v0.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -48401,7 +48401,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -48428,7 +48428,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
@@ -48442,7 +48442,7 @@ L_AES_CTR_encrypt_NEON_loop_nr_1:
 	rev64	v2.4s, v2.4s
 L_AES_CTR_encrypt_NEON_data_done:
 	rev32	v2.16b, v2.16b
-	st1	{v2.2d}, [x5]
+	st1	{v2.16b}, [x5]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]
@@ -48526,7 +48526,7 @@ L_AES_ARM64_NEON_shift_rows_invshuffle:
 WC_ASM_ATT_HIDDEN(AES_ECB_decrypt_NEON)
 .type	AES_ECB_decrypt_NEON,@function
 .align	2
-AES_ECB_decrypt_NEON:
+AES_ECB_decrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_decrypt_NEON
@@ -48563,7 +48563,7 @@ _AES_ECB_decrypt_NEON:
 L_AES_ECB_decrypt_NEON_loop_4:
 	mov	x8, x3
 	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #0x40
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	rev32	v0.16b, v0.16b
 	rev32	v1.16b, v1.16b
 	rev32	v2.16b, v2.16b
@@ -48726,7 +48726,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_4:
 	eor	v7.16b, v7.16b, v31.16b
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x5]
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v0.16b
 	eor	v6.16b, v6.16b, v0.16b
@@ -48883,7 +48883,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_4:
 	eor	v3.16b, v3.16b, v31.16b
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x5]
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	eor	v2.16b, v2.16b, v4.16b
@@ -49042,7 +49042,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_4:
 	eor	v7.16b, v7.16b, v31.16b
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x5]
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v0.16b
 	eor	v6.16b, v6.16b, v0.16b
@@ -49097,7 +49097,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_4:
 	tbl	v2.16b, {v2.16b}, v4.16b
 	tbl	v3.16b, {v3.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	eor	v2.16b, v2.16b, v4.16b
@@ -49118,7 +49118,7 @@ L_AES_ECB_decrypt_NEON_start_2:
 L_AES_ECB_decrypt_NEON_loop_2:
 	mov	x8, x3
 	ld1	{v0.16b, v1.16b}, [x0], #32
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	rev32	v0.16b, v0.16b
 	rev32	v1.16b, v1.16b
 	# Round: 0 - XOR in key schedule
@@ -49204,7 +49204,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v10.16b
 	eor	v5.16b, v5.16b, v11.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v0.16b
 	# Round Done
@@ -49286,7 +49286,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_2:
 	eor	v0.16b, v0.16b, v10.16b
 	eor	v1.16b, v1.16b, v11.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	# Round Done
@@ -49370,7 +49370,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v10.16b
 	eor	v5.16b, v5.16b, v11.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v0.16b
 	# Round Done
@@ -49401,7 +49401,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_2:
 	tbl	v0.16b, {v0.16b}, v4.16b
 	tbl	v1.16b, {v1.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	# Round Done
@@ -49416,10 +49416,10 @@ L_AES_ECB_decrypt_NEON_start_1:
 	movi	v13.16b, #0x80
 	movi	v14.16b, #0xc0
 	movi	v15.16b, #27
-	ld1	{v3.2d}, [x6]
+	ld1	{v3.16b}, [x6]
 	mov	x8, x3
 	ld1	{v0.16b}, [x0], #16
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	rev32	v0.16b, v0.16b
 	# Round: 0 - XOR in key schedule
 	eor	v0.16b, v0.16b, v4.16b
@@ -49461,7 +49461,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_1:
 	eor	v4.16b, v4.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v4.16b, v4.16b, v9.16b
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v8.16b, v4.16b, v12.16b
@@ -49500,7 +49500,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_1:
 	eor	v0.16b, v0.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v0.16b, v0.16b, v9.16b
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	subs	w7, w7, #2
@@ -49541,7 +49541,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_1:
 	eor	v4.16b, v4.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v4.16b, v4.16b, v9.16b
-	ld1	{v0.2d}, [x8], #16
+	ld1	{v0.16b}, [x8], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v8.16b, v4.16b, v12.16b
@@ -49555,7 +49555,7 @@ L_AES_ECB_decrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x8], #16
+	ld1	{v4.16b}, [x8], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
@@ -49578,7 +49578,7 @@ L_AES_ECB_decrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt_NEON)
 .type	AES_CBC_decrypt_NEON,@function
 .align	2
-AES_CBC_decrypt_NEON:
+AES_CBC_decrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt_NEON
@@ -49610,16 +49610,16 @@ _AES_CBC_decrypt_NEON:
 	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x6], #0x40
 	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x6], #0x40
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x6]
-	ld1	{v3.2d}, [x5]
+	ld1	{v3.16b}, [x5]
 	add	x10, x29, #16
 	cmp	x2, #0x40
 	b.cc	L_AES_CBC_decrypt_NEON_start_2
 L_AES_CBC_decrypt_NEON_loop_4:
 	mov	x9, x3
 	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x0], #0x40
-	st1	{v3.2d, v4.2d, v5.2d, v6.2d}, [x10]
+	st1	{v3.16b, v4.16b, v5.16b, v6.16b}, [x10]
 	str	q7, [x10, #64]
-	ld1	{v8.2d}, [x9], #16
+	ld1	{v8.16b}, [x9], #16
 	rev32	v4.16b, v4.16b
 	rev32	v5.16b, v5.16b
 	rev32	v6.16b, v6.16b
@@ -49782,7 +49782,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_4:
 	eor	v11.16b, v11.16b, v31.16b
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x6]
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v8.16b, v8.16b, v4.16b
 	eor	v9.16b, v9.16b, v4.16b
 	eor	v10.16b, v10.16b, v4.16b
@@ -49939,7 +49939,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_4:
 	eor	v7.16b, v7.16b, v31.16b
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x6]
 	#   XOR in Key Schedule
-	ld1	{v8.2d}, [x9], #16
+	ld1	{v8.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v8.16b
 	eor	v6.16b, v6.16b, v8.16b
@@ -50098,7 +50098,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_4:
 	eor	v11.16b, v11.16b, v31.16b
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x6]
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v8.16b, v8.16b, v4.16b
 	eor	v9.16b, v9.16b, v4.16b
 	eor	v10.16b, v10.16b, v4.16b
@@ -50153,7 +50153,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_4:
 	tbl	v6.16b, {v6.16b}, v8.16b
 	tbl	v7.16b, {v7.16b}, v8.16b
 	#   XOR in Key Schedule
-	ld1	{v8.2d}, [x9], #16
+	ld1	{v8.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v8.16b
 	eor	v6.16b, v6.16b, v8.16b
@@ -50163,7 +50163,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_4:
 	rev32	v5.16b, v5.16b
 	rev32	v6.16b, v6.16b
 	rev32	v7.16b, v7.16b
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x10]
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x10]
 	ldr	q3, [x10, #64]
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
@@ -50180,8 +50180,8 @@ L_AES_CBC_decrypt_NEON_start_2:
 L_AES_CBC_decrypt_NEON_loop_2:
 	mov	x9, x3
 	ld1	{v4.16b, v5.16b}, [x0], #32
-	st1	{v3.2d, v4.2d, v5.2d}, [x10]
-	ld1	{v8.2d}, [x9], #16
+	st1	{v3.16b, v4.16b, v5.16b}, [x10]
+	ld1	{v8.16b}, [x9], #16
 	rev32	v4.16b, v4.16b
 	rev32	v5.16b, v5.16b
 	# Round: 0 - XOR in key schedule
@@ -50267,7 +50267,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_2:
 	eor	v8.16b, v8.16b, v2.16b
 	eor	v9.16b, v9.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v8.16b, v8.16b, v4.16b
 	eor	v9.16b, v9.16b, v4.16b
 	# Round Done
@@ -50349,7 +50349,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v2.16b
 	eor	v5.16b, v5.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v8.2d}, [x9], #16
+	ld1	{v8.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v8.16b
 	# Round Done
@@ -50433,7 +50433,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_2:
 	eor	v8.16b, v8.16b, v2.16b
 	eor	v9.16b, v9.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v8.16b, v8.16b, v4.16b
 	eor	v9.16b, v9.16b, v4.16b
 	# Round Done
@@ -50464,7 +50464,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_2:
 	tbl	v4.16b, {v4.16b}, v8.16b
 	tbl	v5.16b, {v5.16b}, v8.16b
 	#   XOR in Key Schedule
-	ld1	{v8.2d}, [x9], #16
+	ld1	{v8.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v8.16b
 	# Round Done
@@ -50484,7 +50484,7 @@ L_AES_CBC_decrypt_NEON_start_1:
 	movi	v13.16b, #0x80
 	movi	v14.16b, #0xc0
 	movi	v15.16b, #27
-	ld1	{v7.2d}, [x7]
+	ld1	{v7.16b}, [x7]
 	mov	x9, x3
 	ld1	{v4.16b}, [x0], #16
 	mov	v10.16b, v3.16b
@@ -50531,7 +50531,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_1:
 	eor	v8.16b, v8.16b, v2.16b
 	sri	v1.4s, v0.4s, #8
 	eor	v8.16b, v8.16b, v1.16b
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	#   XOR in Key Schedule
 	eor	v8.16b, v8.16b, v4.16b
 	eor	v0.16b, v8.16b, v12.16b
@@ -50570,7 +50570,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_1:
 	eor	v4.16b, v4.16b, v2.16b
 	sri	v1.4s, v0.4s, #8
 	eor	v4.16b, v4.16b, v1.16b
-	ld1	{v8.2d}, [x9], #16
+	ld1	{v8.16b}, [x9], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v8.16b
 	subs	w8, w8, #2
@@ -50611,7 +50611,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_1:
 	eor	v8.16b, v8.16b, v2.16b
 	sri	v1.4s, v0.4s, #8
 	eor	v8.16b, v8.16b, v1.16b
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	#   XOR in Key Schedule
 	eor	v8.16b, v8.16b, v4.16b
 	eor	v0.16b, v8.16b, v12.16b
@@ -50625,7 +50625,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_1:
 	orr	v1.16b, v1.16b, v2.16b
 	orr	v4.16b, v4.16b, v1.16b
 	tbl	v4.16b, {v4.16b}, v7.16b
-	ld1	{v8.2d}, [x9], #16
+	ld1	{v8.16b}, [x9], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v8.16b
 	rev32	v4.16b, v4.16b
@@ -50633,7 +50633,7 @@ L_AES_CBC_decrypt_NEON_loop_nr_1:
 	eor	v4.16b, v4.16b, v10.16b
 	st1	{v4.16b}, [x1], #16
 L_AES_CBC_decrypt_NEON_data_done:
-	st1	{v3.2d}, [x5]
+	st1	{v3.16b}, [x5]
 	ldp	d8, d9, [x29, #96]
 	ldp	d10, d11, [x29, #112]
 	ldp	d12, d13, [x29, #128]
@@ -50653,7 +50653,7 @@ L_AES_CBC_decrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(GCM_gmult_len_NEON)
 .type	GCM_gmult_len_NEON,@function
 .align	2
-GCM_gmult_len_NEON:
+GCM_gmult_len_NEON: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_GCM_gmult_len_NEON
@@ -50667,8 +50667,8 @@ _GCM_gmult_len_NEON:
 	stp	d10, d11, [x29, #32]
 	stp	d12, d13, [x29, #48]
 	stp	d14, d15, [x29, #64]
-	ld1	{v18.2d}, [x0]
-	ld1	{v10.2d}, [x1]
+	ld1	{v18.16b}, [x0]
+	ld1	{v10.16b}, [x1]
 	movi	v19.16b, #15
 	eor	v20.16b, v20.16b, v20.16b
 	rbit	v18.16b, v18.16b
@@ -50981,7 +50981,7 @@ L_GCM_gmult_len_NEON_start_block:
 	subs	x3, x3, #16
 	b.ne	L_GCM_gmult_len_NEON_start_block
 	rbit	v18.16b, v18.16b
-	st1	{v18.2d}, [x0]
+	st1	{v18.16b}, [x0]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]
@@ -50997,7 +50997,7 @@ L_GCM_gmult_len_NEON_start_block:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_NEON)
 .type	AES_GCM_encrypt_NEON,@function
 .align	2
-AES_GCM_encrypt_NEON:
+AES_GCM_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_NEON
@@ -51029,7 +51029,7 @@ _AES_GCM_encrypt_NEON:
 	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x9], #0x40
 	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x9], #0x40
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x9]
-	ld1	{v2.2d}, [x5]
+	ld1	{v2.16b}, [x5]
 	rev32	v2.16b, v2.16b
 	mov	w6, v2.s[3]
 	cmp	x2, #0x40
@@ -51038,7 +51038,7 @@ _AES_GCM_encrypt_NEON:
 	mov	x8, v2.d[1]
 L_AES_GCM_encrypt_NEON_loop_4:
 	mov	x12, x3
-	ld1	{v4.2d}, [x12], #16
+	ld1	{v4.16b}, [x12], #16
 	mov	v8.d[0], x7
 	mov	v8.d[1], x8
 	# Round: 0 - XOR in key schedule
@@ -51150,7 +51150,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x12], #16
+	ld1	{v0.16b}, [x12], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -51258,7 +51258,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_4:
 	eor	v2.16b, v2.16b, v6.16b
 	eor	v3.16b, v3.16b, v7.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x12], #16
+	ld1	{v4.16b}, [x12], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
@@ -51368,7 +51368,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x12], #16
+	ld1	{v0.16b}, [x12], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -51431,7 +51431,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_4:
 	tbl	v2.16b, {v2.16b}, v4.16b
 	tbl	v3.16b, {v3.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x12], #16
+	ld1	{v4.16b}, [x12], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	eor	v2.16b, v2.16b, v4.16b
@@ -51463,7 +51463,7 @@ L_AES_GCM_encrypt_NEON_start_2:
 	b.cc	L_AES_GCM_encrypt_NEON_data_done
 L_AES_GCM_encrypt_NEON_loop_2:
 	mov	x12, x3
-	ld1	{v4.2d}, [x12], #16
+	ld1	{v4.16b}, [x12], #16
 	# Round: 0 - XOR in key schedule
 	add	w6, w6, #1
 	mov	v2.s[3], w6
@@ -51519,7 +51519,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x12], #16
+	ld1	{v0.16b}, [x12], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -51573,7 +51573,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_2:
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v5.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x12], #16
+	ld1	{v4.16b}, [x12], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -51629,7 +51629,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x12], #16
+	ld1	{v0.16b}, [x12], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -51661,7 +51661,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_2:
 	tbl	v0.16b, {v0.16b}, v4.16b
 	tbl	v1.16b, {v1.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x12], #16
+	ld1	{v4.16b}, [x12], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	# Round Done
@@ -51675,10 +51675,10 @@ L_AES_GCM_encrypt_NEON_loop_nr_2:
 	cmp	x2, #0
 	b.eq	L_AES_GCM_encrypt_NEON_data_done
 L_AES_GCM_encrypt_NEON_start_1:
-	ld1	{v3.2d}, [x10]
+	ld1	{v3.16b}, [x10]
 	mov	x12, x3
 	add	w6, w6, #1
-	ld1	{v4.2d}, [x12], #16
+	ld1	{v4.16b}, [x12], #16
 	mov	v2.s[3], w6
 	# Round: 0 - XOR in key schedule
 	eor	v0.16b, v2.16b, v4.16b
@@ -51695,7 +51695,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x12], #16
+	ld1	{v0.16b}, [x12], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -51722,7 +51722,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x12], #16
+	ld1	{v4.16b}, [x12], #16
 	sshr	v10.16b, v0.16b, #7
 	shl	v9.16b, v0.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -51751,7 +51751,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x12], #16
+	ld1	{v0.16b}, [x12], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -51778,7 +51778,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x12], #16
+	ld1	{v4.16b}, [x12], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
@@ -51787,7 +51787,7 @@ L_AES_GCM_encrypt_NEON_loop_nr_1:
 	st1	{v0.16b}, [x1], #16
 L_AES_GCM_encrypt_NEON_data_done:
 	rev32	v2.16b, v2.16b
-	st1	{v2.2d}, [x5]
+	st1	{v2.16b}, [x5]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]
@@ -51805,7 +51805,7 @@ L_AES_GCM_encrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt_NEON)
 .type	AES_XTS_encrypt_NEON,@function
 .align	2
-AES_XTS_encrypt_NEON:
+AES_XTS_encrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt_NEON
@@ -51844,10 +51844,10 @@ _AES_XTS_encrypt_NEON:
 	movi	v13.16b, #0x80
 	movi	v14.16b, #0xc0
 	movi	v15.16b, #27
-	ld1	{v3.2d}, [x20]
+	ld1	{v3.16b}, [x20]
 	mov	x17, #0x87
-	ld1	{v2.2d}, [x3]
-	ld1	{v4.2d}, [x5]
+	ld1	{v2.16b}, [x3]
+	ld1	{v4.16b}, [x5]
 	rev32	v2.16b, v2.16b
 	add	x22, x5, #16
 	# Round: 0 - XOR in key schedule
@@ -51865,7 +51865,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_tweak:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v2.2d}, [x22], #16
+	ld1	{v2.16b}, [x22], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -51892,7 +51892,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_tweak:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v2.16b, v2.16b, v9.16b
 	tbl	v2.16b, {v2.16b}, v3.16b
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	sshr	v10.16b, v2.16b, #7
 	shl	v9.16b, v2.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -51921,7 +51921,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_tweak:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v2.2d}, [x22], #16
+	ld1	{v2.16b}, [x22], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -51948,7 +51948,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_tweak:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v2.16b, v2.16b, v9.16b
 	tbl	v2.16b, {v2.16b}, v3.16b
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	#   XOR in Key Schedule
 	eor	v2.16b, v2.16b, v4.16b
 	rev32	v2.16b, v2.16b
@@ -52085,7 +52085,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x22], #16
+	ld1	{v0.16b}, [x22], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -52193,7 +52193,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_4:
 	eor	v2.16b, v2.16b, v6.16b
 	eor	v3.16b, v3.16b, v7.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
@@ -52303,7 +52303,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x22], #16
+	ld1	{v0.16b}, [x22], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -52366,7 +52366,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_4:
 	tbl	v2.16b, {v2.16b}, v4.16b
 	tbl	v3.16b, {v3.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	eor	v2.16b, v2.16b, v4.16b
@@ -52469,7 +52469,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x22], #16
+	ld1	{v0.16b}, [x22], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -52523,7 +52523,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_2:
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v5.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -52579,7 +52579,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x22], #16
+	ld1	{v0.16b}, [x22], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -52611,7 +52611,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_2:
 	tbl	v0.16b, {v0.16b}, v4.16b
 	tbl	v1.16b, {v1.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	# Round Done
@@ -52625,14 +52625,14 @@ L_AES_XTS_encrypt_NEON_loop_nr_2:
 	eor	x8, x16, x10, lsl 1
 	sub	w2, w2, #32
 L_AES_XTS_encrypt_NEON_start_1:
-	ld1	{v3.2d}, [x20]
+	ld1	{v3.16b}, [x20]
 	mov	v2.d[0], x8
 	mov	v2.d[1], x9
 	cmp	w2, #16
 	b.cc	L_AES_XTS_encrypt_NEON_start_partial
 	mov	x22, x4
 	ld1	{v0.16b}, [x0], #16
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	eor	v0.16b, v0.16b, v2.16b
 	rev32	v0.16b, v0.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -52649,7 +52649,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x22], #16
+	ld1	{v0.16b}, [x22], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -52676,7 +52676,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	sshr	v10.16b, v0.16b, #7
 	shl	v9.16b, v0.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -52705,7 +52705,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x22], #16
+	ld1	{v0.16b}, [x22], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -52732,7 +52732,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
@@ -52750,7 +52750,7 @@ L_AES_XTS_encrypt_NEON_start_partial:
 	mov	x22, x4
 	sub	x1, x1, #16
 	ld1	{v0.16b}, [x1], #16
-	st1	{v0.2d}, [x6]
+	st1	{v0.16b}, [x6]
 	mov	w16, w2
 L_AES_XTS_encrypt_NEON_start_byte:
 	ldrb	w10, [x6]
@@ -52762,8 +52762,8 @@ L_AES_XTS_encrypt_NEON_start_byte:
 	sub	x1, x1, x2
 	sub	x6, x6, x2
 	sub	x1, x1, #16
-	ld1	{v0.2d}, [x6]
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v0.16b}, [x6]
+	ld1	{v4.16b}, [x22], #16
 	eor	v0.16b, v0.16b, v2.16b
 	rev32	v0.16b, v0.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -52780,7 +52780,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_partial:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x22], #16
+	ld1	{v0.16b}, [x22], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -52807,7 +52807,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_partial:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	sshr	v10.16b, v0.16b, #7
 	shl	v9.16b, v0.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -52836,7 +52836,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_partial:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x22], #16
+	ld1	{v0.16b}, [x22], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -52863,7 +52863,7 @@ L_AES_XTS_encrypt_NEON_loop_nr_partial:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x22], #16
+	ld1	{v4.16b}, [x22], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
@@ -52889,7 +52889,7 @@ L_AES_XTS_encrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt_NEON)
 .type	AES_XTS_decrypt_NEON,@function
 .align	2
-AES_XTS_decrypt_NEON:
+AES_XTS_decrypt_NEON: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt_NEON
@@ -52943,13 +52943,13 @@ _AES_XTS_decrypt_NEON:
 	movi	v13.16b, #0x80
 	movi	v14.16b, #0xc0
 	movi	v15.16b, #27
-	ld1	{v3.2d}, [x22]
+	ld1	{v3.16b}, [x22]
 	mov	x17, #0x87
 	ands	w19, w2, #15
 	cset	w16, ne
 	sub	w2, w2, w16, lsl 4
-	ld1	{v2.2d}, [x3]
-	ld1	{v4.2d}, [x5]
+	ld1	{v2.16b}, [x3]
+	ld1	{v4.16b}, [x5]
 	rev32	v2.16b, v2.16b
 	add	x25, x5, #16
 	# Round: 0 - XOR in key schedule
@@ -52967,7 +52967,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_tweak:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v2.2d}, [x25], #16
+	ld1	{v2.16b}, [x25], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -52994,7 +52994,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_tweak:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v2.16b, v2.16b, v9.16b
 	tbl	v2.16b, {v2.16b}, v3.16b
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	sshr	v10.16b, v2.16b, #7
 	shl	v9.16b, v2.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -53023,7 +53023,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_tweak:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v2.2d}, [x25], #16
+	ld1	{v2.16b}, [x25], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -53050,7 +53050,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_tweak:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v2.16b, v2.16b, v9.16b
 	tbl	v2.16b, {v2.16b}, v3.16b
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v2.16b, v2.16b, v4.16b
 	rev32	v2.16b, v2.16b
@@ -53060,7 +53060,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_tweak:
 	ld1	{v20.16b, v21.16b, v22.16b, v23.16b}, [x21], #0x40
 	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x21], #0x40
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x21]
-	ld1	{v3.2d}, [x23]
+	ld1	{v3.16b}, [x23]
 	cmp	w2, #0x40
 	b.cc	L_AES_XTS_decrypt_NEON_start_2
 L_AES_XTS_decrypt_NEON_loop_4:
@@ -53249,7 +53249,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_4:
 	eor	v7.16b, v7.16b, v31.16b
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x21]
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v0.16b
 	eor	v6.16b, v6.16b, v0.16b
@@ -53406,7 +53406,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_4:
 	eor	v3.16b, v3.16b, v31.16b
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x21]
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	eor	v2.16b, v2.16b, v4.16b
@@ -53565,7 +53565,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_4:
 	eor	v7.16b, v7.16b, v31.16b
 	ld1	{v28.16b, v29.16b, v30.16b, v31.16b}, [x21]
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v0.16b
 	eor	v6.16b, v6.16b, v0.16b
@@ -53620,7 +53620,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_4:
 	tbl	v2.16b, {v2.16b}, v4.16b
 	tbl	v3.16b, {v3.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	eor	v2.16b, v2.16b, v4.16b
@@ -53755,7 +53755,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v10.16b
 	eor	v5.16b, v5.16b, v11.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v0.16b
 	# Round Done
@@ -53837,7 +53837,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_2:
 	eor	v0.16b, v0.16b, v10.16b
 	eor	v1.16b, v1.16b, v11.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	# Round Done
@@ -53921,7 +53921,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_2:
 	eor	v4.16b, v4.16b, v10.16b
 	eor	v5.16b, v5.16b, v11.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v0.16b
 	# Round Done
@@ -53952,7 +53952,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_2:
 	tbl	v0.16b, {v0.16b}, v4.16b
 	tbl	v1.16b, {v1.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	# Round Done
@@ -53966,14 +53966,14 @@ L_AES_XTS_decrypt_NEON_loop_nr_2:
 	eor	x8, x16, x10, lsl 1
 	sub	w2, w2, #32
 L_AES_XTS_decrypt_NEON_start_1:
-	ld1	{v3.2d}, [x23]
+	ld1	{v3.16b}, [x23]
 	mov	v2.d[0], x8
 	mov	v2.d[1], x9
 	cmp	w2, #16
 	b.cc	L_AES_XTS_decrypt_NEON_start_partial
 	mov	x25, x4
 	ld1	{v0.16b}, [x0], #16
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	eor	v0.16b, v0.16b, v2.16b
 	rev32	v0.16b, v0.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -54015,7 +54015,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_1:
 	eor	v4.16b, v4.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v4.16b, v4.16b, v9.16b
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v8.16b, v4.16b, v12.16b
@@ -54054,7 +54054,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_1:
 	eor	v0.16b, v0.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v0.16b, v0.16b, v9.16b
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	subs	w24, w24, #2
@@ -54095,7 +54095,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_1:
 	eor	v4.16b, v4.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v4.16b, v4.16b, v9.16b
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v8.16b, v4.16b, v12.16b
@@ -54109,7 +54109,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
@@ -54132,7 +54132,7 @@ L_AES_XTS_decrypt_NEON_start_partial:
 	mov	v1.d[1], x11
 	mov	x25, x4
 	ld1	{v0.16b}, [x0], #16
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	eor	v0.16b, v0.16b, v1.16b
 	rev32	v0.16b, v0.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -54174,7 +54174,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_partial_1:
 	eor	v4.16b, v4.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v4.16b, v4.16b, v9.16b
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v8.16b, v4.16b, v12.16b
@@ -54213,7 +54213,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_partial_1:
 	eor	v0.16b, v0.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v0.16b, v0.16b, v9.16b
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	subs	w24, w24, #2
@@ -54254,7 +54254,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_partial_1:
 	eor	v4.16b, v4.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v4.16b, v4.16b, v9.16b
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v8.16b, v4.16b, v12.16b
@@ -54268,12 +54268,12 @@ L_AES_XTS_decrypt_NEON_loop_nr_partial_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
 	eor	v0.16b, v0.16b, v1.16b
-	st1	{v0.2d}, [x6]
+	st1	{v0.16b}, [x6]
 	add	x1, x1, #16
 	mov	w16, w2
 L_AES_XTS_decrypt_NEON_start_byte:
@@ -54287,8 +54287,8 @@ L_AES_XTS_decrypt_NEON_start_byte:
 	sub	x6, x6, x2
 	sub	x1, x1, #16
 	mov	x25, x4
-	ld1	{v0.2d}, [x6]
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v0.16b}, [x6]
+	ld1	{v4.16b}, [x25], #16
 	eor	v0.16b, v0.16b, v2.16b
 	rev32	v0.16b, v0.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -54330,7 +54330,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_partial_2:
 	eor	v4.16b, v4.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v4.16b, v4.16b, v9.16b
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v8.16b, v4.16b, v12.16b
@@ -54369,7 +54369,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_partial_2:
 	eor	v0.16b, v0.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v0.16b, v0.16b, v9.16b
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	subs	w24, w24, #2
@@ -54410,7 +54410,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_partial_2:
 	eor	v4.16b, v4.16b, v10.16b
 	sri	v9.4s, v8.4s, #8
 	eor	v4.16b, v4.16b, v9.16b
-	ld1	{v0.2d}, [x25], #16
+	ld1	{v0.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v8.16b, v4.16b, v12.16b
@@ -54424,7 +54424,7 @@ L_AES_XTS_decrypt_NEON_loop_nr_partial_2:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x25], #16
+	ld1	{v4.16b}, [x25], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
@@ -54453,7 +54453,7 @@ L_AES_XTS_decrypt_NEON_data_done:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_neon)
 .type	AES_GCMSIV_polyval_neon,@function
 .align	2
-AES_GCMSIV_polyval_neon:
+AES_GCMSIV_polyval_neon: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_neon
@@ -54467,8 +54467,8 @@ _AES_GCMSIV_polyval_neon:
 	stp	d10, d11, [x29, #32]
 	stp	d12, d13, [x29, #48]
 	stp	d14, d15, [x29, #64]
-	ld1	{v18.2d}, [x0]
-	ld1	{v10.2d}, [x1]
+	ld1	{v18.16b}, [x0]
+	ld1	{v10.16b}, [x1]
 	movi	v19.16b, #15
 	eor	v20.16b, v20.16b, v20.16b
 	rev64	v10.16b, v10.16b
@@ -54785,7 +54785,7 @@ L_AES_GCMSIV_polyval_neon_loop:
 	b.ne	L_AES_GCMSIV_polyval_neon_loop
 L_AES_GCMSIV_polyval_neon_done:
 	rbit	v18.16b, v18.16b
-	st1	{v18.2d}, [x0]
+	st1	{v18.16b}, [x0]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]
@@ -54865,7 +54865,7 @@ L_AES_GCMSIV_ctr_neon_shuffle:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_neon)
 .type	AES_GCMSIV_ctr_neon,@function
 .align	2
-AES_GCMSIV_ctr_neon:
+AES_GCMSIV_ctr_neon: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_neon
@@ -54902,23 +54902,23 @@ _AES_GCMSIV_ctr_neon:
 	b.cc	L_AES_GCMSIV_ctr_neon_start_2
 L_AES_GCMSIV_ctr_neon_loop_4:
 	mov	x9, x3
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	# Round: 0 - build counters and XOR in key schedule
-	ld1	{v0.2d}, [x5]
+	ld1	{v0.16b}, [x5]
 	mov	v0.s[0], w10
 	rev32	v0.16b, v0.16b
 	eor	v0.16b, v0.16b, v4.16b
-	ld1	{v1.2d}, [x5]
+	ld1	{v1.16b}, [x5]
 	add	w8, w10, #1
 	mov	v1.s[0], w8
 	rev32	v1.16b, v1.16b
 	eor	v1.16b, v1.16b, v4.16b
-	ld1	{v2.2d}, [x5]
+	ld1	{v2.16b}, [x5]
 	add	w8, w10, #2
 	mov	v2.s[0], w8
 	rev32	v2.16b, v2.16b
 	eor	v2.16b, v2.16b, v4.16b
-	ld1	{v3.2d}, [x5]
+	ld1	{v3.16b}, [x5]
 	add	w8, w10, #3
 	mov	v3.s[0], w8
 	rev32	v3.16b, v3.16b
@@ -55020,7 +55020,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -55128,7 +55128,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_4:
 	eor	v2.16b, v2.16b, v6.16b
 	eor	v3.16b, v3.16b, v7.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v2.16b, v2.16b, v10.16b
@@ -55238,7 +55238,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_4:
 	eor	v6.16b, v6.16b, v2.16b
 	eor	v7.16b, v7.16b, v3.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v6.16b, v6.16b, v10.16b
@@ -55301,7 +55301,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_4:
 	tbl	v2.16b, {v2.16b}, v4.16b
 	tbl	v3.16b, {v3.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	eor	v2.16b, v2.16b, v4.16b
@@ -55330,13 +55330,13 @@ L_AES_GCMSIV_ctr_neon_start_2:
 	b.cc	L_AES_GCMSIV_ctr_neon_data_done
 L_AES_GCMSIV_ctr_neon_loop_2:
 	mov	x9, x3
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	# Round: 0 - build counters and XOR in key schedule
-	ld1	{v0.2d}, [x5]
+	ld1	{v0.16b}, [x5]
 	mov	v0.s[0], w10
 	rev32	v0.16b, v0.16b
 	eor	v0.16b, v0.16b, v4.16b
-	ld1	{v1.2d}, [x5]
+	ld1	{v1.16b}, [x5]
 	add	w8, w10, #1
 	mov	v1.s[0], w8
 	rev32	v1.16b, v1.16b
@@ -55390,7 +55390,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -55444,7 +55444,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_2:
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v5.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v0.16b, v0.16b, v8.16b
 	eor	v1.16b, v1.16b, v9.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -55500,7 +55500,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_2:
 	eor	v4.16b, v4.16b, v0.16b
 	eor	v5.16b, v5.16b, v1.16b
 	#   XOR in Key Schedule
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	eor	v4.16b, v4.16b, v8.16b
 	eor	v5.16b, v5.16b, v9.16b
 	eor	v4.16b, v4.16b, v0.16b
@@ -55532,7 +55532,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_2:
 	tbl	v0.16b, {v0.16b}, v4.16b
 	tbl	v1.16b, {v1.16b}, v4.16b
 	#   XOR in Key Schedule
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	eor	v0.16b, v0.16b, v4.16b
 	eor	v1.16b, v1.16b, v4.16b
 	# Round Done
@@ -55546,11 +55546,11 @@ L_AES_GCMSIV_ctr_neon_loop_nr_2:
 	cmp	x2, #0
 	b.eq	L_AES_GCMSIV_ctr_neon_data_done
 L_AES_GCMSIV_ctr_neon_start_1:
-	ld1	{v3.2d}, [x7]
+	ld1	{v3.16b}, [x7]
 	mov	x9, x3
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	# Round: 0 - build counter and XOR in key schedule
-	ld1	{v0.2d}, [x5]
+	ld1	{v0.16b}, [x5]
 	mov	v0.s[0], w10
 	rev32	v0.16b, v0.16b
 	eor	v0.16b, v0.16b, v4.16b
@@ -55568,7 +55568,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -55595,7 +55595,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	sshr	v10.16b, v0.16b, #7
 	shl	v9.16b, v0.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -55624,7 +55624,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v4.16b, v4.16b, v9.16b
 	tbl	v4.16b, {v4.16b}, v3.16b
-	ld1	{v0.2d}, [x9], #16
+	ld1	{v0.16b}, [x9], #16
 	sshr	v10.16b, v4.16b, #7
 	shl	v9.16b, v4.16b, #1
 	and	v10.16b, v10.16b, v15.16b
@@ -55651,7 +55651,7 @@ L_AES_GCMSIV_ctr_neon_loop_nr_1:
 	orr	v9.16b, v9.16b, v10.16b
 	orr	v0.16b, v0.16b, v9.16b
 	tbl	v0.16b, {v0.16b}, v3.16b
-	ld1	{v4.2d}, [x9], #16
+	ld1	{v4.16b}, [x9], #16
 	#   XOR in Key Schedule
 	eor	v0.16b, v0.16b, v4.16b
 	rev32	v0.16b, v0.16b
@@ -55841,7 +55841,7 @@ L_AES_ARM64_te:
 WC_ASM_ATT_HIDDEN(AES_invert_key)
 .type	AES_invert_key,@function
 .align	2
-AES_invert_key:
+AES_invert_key: WC_ASM_FILC(void(ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_invert_key
@@ -55994,7 +55994,7 @@ L_AES_ARM64_rcon:
 WC_ASM_ATT_HIDDEN(AES_set_encrypt_key)
 .type	AES_set_encrypt_key,@function
 .align	2
-AES_set_encrypt_key:
+AES_set_encrypt_key: WC_ASM_FILC(void(ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_set_encrypt_key
@@ -56253,7 +56253,7 @@ L_AES_set_encrypt_key_end:
 WC_ASM_ATT_HIDDEN(AES_ECB_encrypt)
 .type	AES_ECB_encrypt,@function
 .align	2
-AES_ECB_encrypt:
+AES_ECB_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_encrypt
@@ -56587,7 +56587,7 @@ L_AES_ECB_encrypt_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_CBC_encrypt)
 .type	AES_CBC_encrypt,@function
 .align	2
-AES_CBC_encrypt:
+AES_CBC_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_encrypt
@@ -56925,7 +56925,7 @@ L_AES_CBC_encrypt_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_CTR_encrypt)
 .type	AES_CTR_encrypt,@function
 .align	2
-AES_CTR_encrypt:
+AES_CTR_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CTR_encrypt
@@ -57322,7 +57322,7 @@ L_AES_ARM64_td4:
 WC_ASM_ATT_HIDDEN(AES_ECB_decrypt)
 .type	AES_ECB_decrypt,@function
 .align	2
-AES_ECB_decrypt:
+AES_ECB_decrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_ECB_decrypt
@@ -57635,7 +57635,7 @@ L_AES_ECB_decrypt_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_CBC_decrypt)
 .type	AES_CBC_decrypt,@function
 .align	2
-AES_CBC_decrypt:
+AES_CBC_decrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_CBC_decrypt
@@ -58262,7 +58262,7 @@ L_GCM_gmult_len_r:
 WC_ASM_ATT_HIDDEN(GCM_gmult_len)
 .type	GCM_gmult_len,@function
 .align	2
-GCM_gmult_len:
+GCM_gmult_len: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_GCM_gmult_len
@@ -58768,7 +58768,7 @@ L_GCM_gmult_len_r:
 WC_ASM_ATT_HIDDEN(GCM_gmult_len)
 .type	GCM_gmult_len,@function
 .align	2
-GCM_gmult_len:
+GCM_gmult_len: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_GCM_gmult_len
@@ -59070,7 +59070,7 @@ L_GCM_gmult_len_start_block:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt)
 .type	AES_GCM_encrypt,@function
 .align	2
-AES_GCM_encrypt:
+AES_GCM_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt
@@ -59415,7 +59415,7 @@ L_AES_GCM_encrypt_loop_nr:
 WC_ASM_ATT_HIDDEN(AES_XTS_encrypt)
 .type	AES_XTS_encrypt,@function
 .align	2
-AES_XTS_encrypt:
+AES_XTS_encrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_encrypt
@@ -60372,7 +60372,7 @@ L_AES_XTS_encrypt_done_data:
 WC_ASM_ATT_HIDDEN(AES_XTS_decrypt)
 .type	AES_XTS_decrypt,@function
 .align	2
-AES_XTS_decrypt:
+AES_XTS_decrypt: WC_ASM_FILC(void(ptr, ptr, int, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_XTS_decrypt
@@ -61592,7 +61592,7 @@ L_AES_GCMSIV_polyval_base_r:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_base)
 .type	AES_GCMSIV_polyval_base,@function
 .align	2
-AES_GCMSIV_polyval_base:
+AES_GCMSIV_polyval_base: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_base
@@ -62059,7 +62059,7 @@ L_AES_GCMSIV_ctr_base_te:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_base)
 .type	AES_GCMSIV_ctr_base,@function
 .align	2
-AES_GCMSIV_ctr_base:
+AES_GCMSIV_ctr_base: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_base

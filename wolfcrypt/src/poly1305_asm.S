@@ -55,7 +55,7 @@
 WC_ASM_ATT_HIDDEN(poly1305_setkey_avx)
 .type	poly1305_setkey_avx,@function
 .align	16
-poly1305_setkey_avx:
+poly1305_setkey_avx: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_setkey_avx
@@ -117,7 +117,7 @@ _poly1305_setkey_avx:
 WC_ASM_ATT_HIDDEN(poly1305_block_avx)
 .type	poly1305_block_avx,@function
 .align	16
-poly1305_block_avx:
+poly1305_block_avx: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_block_avx
@@ -203,7 +203,7 @@ _poly1305_block_avx:
 WC_ASM_ATT_HIDDEN(poly1305_blocks_avx)
 .type	poly1305_blocks_avx,@function
 .align	16
-poly1305_blocks_avx:
+poly1305_blocks_avx: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_blocks_avx
@@ -293,7 +293,7 @@ L_poly1305_avx_blocks_start:
 WC_ASM_ATT_HIDDEN(poly1305_final_avx)
 .type	poly1305_final_avx,@function
 .align	16
-poly1305_final_avx:
+poly1305_final_avx: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_final_avx
@@ -319,7 +319,7 @@ L_poly1305_avx_final_cmp_rem:
         leaq	480(%rdi), %rsi
         subq	$8, %rsp
 #ifndef __APPLE__
-        callq	poly1305_block_avx@plt
+        callq	poly1305_block_avx@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_poly1305_block_avx
 #endif /* __APPLE__ */
@@ -380,7 +380,7 @@ L_poly1305_avx_final_no_more:
 WC_ASM_ATT_HIDDEN(poly1305_calc_powers_avx2)
 .type	poly1305_calc_powers_avx2,@function
 .align	16
-poly1305_calc_powers_avx2:
+poly1305_calc_powers_avx2: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_calc_powers_avx2
@@ -649,7 +649,7 @@ _poly1305_calc_powers_avx2:
 WC_ASM_ATT_HIDDEN(poly1305_setkey_avx2)
 .type	poly1305_setkey_avx2,@function
 .align	16
-poly1305_setkey_avx2:
+poly1305_setkey_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_setkey_avx2
@@ -659,7 +659,7 @@ _poly1305_setkey_avx2:
 #endif /* __APPLE__ */
         subq	$8, %rsp
 #ifndef __APPLE__
-        callq	poly1305_setkey_avx@plt
+        callq	poly1305_setkey_avx@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_poly1305_setkey_avx
 #endif /* __APPLE__ */
@@ -708,7 +708,7 @@ L_poly1305_avx2_blocks_hibit:
 WC_ASM_ATT_HIDDEN(poly1305_blocks_avx2)
 .type	poly1305_blocks_avx2,@function
 .align	16
-poly1305_blocks_avx2:
+poly1305_blocks_avx2: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_blocks_avx2
@@ -723,7 +723,11 @@ _poly1305_blocks_avx2:
         subq	$0x148, %rsp
         leaq	L_poly1305_avx2_blocks_mask(%rip), %r13
         leaq	L_poly1305_avx2_blocks_hibit(%rip), %r14
+#ifdef __FILC__
+        .alloca	320, 32, %rcx
+#else
         movq	%rsp, %rcx
+#endif /* __FILC__ */
         andq	$-32, %rcx
         addq	$32, %rcx
         vpxor	%ymm15, %ymm15, %ymm15
@@ -1061,6 +1065,9 @@ L_poly1305_avx2_blocks_end_calc:
         movq	%rcx, 40(%rdi)
 L_poly1305_avx2_blocks_complete:
         movb	$0x01, 617(%rdi)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -1074,6 +1081,7 @@ L_poly1305_avx2_blocks_complete:
         vmovdqu	%ymm0, 288(%rsp)
         vmovq	%xmm0, 320(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x148, %rsp
         popq	%r14
         popq	%r13
@@ -1089,7 +1097,7 @@ L_poly1305_avx2_blocks_complete:
 WC_ASM_ATT_HIDDEN(poly1305_final_avx2)
 .type	poly1305_final_avx2,@function
 .align	16
-poly1305_final_avx2:
+poly1305_final_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_final_avx2
@@ -1105,7 +1113,7 @@ _poly1305_final_avx2:
         movq	$0x40, %rdx
         xorq	%rsi, %rsi
 #ifndef __APPLE__
-        callq	poly1305_blocks_avx2@plt
+        callq	poly1305_blocks_avx2@plt WC_ASM_FILC(void(ptr, ptr, int))
 #else
         callq	_poly1305_blocks_avx2
 #endif /* __APPLE__ */
@@ -1122,7 +1130,7 @@ L_poly1305_avx2_final_done_blocks_X4:
         movq	%rcx, %rdx
         leaq	480(%rdi), %rsi
 #ifndef __APPLE__
-        callq	poly1305_blocks_avx@plt
+        callq	poly1305_blocks_avx@plt WC_ASM_FILC(void(ptr, ptr, int))
 #else
         callq	_poly1305_blocks_avx
 #endif /* __APPLE__ */
@@ -1143,7 +1151,7 @@ L_poly1305_avx2_final_cmp_copy:
         jne	L_poly1305_avx2_final_start_copy
         subq	$8, %rsp
 #ifndef __APPLE__
-        callq	poly1305_final_avx@plt
+        callq	poly1305_final_avx@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_poly1305_final_avx
 #endif /* __APPLE__ */
@@ -1173,7 +1181,7 @@ L_poly1305_avx2_final_cmp_copy:
 WC_ASM_ATT_HIDDEN(poly1305_calc_powers_avx512)
 .type	poly1305_calc_powers_avx512,@function
 .align	16
-poly1305_calc_powers_avx512:
+poly1305_calc_powers_avx512: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_calc_powers_avx512
@@ -1212,9 +1220,9 @@ _poly1305_calc_powers_avx512:
         movl	%ebx, 236(%rdi)
         movl	%ebp, 240(%rdi)
         movl	$0x00, 244(%rdi)
-        movq	%rcx, (%rsp)
-        movq	%r8, 8(%rsp)
-        movq	%r9, 16(%rsp)
+        movq	%rcx, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 16(%rsp) WC_ASM_FILC(store ptr)
         # Square 128-bit
         movq	%r8, %rax
         mulq	%rcx
@@ -1274,9 +1282,9 @@ _poly1305_calc_powers_avx512:
         movl	%ebx, 268(%rdi)
         movl	%ebp, 272(%rdi)
         movl	$0x00, 276(%rdi)
-        movq	%r10, 24(%rsp)
-        movq	%r11, 32(%rsp)
-        movq	%r12, 40(%rsp)
+        movq	%r10, 24(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 40(%rsp) WC_ASM_FILC(store ptr)
         # Multiply 128-bit by 130-bit
         #   r1[0] * r2[0]
         movq	%rcx, %rax
@@ -1355,9 +1363,9 @@ _poly1305_calc_powers_avx512:
         movl	%ebx, 300(%rdi)
         movl	%ebp, 304(%rdi)
         movl	$0x00, 308(%rdi)
-        movq	%r13, 48(%rsp)
-        movq	%r14, 56(%rsp)
-        movq	%r15, 64(%rsp)
+        movq	%r13, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 64(%rsp) WC_ASM_FILC(store ptr)
         # Square 130-bit
         movq	%r11, %rax
         mulq	%r10
@@ -1436,12 +1444,12 @@ _poly1305_calc_powers_avx512:
         movl	%ebx, 332(%rdi)
         movl	%ebp, 336(%rdi)
         movl	$0x00, 340(%rdi)
-        movq	%rcx, 72(%rsp)
-        movq	%r8, 80(%rsp)
-        movq	%r9, 88(%rsp)
-        movq	(%rsp), %r10
-        movq	8(%rsp), %r11
-        movq	16(%rsp), %r12
+        movq	%rcx, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 88(%rsp) WC_ASM_FILC(store ptr)
+        movq	(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r12 WC_ASM_FILC(load ptr)
         # Multiply 128-bit by 130-bit
         #   r1[0] * r2[0]
         movq	%r10, %rax
@@ -1598,9 +1606,9 @@ _poly1305_calc_powers_avx512:
         movl	%ebx, 732(%rdi)
         movl	%ebp, 736(%rdi)
         movl	$0x00, 740(%rdi)
-        movq	48(%rsp), %rcx
-        movq	56(%rsp), %r8
-        movq	64(%rsp), %r9
+        movq	48(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	56(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	64(%rsp), %r9 WC_ASM_FILC(load ptr)
         # Square 130-bit
         movq	%r8, %rax
         mulq	%rcx
@@ -1679,9 +1687,9 @@ _poly1305_calc_powers_avx512:
         movl	%ebx, 668(%rdi)
         movl	%ebp, 672(%rdi)
         movl	$0x00, 676(%rdi)
-        movq	(%rsp), %rcx
-        movq	8(%rsp), %r8
-        movq	16(%rsp), %r9
+        movq	(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r9 WC_ASM_FILC(load ptr)
         # Multiply 128-bit by 130-bit
         #   r1[0] * r2[0]
         movq	%rcx, %rax
@@ -1760,6 +1768,8 @@ _poly1305_calc_powers_avx512:
         movl	%ebx, 700(%rdi)
         movl	%ebp, 704(%rdi)
         movl	$0x00, 708(%rdi)
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
         movq	$0x00, 16(%rsp)
@@ -1773,6 +1783,7 @@ _poly1305_calc_powers_avx512:
         movq	$0x00, 80(%rsp)
         movq	$0x00, 88(%rsp)
         movq	$0x00, 96(%rsp)
+#endif /* __FILC__ */
         addq	$0x68, %rsp
         popq	%rbp
         popq	%rbx
@@ -1878,7 +1889,7 @@ L_poly1305_avx512_blocks_rxidx:
 WC_ASM_ATT_HIDDEN(poly1305_blocks_avx512)
 .type	poly1305_blocks_avx512,@function
 .align	16
-poly1305_blocks_avx512:
+poly1305_blocks_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_blocks_avx512
@@ -2270,7 +2281,7 @@ L_poly1305_avx512_blocks_complete:
 WC_ASM_ATT_HIDDEN(poly1305_final_avx512)
 .type	poly1305_final_avx512,@function
 .align	16
-poly1305_final_avx512:
+poly1305_final_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_final_avx512
@@ -2286,7 +2297,7 @@ _poly1305_final_avx512:
         movq	$0x80, %rdx
         xorq	%rsi, %rsi
 #ifndef __APPLE__
-        callq	poly1305_blocks_avx512@plt
+        callq	poly1305_blocks_avx512@plt WC_ASM_FILC(void(ptr, ptr, int))
 #else
         callq	_poly1305_blocks_avx512
 #endif /* __APPLE__ */
@@ -2303,7 +2314,7 @@ L_poly1305_avx512_final_done_blocks_X8:
         movq	%rcx, %rdx
         leaq	480(%rdi), %rsi
 #ifndef __APPLE__
-        callq	poly1305_blocks_avx@plt
+        callq	poly1305_blocks_avx@plt WC_ASM_FILC(void(ptr, ptr, int))
 #else
         callq	_poly1305_blocks_avx
 #endif /* __APPLE__ */
@@ -2324,7 +2335,7 @@ L_poly1305_avx512_final_cmp_copy:
         jne	L_poly1305_avx512_final_start_copy
         subq	$8, %rsp
 #ifndef __APPLE__
-        callq	poly1305_final_avx@plt
+        callq	poly1305_final_avx@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_poly1305_final_avx
 #endif /* __APPLE__ */
@@ -2358,7 +2369,7 @@ L_poly1305_avx512_final_cmp_copy:
 WC_ASM_ATT_HIDDEN(poly1305_calc_powers_avx512ifma)
 .type	poly1305_calc_powers_avx512ifma,@function
 .align	16
-poly1305_calc_powers_avx512ifma:
+poly1305_calc_powers_avx512ifma: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_calc_powers_avx512ifma
@@ -2389,9 +2400,9 @@ _poly1305_calc_powers_avx512ifma:
         movq	%rax, 224(%rdi)
         movq	%rdx, 232(%rdi)
         movq	%rsi, 240(%rdi)
-        movq	%rcx, (%rsp)
-        movq	%r8, 8(%rsp)
-        movq	%r9, 16(%rsp)
+        movq	%rcx, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 16(%rsp) WC_ASM_FILC(store ptr)
         # Square 128-bit
         movq	%r8, %rax
         mulq	%rcx
@@ -2443,9 +2454,9 @@ _poly1305_calc_powers_avx512ifma:
         movq	%rax, 256(%rdi)
         movq	%rdx, 264(%rdi)
         movq	%rsi, 272(%rdi)
-        movq	%r10, 24(%rsp)
-        movq	%r11, 32(%rsp)
-        movq	%r12, 40(%rsp)
+        movq	%r10, 24(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 40(%rsp) WC_ASM_FILC(store ptr)
         # Multiply 128-bit by 130-bit
         #   r1[0] * r2[0]
         movq	%rcx, %rax
@@ -2516,9 +2527,9 @@ _poly1305_calc_powers_avx512ifma:
         movq	%rax, 288(%rdi)
         movq	%rdx, 296(%rdi)
         movq	%rsi, 304(%rdi)
-        movq	%r13, 48(%rsp)
-        movq	%r14, 56(%rsp)
-        movq	%r15, 64(%rsp)
+        movq	%r13, 48(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 56(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 64(%rsp) WC_ASM_FILC(store ptr)
         # Square 130-bit
         movq	%r11, %rax
         mulq	%r10
@@ -2589,12 +2600,12 @@ _poly1305_calc_powers_avx512ifma:
         movq	%rax, 320(%rdi)
         movq	%rdx, 328(%rdi)
         movq	%rsi, 336(%rdi)
-        movq	%rcx, 72(%rsp)
-        movq	%r8, 80(%rsp)
-        movq	%r9, 88(%rsp)
-        movq	(%rsp), %r10
-        movq	8(%rsp), %r11
-        movq	16(%rsp), %r12
+        movq	%rcx, 72(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 80(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 88(%rsp) WC_ASM_FILC(store ptr)
+        movq	(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r12 WC_ASM_FILC(load ptr)
         # Multiply 128-bit by 130-bit
         #   r1[0] * r2[0]
         movq	%r10, %rax
@@ -2735,9 +2746,9 @@ _poly1305_calc_powers_avx512ifma:
         movq	%rax, 720(%rdi)
         movq	%rdx, 728(%rdi)
         movq	%rsi, 736(%rdi)
-        movq	48(%rsp), %rcx
-        movq	56(%rsp), %r8
-        movq	64(%rsp), %r9
+        movq	48(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	56(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	64(%rsp), %r9 WC_ASM_FILC(load ptr)
         # Square 130-bit
         movq	%r8, %rax
         mulq	%rcx
@@ -2808,9 +2819,9 @@ _poly1305_calc_powers_avx512ifma:
         movq	%rax, 656(%rdi)
         movq	%rdx, 664(%rdi)
         movq	%rsi, 672(%rdi)
-        movq	(%rsp), %rcx
-        movq	8(%rsp), %r8
-        movq	16(%rsp), %r9
+        movq	(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r9 WC_ASM_FILC(load ptr)
         # Multiply 128-bit by 130-bit
         #   r1[0] * r2[0]
         movq	%rcx, %rax
@@ -2881,6 +2892,8 @@ _poly1305_calc_powers_avx512ifma:
         movq	%rax, 688(%rdi)
         movq	%rdx, 696(%rdi)
         movq	%rsi, 704(%rdi)
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
         movq	$0x00, 16(%rsp)
@@ -2894,6 +2907,7 @@ _poly1305_calc_powers_avx512ifma:
         movq	$0x00, 80(%rsp)
         movq	$0x00, 88(%rsp)
         movq	$0x00, 96(%rsp)
+#endif /* __FILC__ */
         addq	$0x68, %rsp
         popq	%rbp
         popq	%rbx
@@ -2911,7 +2925,7 @@ _poly1305_calc_powers_avx512ifma:
 WC_ASM_ATT_HIDDEN(poly1305_setkey_avx512ifma)
 .type	poly1305_setkey_avx512ifma,@function
 .align	16
-poly1305_setkey_avx512ifma:
+poly1305_setkey_avx512ifma: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_setkey_avx512ifma
@@ -2921,7 +2935,7 @@ _poly1305_setkey_avx512ifma:
 #endif /* __APPLE__ */
         subq	$8, %rsp
 #ifndef __APPLE__
-        callq	poly1305_setkey_avx@plt
+        callq	poly1305_setkey_avx@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_poly1305_setkey_avx
 #endif /* __APPLE__ */
@@ -3041,7 +3055,7 @@ L_poly1305_avx512ifma_blocks_rxidx:
 WC_ASM_ATT_HIDDEN(poly1305_blocks_avx512ifma)
 .type	poly1305_blocks_avx512ifma,@function
 .align	16
-poly1305_blocks_avx512ifma:
+poly1305_blocks_avx512ifma: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_blocks_avx512ifma
@@ -3290,7 +3304,7 @@ L_poly1305_avx512ifma_blocks_complete:
 WC_ASM_ATT_HIDDEN(poly1305_final_avx512ifma)
 .type	poly1305_final_avx512ifma,@function
 .align	16
-poly1305_final_avx512ifma:
+poly1305_final_avx512ifma: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_final_avx512ifma
@@ -3306,7 +3320,7 @@ _poly1305_final_avx512ifma:
         movq	$0x80, %rdx
         xorq	%rsi, %rsi
 #ifndef __APPLE__
-        callq	poly1305_blocks_avx512ifma@plt
+        callq	poly1305_blocks_avx512ifma@plt WC_ASM_FILC(void(ptr, ptr, int))
 #else
         callq	_poly1305_blocks_avx512ifma
 #endif /* __APPLE__ */
@@ -3323,7 +3337,7 @@ L_poly1305_avx512ifma_final_done_blocks_8:
         movq	%rcx, %rdx
         leaq	480(%rdi), %rsi
 #ifndef __APPLE__
-        callq	poly1305_blocks_avx@plt
+        callq	poly1305_blocks_avx@plt WC_ASM_FILC(void(ptr, ptr, int))
 #else
         callq	_poly1305_blocks_avx
 #endif /* __APPLE__ */
@@ -3344,7 +3358,7 @@ L_poly1305_avx512ifma_final_cmp_copy:
         jne	L_poly1305_avx512ifma_final_start_copy
         subq	$8, %rsp
 #ifndef __APPLE__
-        callq	poly1305_final_avx@plt
+        callq	poly1305_final_avx@plt WC_ASM_FILC(void(ptr, ptr))
 #else
         callq	_poly1305_final_avx
 #endif /* __APPLE__ */
@@ -3374,7 +3388,7 @@ L_poly1305_avx512ifma_final_cmp_copy:
 WC_ASM_ATT_HIDDEN(poly1305_fold_avx512ifma)
 .type	poly1305_fold_avx512ifma,@function
 .align	16
-poly1305_fold_avx512ifma:
+poly1305_fold_avx512ifma: WC_ASM_FILC(void(ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_poly1305_fold_avx512ifma
@@ -3393,20 +3407,20 @@ _poly1305_fold_avx512ifma:
         movq	(%rdi), %rcx
         movq	8(%rdi), %r8
         xorq	%r9, %r9
-        movq	%rcx, (%rsp)
-        movq	%r8, 8(%rsp)
-        movq	%r9, 16(%rsp)
+        movq	%rcx, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r8, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r9, 16(%rsp) WC_ASM_FILC(store ptr)
         bsrq	%rsi, %rax
-        movq	%rax, 32(%rsp)
+        movq	%rax, 32(%rsp) WC_ASM_FILC(store ptr)
 L_poly1305_fold_loop:
-        movq	32(%rsp), %rax
+        movq	32(%rsp), %rax WC_ASM_FILC(load ptr)
         testq	%rax, %rax
         jz	L_poly1305_fold_done
         decq	%rax
-        movq	%rax, 32(%rsp)
-        movq	(%rsp), %rcx
-        movq	8(%rsp), %r8
-        movq	16(%rsp), %r9
+        movq	%rax, 32(%rsp) WC_ASM_FILC(store ptr)
+        movq	(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r8 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r9 WC_ASM_FILC(load ptr)
         # Square 130-bit
         movq	%r8, %rax
         mulq	%rcx
@@ -3464,19 +3478,19 @@ L_poly1305_fold_loop:
         addq	%rax, %r10
         adcq	$0x00, %r11
         adcq	$0x00, %r12
-        movq	%r10, (%rsp)
-        movq	%r11, 8(%rsp)
-        movq	%r12, 16(%rsp)
+        movq	%r10, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r11, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r12, 16(%rsp) WC_ASM_FILC(store ptr)
         movl	24(%rsp), %eax
-        movq	32(%rsp), %rdx
+        movq	32(%rsp), %rdx WC_ASM_FILC(load ptr)
         btq	%rdx, %rax
         jnc	L_poly1305_fold_skip
         movq	(%rdi), %rcx
         movq	8(%rdi), %r8
         xorq	%r9, %r9
-        movq	(%rsp), %r10
-        movq	8(%rsp), %r11
-        movq	16(%rsp), %r12
+        movq	(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r12 WC_ASM_FILC(load ptr)
         # Multiply 128-bit by 130-bit
         #   r1[0] * r2[0]
         movq	%rcx, %rax
@@ -3534,18 +3548,18 @@ L_poly1305_fold_loop:
         addq	%rax, %r13
         adcq	$0x00, %r14
         adcq	$0x00, %r15
-        movq	%r13, (%rsp)
-        movq	%r14, 8(%rsp)
-        movq	%r15, 16(%rsp)
+        movq	%r13, (%rsp) WC_ASM_FILC(store ptr)
+        movq	%r14, 8(%rsp) WC_ASM_FILC(store ptr)
+        movq	%r15, 16(%rsp) WC_ASM_FILC(store ptr)
 L_poly1305_fold_skip:
         jmp	L_poly1305_fold_loop
 L_poly1305_fold_done:
         movq	64(%rdi), %rcx
         movq	72(%rdi), %r8
         movq	80(%rdi), %r9
-        movq	(%rsp), %r10
-        movq	8(%rsp), %r11
-        movq	16(%rsp), %r12
+        movq	(%rsp), %r10 WC_ASM_FILC(load ptr)
+        movq	8(%rsp), %r11 WC_ASM_FILC(load ptr)
+        movq	16(%rsp), %r12 WC_ASM_FILC(load ptr)
         # Multiply 130-bit by 130-bit
         movq	$0x00, %r13
         movq	$0x00, %r14
@@ -3644,6 +3658,8 @@ L_poly1305_fold_done:
         movq	%r13, 24(%rdi)
         movq	%r14, 32(%rdi)
         movq	%r15, 40(%rdi)
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
         movq	$0x00, 16(%rsp)
@@ -3653,6 +3669,7 @@ L_poly1305_fold_done:
         movq	$0x00, 48(%rsp)
         movq	$0x00, 56(%rsp)
         movq	$0x00, 64(%rsp)
+#endif /* __FILC__ */
         addq	$0x48, %rsp
         popq	%rbp
         popq	%rbx

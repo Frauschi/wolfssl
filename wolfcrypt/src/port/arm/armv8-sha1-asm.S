@@ -56,7 +56,7 @@ L_SHA1_trans_base_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha_Len_base)
 .type	Transform_Sha_Len_base,@function
 .align	2
-Transform_Sha_Len_base:
+Transform_Sha_Len_base: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha_Len_base
@@ -1220,7 +1220,7 @@ L_SHA1_trans_neon_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha_Len_neon)
 .type	Transform_Sha_Len_neon,@function
 .align	2
-Transform_Sha_Len_neon:
+Transform_Sha_Len_neon: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha_Len_neon
@@ -1240,7 +1240,7 @@ _Transform_Sha_Len_neon:
 	add  x3, x3, L_SHA1_trans_neon_len_k@PAGEOFF
 #endif /* __APPLE__ */
 	# Load K into vector registers
-	ld1	{v16.4s, v17.4s, v18.4s, v19.4s}, [x3]
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3]
 	movi	v24.4s, #0
 	# Load digest into working vars
 	ldr	w4, [x0]
@@ -1251,7 +1251,7 @@ _Transform_Sha_Len_neon:
 	# Start of loop processing a block
 L_sha1_len_neon_begin:
 	# Load W
-	ld1	{v0.4s, v1.4s, v2.4s, v3.4s}, [x1], #0x40
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x1], #0x40
 	# Copy digest to add in at end
 	mov	w15, w4
 	mov	w16, w5
@@ -1267,9 +1267,19 @@ L_sha1_len_neon_begin:
 	str	q20, [x29, #16]
 	add	v20.4s, v1.4s, v16.4s
 	str	q20, [x29, #32]
+#ifdef __FILC__
+	ldr	x11, [x29, #16]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #16]
+#endif /* __FILC__ */
 	# Round 0
+#ifdef __FILC__
+	ldr	x13, [x29, #24]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #24]
+#endif /* __FILC__ */
 	# Calc new W[16]-W[19]
 	ext	v21.16b, v0.16b, v1.16b, #8
 	add	w8, w8, w11
@@ -1303,7 +1313,12 @@ L_sha1_len_neon_begin:
 	add	w7, w7, w9
 	ror	w4, w4, #2
 	# Round 2
+#ifdef __FILC__
+	ldr	x11, [x29, #32]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #32]
+#endif /* __FILC__ */
 	add	w6, w6, w13
 	and	w9, w8, w4
 	bic	w10, w5, w8
@@ -1322,7 +1337,12 @@ L_sha1_len_neon_begin:
 	add	w5, w5, w9
 	ror	w7, w7, #2
 	# Round 4
+#ifdef __FILC__
+	ldr	x13, [x29, #40]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #40]
+#endif /* __FILC__ */
 	# Calc new W[20]-W[23]
 	ext	v21.16b, v1.16b, v2.16b, #8
 	add	w4, w4, w11
@@ -1356,7 +1376,12 @@ L_sha1_len_neon_begin:
 	add	w8, w8, w9
 	ror	w5, w5, #2
 	# Round 6
+#ifdef __FILC__
+	ldr	x11, [x29, #48]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #48]
+#endif /* __FILC__ */
 	add	w7, w7, w13
 	and	w9, w4, w5
 	bic	w10, w6, w4
@@ -1375,7 +1400,12 @@ L_sha1_len_neon_begin:
 	add	w6, w6, w9
 	ror	w8, w8, #2
 	# Round 8
+#ifdef __FILC__
+	ldr	x13, [x29, #56]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #56]
+#endif /* __FILC__ */
 	# Calc new W[24]-W[27]
 	ext	v21.16b, v2.16b, v3.16b, #8
 	add	w5, w5, w11
@@ -1409,7 +1439,12 @@ L_sha1_len_neon_begin:
 	add	w4, w4, w9
 	ror	w6, w6, #2
 	# Round 10
+#ifdef __FILC__
+	ldr	x11, [x29, #64]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #64]
+#endif /* __FILC__ */
 	add	w8, w8, w13
 	and	w9, w5, w6
 	bic	w10, w7, w5
@@ -1428,7 +1463,12 @@ L_sha1_len_neon_begin:
 	add	w7, w7, w9
 	ror	w4, w4, #2
 	# Round 12
+#ifdef __FILC__
+	ldr	x13, [x29, #72]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #72]
+#endif /* __FILC__ */
 	# Calc new W[28]-W[31]
 	ext	v21.16b, v3.16b, v4.16b, #8
 	add	w6, w6, w11
@@ -1462,7 +1502,12 @@ L_sha1_len_neon_begin:
 	add	w5, w5, w9
 	ror	w7, w7, #2
 	# Round 14
+#ifdef __FILC__
+	ldr	x11, [x29, #16]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #16]
+#endif /* __FILC__ */
 	add	w4, w4, w13
 	and	w9, w6, w7
 	bic	w10, w8, w6
@@ -1481,7 +1526,12 @@ L_sha1_len_neon_begin:
 	add	w8, w8, w9
 	ror	w5, w5, #2
 	# Round 16
+#ifdef __FILC__
+	ldr	x13, [x29, #24]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #24]
+#endif /* __FILC__ */
 	# Calc new W[32]-W[35]
 	ext	v21.16b, v6.16b, v7.16b, #8
 	add	w7, w7, w11
@@ -1510,7 +1560,12 @@ L_sha1_len_neon_begin:
 	add	w6, w6, w9
 	ror	w8, w8, #2
 	# Round 18
+#ifdef __FILC__
+	ldr	x11, [x29, #32]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #32]
+#endif /* __FILC__ */
 	add	w5, w5, w13
 	and	w9, w7, w8
 	bic	w10, w4, w7
@@ -1529,7 +1584,12 @@ L_sha1_len_neon_begin:
 	add	w4, w4, w9
 	ror	w6, w6, #2
 	# Round 20
+#ifdef __FILC__
+	ldr	x13, [x29, #40]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #40]
+#endif /* __FILC__ */
 	# Calc new W[36]-W[39]
 	ext	v21.16b, v7.16b, v0.16b, #8
 	add	w8, w8, w11
@@ -1556,7 +1616,12 @@ L_sha1_len_neon_begin:
 	add	w7, w7, w9
 	ror	w4, w4, #2
 	# Round 22
+#ifdef __FILC__
+	ldr	x11, [x29, #48]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #48]
+#endif /* __FILC__ */
 	add	w6, w6, w13
 	eor	w9, w4, w5
 	eor	w9, w9, w8
@@ -1573,7 +1638,12 @@ L_sha1_len_neon_begin:
 	add	w5, w5, w9
 	ror	w7, w7, #2
 	# Round 24
+#ifdef __FILC__
+	ldr	x13, [x29, #56]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #56]
+#endif /* __FILC__ */
 	# Calc new W[40]-W[43]
 	ext	v21.16b, v0.16b, v1.16b, #8
 	add	w4, w4, w11
@@ -1600,7 +1670,12 @@ L_sha1_len_neon_begin:
 	add	w8, w8, w9
 	ror	w5, w5, #2
 	# Round 26
+#ifdef __FILC__
+	ldr	x11, [x29, #64]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #64]
+#endif /* __FILC__ */
 	add	w7, w7, w13
 	eor	w9, w5, w6
 	eor	w9, w9, w4
@@ -1617,7 +1692,12 @@ L_sha1_len_neon_begin:
 	add	w6, w6, w9
 	ror	w8, w8, #2
 	# Round 28
+#ifdef __FILC__
+	ldr	x13, [x29, #72]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #72]
+#endif /* __FILC__ */
 	# Calc new W[44]-W[47]
 	ext	v21.16b, v1.16b, v2.16b, #8
 	add	w5, w5, w11
@@ -1644,7 +1724,12 @@ L_sha1_len_neon_begin:
 	add	w4, w4, w9
 	ror	w6, w6, #2
 	# Round 30
+#ifdef __FILC__
+	ldr	x11, [x29, #16]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #16]
+#endif /* __FILC__ */
 	add	w8, w8, w13
 	eor	w9, w6, w7
 	eor	w9, w9, w5
@@ -1661,7 +1746,12 @@ L_sha1_len_neon_begin:
 	add	w7, w7, w9
 	ror	w4, w4, #2
 	# Round 32
+#ifdef __FILC__
+	ldr	x13, [x29, #24]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #24]
+#endif /* __FILC__ */
 	# Calc new W[48]-W[51]
 	ext	v21.16b, v2.16b, v3.16b, #8
 	add	w6, w6, w11
@@ -1688,7 +1778,12 @@ L_sha1_len_neon_begin:
 	add	w5, w5, w9
 	ror	w7, w7, #2
 	# Round 34
+#ifdef __FILC__
+	ldr	x11, [x29, #32]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #32]
+#endif /* __FILC__ */
 	add	w4, w4, w13
 	eor	w9, w7, w8
 	eor	w9, w9, w6
@@ -1705,7 +1800,12 @@ L_sha1_len_neon_begin:
 	add	w8, w8, w9
 	ror	w5, w5, #2
 	# Round 36
+#ifdef __FILC__
+	ldr	x13, [x29, #40]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #40]
+#endif /* __FILC__ */
 	# Calc new W[52]-W[55]
 	ext	v21.16b, v3.16b, v4.16b, #8
 	add	w7, w7, w11
@@ -1732,7 +1832,12 @@ L_sha1_len_neon_begin:
 	add	w6, w6, w9
 	ror	w8, w8, #2
 	# Round 38
+#ifdef __FILC__
+	ldr	x11, [x29, #48]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #48]
+#endif /* __FILC__ */
 	add	w5, w5, w13
 	eor	w9, w8, w4
 	eor	w9, w9, w7
@@ -1749,7 +1854,12 @@ L_sha1_len_neon_begin:
 	add	w4, w4, w9
 	ror	w6, w6, #2
 	# Round 40
+#ifdef __FILC__
+	ldr	x13, [x29, #56]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #56]
+#endif /* __FILC__ */
 	# Calc new W[56]-W[59]
 	ext	v21.16b, v4.16b, v5.16b, #8
 	add	w8, w8, w11
@@ -1780,7 +1890,12 @@ L_sha1_len_neon_begin:
 	add	w7, w7, w9
 	ror	w4, w4, #2
 	# Round 42
+#ifdef __FILC__
+	ldr	x11, [x29, #64]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #64]
+#endif /* __FILC__ */
 	add	w6, w6, w13
 	orr	w9, w4, w5
 	and	w10, w4, w5
@@ -1801,7 +1916,12 @@ L_sha1_len_neon_begin:
 	add	w5, w5, w9
 	ror	w7, w7, #2
 	# Round 44
+#ifdef __FILC__
+	ldr	x13, [x29, #72]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #72]
+#endif /* __FILC__ */
 	# Calc new W[60]-W[63]
 	ext	v21.16b, v5.16b, v6.16b, #8
 	add	w4, w4, w11
@@ -1832,7 +1952,12 @@ L_sha1_len_neon_begin:
 	add	w8, w8, w9
 	ror	w5, w5, #2
 	# Round 46
+#ifdef __FILC__
+	ldr	x11, [x29, #16]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #16]
+#endif /* __FILC__ */
 	add	w7, w7, w13
 	orr	w9, w5, w6
 	and	w10, w5, w6
@@ -1853,7 +1978,12 @@ L_sha1_len_neon_begin:
 	add	w6, w6, w9
 	ror	w8, w8, #2
 	# Round 48
+#ifdef __FILC__
+	ldr	x13, [x29, #24]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #24]
+#endif /* __FILC__ */
 	# Calc new W[64]-W[67]
 	ext	v21.16b, v6.16b, v7.16b, #8
 	add	w5, w5, w11
@@ -1884,7 +2014,12 @@ L_sha1_len_neon_begin:
 	add	w4, w4, w9
 	ror	w6, w6, #2
 	# Round 50
+#ifdef __FILC__
+	ldr	x11, [x29, #32]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #32]
+#endif /* __FILC__ */
 	add	w8, w8, w13
 	orr	w9, w6, w7
 	and	w10, w6, w7
@@ -1905,7 +2040,12 @@ L_sha1_len_neon_begin:
 	add	w7, w7, w9
 	ror	w4, w4, #2
 	# Round 52
+#ifdef __FILC__
+	ldr	x13, [x29, #40]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #40]
+#endif /* __FILC__ */
 	# Calc new W[68]-W[71]
 	ext	v21.16b, v7.16b, v0.16b, #8
 	add	w6, w6, w11
@@ -1936,7 +2076,12 @@ L_sha1_len_neon_begin:
 	add	w5, w5, w9
 	ror	w7, w7, #2
 	# Round 54
+#ifdef __FILC__
+	ldr	x11, [x29, #48]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #48]
+#endif /* __FILC__ */
 	add	w4, w4, w13
 	orr	w9, w7, w8
 	and	w10, w7, w8
@@ -1957,7 +2102,12 @@ L_sha1_len_neon_begin:
 	add	w8, w8, w9
 	ror	w5, w5, #2
 	# Round 56
+#ifdef __FILC__
+	ldr	x13, [x29, #56]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #56]
+#endif /* __FILC__ */
 	# Calc new W[72]-W[75]
 	ext	v21.16b, v0.16b, v1.16b, #8
 	add	w7, w7, w11
@@ -1988,7 +2138,12 @@ L_sha1_len_neon_begin:
 	add	w6, w6, w9
 	ror	w8, w8, #2
 	# Round 58
+#ifdef __FILC__
+	ldr	x11, [x29, #64]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #64]
+#endif /* __FILC__ */
 	add	w5, w5, w13
 	orr	w9, w8, w4
 	and	w10, w8, w4
@@ -2009,7 +2164,12 @@ L_sha1_len_neon_begin:
 	add	w4, w4, w9
 	ror	w6, w6, #2
 	# Round 60
+#ifdef __FILC__
+	ldr	x13, [x29, #72]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #72]
+#endif /* __FILC__ */
 	# Calc new W[76]-W[79]
 	ext	v21.16b, v1.16b, v2.16b, #8
 	add	w8, w8, w11
@@ -2036,7 +2196,12 @@ L_sha1_len_neon_begin:
 	add	w7, w7, w9
 	ror	w4, w4, #2
 	# Round 62
+#ifdef __FILC__
+	ldr	x11, [x29, #16]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #16]
+#endif /* __FILC__ */
 	add	w6, w6, w13
 	eor	w9, w4, w5
 	eor	w9, w9, w8
@@ -2053,7 +2218,12 @@ L_sha1_len_neon_begin:
 	add	w5, w5, w9
 	ror	w7, w7, #2
 	# Round 64
+#ifdef __FILC__
+	ldr	x13, [x29, #24]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #24]
+#endif /* __FILC__ */
 	add	w4, w4, w11
 	eor	w9, w7, w8
 	eor	w9, w9, w6
@@ -2073,7 +2243,12 @@ L_sha1_len_neon_begin:
 	add	w8, w8, w9
 	ror	w5, w5, #2
 	# Round 66
+#ifdef __FILC__
+	ldr	x11, [x29, #32]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #32]
+#endif /* __FILC__ */
 	add	w7, w7, w13
 	eor	w9, w5, w6
 	eor	w9, w9, w4
@@ -2090,7 +2265,12 @@ L_sha1_len_neon_begin:
 	add	w6, w6, w9
 	ror	w8, w8, #2
 	# Round 68
+#ifdef __FILC__
+	ldr	x13, [x29, #40]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #40]
+#endif /* __FILC__ */
 	add	w5, w5, w11
 	eor	w9, w8, w4
 	eor	w9, w9, w7
@@ -2110,7 +2290,12 @@ L_sha1_len_neon_begin:
 	add	w4, w4, w9
 	ror	w6, w6, #2
 	# Round 70
+#ifdef __FILC__
+	ldr	x11, [x29, #48]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #48]
+#endif /* __FILC__ */
 	add	w8, w8, w13
 	eor	w9, w6, w7
 	eor	w9, w9, w5
@@ -2127,7 +2312,12 @@ L_sha1_len_neon_begin:
 	add	w7, w7, w9
 	ror	w4, w4, #2
 	# Round 72
+#ifdef __FILC__
+	ldr	x13, [x29, #56]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #56]
+#endif /* __FILC__ */
 	add	w6, w6, w11
 	eor	w9, w4, w5
 	eor	w9, w9, w8
@@ -2144,7 +2334,12 @@ L_sha1_len_neon_begin:
 	add	w5, w5, w9
 	ror	w7, w7, #2
 	# Round 74
+#ifdef __FILC__
+	ldr	x11, [x29, #64]
+	lsr	x12, x11, #32
+#else
 	ldp	w11, w12, [x29, #64]
+#endif /* __FILC__ */
 	add	w4, w4, w13
 	eor	w9, w7, w8
 	eor	w9, w9, w6
@@ -2161,7 +2356,12 @@ L_sha1_len_neon_begin:
 	add	w8, w8, w9
 	ror	w5, w5, #2
 	# Round 76
+#ifdef __FILC__
+	ldr	x13, [x29, #72]
+	lsr	x14, x13, #32
+#else
 	ldp	w13, w14, [x29, #72]
+#endif /* __FILC__ */
 	add	w7, w7, w11
 	eor	w9, w5, w6
 	eor	w9, w9, w4
@@ -2244,7 +2444,7 @@ L_SHA1_trans_crypto_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha_Len_crypto)
 .type	Transform_Sha_Len_crypto,@function
 .align	2
-Transform_Sha_Len_crypto:
+Transform_Sha_Len_crypto: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha_Len_crypto
@@ -2260,14 +2460,14 @@ _Transform_Sha_Len_crypto:
 	add  x3, x3, L_SHA1_trans_crypto_len_k@PAGEOFF
 #endif /* __APPLE__ */
 	# Load K into vector registers
-	ld1	{v4.4s, v5.4s, v6.4s, v7.4s}, [x3]
+	ld1	{v4.16b, v5.16b, v6.16b, v7.16b}, [x3]
 	# Load digest into working vars
-	ld1	{v16.4s}, [x0]
+	ld1	{v16.16b}, [x0]
 	ldr	s17, [x0, #16]
 	# Start of loop processing a block
 L_sha1_len_crypto_begin:
 	# Load W
-	ld1	{v0.4s, v1.4s, v2.4s, v3.4s}, [x1], #0x40
+	ld1	{v0.16b, v1.16b, v2.16b, v3.16b}, [x1], #0x40
 	rev32	v0.16b, v0.16b
 	rev32	v1.16b, v1.16b
 	rev32	v2.16b, v2.16b
@@ -2394,7 +2594,7 @@ L_sha1_len_crypto_begin:
 	subs	w2, w2, #0x40
 	b.ne	L_sha1_len_crypto_begin
 	# Store digest back
-	st1	{v16.4s}, [x0]
+	st1	{v16.16b}, [x0]
 	str	s17, [x0, #16]
 	ret
 #ifndef __APPLE__

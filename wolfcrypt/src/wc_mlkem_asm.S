@@ -502,7 +502,7 @@ L_mlkem_avx2_zetas_inv:
 WC_ASM_ATT_HIDDEN(mlkem_keygen_avx2)
 .type	mlkem_keygen_avx2,@function
 .align	16
-mlkem_keygen_avx2:
+mlkem_keygen_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_keygen_avx2
@@ -3164,7 +3164,7 @@ L_mlkem_keygen_avx2_to_mont_ntt_err:
 WC_ASM_ATT_HIDDEN(mlkem_encapsulate_avx2)
 .type	mlkem_encapsulate_avx2,@function
 .align	16
-mlkem_encapsulate_avx2:
+mlkem_encapsulate_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_encapsulate_avx2
@@ -7959,10 +7959,14 @@ L_pointwise_acc_mont_end_encap_v:
         vmovdqu	%ymm1, 416(%rdx)
         vmovdqu	%ymm2, 448(%rdx)
         vmovdqu	%ymm3, 480(%rdx)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%xmm0, 32(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$48, %rsp
         popq	%rbx
         popq	%r15
@@ -7979,7 +7983,7 @@ L_pointwise_acc_mont_end_encap_v:
 WC_ASM_ATT_HIDDEN(mlkem_decapsulate_avx2)
 .type	mlkem_decapsulate_avx2,@function
 .align	16
-mlkem_decapsulate_avx2:
+mlkem_decapsulate_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decapsulate_avx2
@@ -10731,7 +10735,7 @@ L_pointwise_acc_mont_end_decap:
 WC_ASM_ATT_HIDDEN(mlkem_csubq_avx2)
 .type	mlkem_csubq_avx2,@function
 .align	16
-mlkem_csubq_avx2:
+mlkem_csubq_avx2: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_csubq_avx2
@@ -11038,7 +11042,7 @@ L_mlkem_rej_shuffle:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_n_avx2)
 .type	mlkem_rej_uniform_n_avx2,@function
 .align	16
-mlkem_rej_uniform_n_avx2:
+mlkem_rej_uniform_n_avx2: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_n_avx2
@@ -11656,7 +11660,7 @@ L_mlkem_rej_uniform_n_avx2_done_64:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_avx2)
 .type	mlkem_rej_uniform_avx2,@function
 .align	16
-mlkem_rej_uniform_avx2:
+mlkem_rej_uniform_avx2: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_avx2
@@ -12059,7 +12063,7 @@ L_mlkem_shuff:
 WC_ASM_ATT_HIDDEN(mlkem_cbd_eta3_avx2)
 .type	mlkem_cbd_eta3_avx2,@function
 .align	16
-mlkem_cbd_eta3_avx2:
+mlkem_cbd_eta3_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_cbd_eta3_avx2
@@ -12376,7 +12380,7 @@ L_mlkem_mask_0f:
 WC_ASM_ATT_HIDDEN(mlkem_cbd_eta2_avx2)
 .type	mlkem_cbd_eta2_avx2,@function
 .align	16
-mlkem_cbd_eta2_avx2:
+mlkem_cbd_eta2_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_cbd_eta2_avx2
@@ -12600,7 +12604,7 @@ L_mlkem_compress_10_avx2_shift12:
 WC_ASM_ATT_HIDDEN(mlkem_compress_10_avx2)
 .type	mlkem_compress_10_avx2,@function
 .align	16
-mlkem_compress_10_avx2:
+mlkem_compress_10_avx2: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_10_avx2
@@ -12992,7 +12996,7 @@ L_mlkem_decompress_10_avx2_shuf:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_10_avx2)
 .type	mlkem_decompress_10_avx2,@function
 .align	16
-mlkem_decompress_10_avx2:
+mlkem_decompress_10_avx2: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_10_avx2
@@ -13239,7 +13243,7 @@ L_mlkem_compress_11_avx2_shuf:
 WC_ASM_ATT_HIDDEN(mlkem_compress_11_avx2)
 .type	mlkem_compress_11_avx2,@function
 .align	16
-mlkem_compress_11_avx2:
+mlkem_compress_11_avx2: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_11_avx2
@@ -13706,7 +13710,7 @@ L_mlkem_decompress_11_avx2_mask:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_11_avx2)
 .type	mlkem_decompress_11_avx2,@function
 .align	16
-mlkem_decompress_11_avx2:
+mlkem_decompress_11_avx2: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_11_avx2
@@ -13946,7 +13950,7 @@ L_mlkem_compress_4_avx2_shift12:
 WC_ASM_ATT_HIDDEN(mlkem_compress_4_avx2)
 .type	mlkem_compress_4_avx2,@function
 .align	16
-mlkem_compress_4_avx2:
+mlkem_compress_4_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_4_avx2
@@ -14100,7 +14104,7 @@ L_mlkem_decompress_4_avx2_shuf:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_4_avx2)
 .type	mlkem_decompress_4_avx2,@function
 .align	16
-mlkem_decompress_4_avx2:
+mlkem_decompress_4_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_4_avx2
@@ -14312,7 +14316,7 @@ L_mlkem_compress_5_avx2_shuffle:
 WC_ASM_ATT_HIDDEN(mlkem_compress_5_avx2)
 .type	mlkem_compress_5_avx2,@function
 .align	16
-mlkem_compress_5_avx2:
+mlkem_compress_5_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_5_avx2
@@ -14521,7 +14525,7 @@ L_mlkem_decompress_5_avx2_shift:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_5_avx2)
 .type	mlkem_decompress_5_avx2,@function
 .align	16
-mlkem_decompress_5_avx2:
+mlkem_decompress_5_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_5_avx2
@@ -14684,7 +14688,7 @@ L_mlkem_from_msg_avx2_hqs:
 WC_ASM_ATT_HIDDEN(mlkem_from_msg_avx2)
 .type	mlkem_from_msg_avx2,@function
 .align	16
-mlkem_from_msg_avx2:
+mlkem_from_msg_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_from_msg_avx2
@@ -14837,7 +14841,7 @@ L_mlkem_to_msg_avx2_hhqs:
 WC_ASM_ATT_HIDDEN(mlkem_to_msg_avx2)
 .type	mlkem_to_msg_avx2,@function
 .align	16
-mlkem_to_msg_avx2:
+mlkem_to_msg_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_to_msg_avx2
@@ -14982,7 +14986,7 @@ L_mlkem_from_bytes_avx2_mask:
 WC_ASM_ATT_HIDDEN(mlkem_from_bytes_avx2)
 .type	mlkem_from_bytes_avx2,@function
 .align	16
-mlkem_from_bytes_avx2:
+mlkem_from_bytes_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_from_bytes_avx2
@@ -15185,7 +15189,7 @@ L_mlkem_to_bytes_avx2_perm:
 WC_ASM_ATT_HIDDEN(mlkem_to_bytes_avx2)
 .type	mlkem_to_bytes_avx2,@function
 .align	16
-mlkem_to_bytes_avx2:
+mlkem_to_bytes_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_to_bytes_avx2
@@ -15428,7 +15432,7 @@ _mlkem_to_bytes_avx2:
 WC_ASM_ATT_HIDDEN(mlkem_cmp_avx2)
 .type	mlkem_cmp_avx2,@function
 .align	16
-mlkem_cmp_avx2:
+mlkem_cmp_avx2: WC_ASM_FILC(int(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_cmp_avx2
@@ -15608,7 +15612,7 @@ L_mlkem_cmp_avx2_done:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_21_rand_avx2)
 .type	mlkem_redistribute_21_rand_avx2,@function
 .align	16
-mlkem_redistribute_21_rand_avx2:
+mlkem_redistribute_21_rand_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_21_rand_avx2
@@ -15715,7 +15719,7 @@ _mlkem_redistribute_21_rand_avx2:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_17_rand_avx2)
 .type	mlkem_redistribute_17_rand_avx2,@function
 .align	16
-mlkem_redistribute_17_rand_avx2:
+mlkem_redistribute_17_rand_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_17_rand_avx2
@@ -15806,7 +15810,7 @@ _mlkem_redistribute_17_rand_avx2:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_16_rand_avx2)
 .type	mlkem_redistribute_16_rand_avx2,@function
 .align	16
-mlkem_redistribute_16_rand_avx2:
+mlkem_redistribute_16_rand_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_16_rand_avx2
@@ -15889,7 +15893,7 @@ _mlkem_redistribute_16_rand_avx2:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_8_rand_avx2)
 .type	mlkem_redistribute_8_rand_avx2,@function
 .align	16
-mlkem_redistribute_8_rand_avx2:
+mlkem_redistribute_8_rand_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_8_rand_avx2
@@ -16365,7 +16369,7 @@ L_mlkem_avx512_zetas_inv:
 WC_ASM_ATT_HIDDEN(mlkem_keygen_avx512)
 .type	mlkem_keygen_avx512,@function
 .align	16
-mlkem_keygen_avx512:
+mlkem_keygen_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_keygen_avx512
@@ -19277,7 +19281,11 @@ L_keygen_avx512_err_odd:
         vmovdqu64	%zmm0, 960(%rsp)
         leaq	(%rsp), %r10
         movq	%r10, %r11
+#ifdef __FILC__
+        leaq	512(%r11), %r11
+#else
         addq	$0x200, %r11
+#endif /* __FILC__ */
         leaq	L_mlkem_avx512_zetas(%rip), %r13
         vmovdqu64	(%rdx), %ymm0
         vinserti64x4	$0x01, (%r10), %zmm0, %zmm0
@@ -20006,6 +20014,9 @@ L_keygen_avx512_err_odd:
         vmovdqu64	%ymm9, 480(%rsi)
         vextracti64x4	$0x01, %zmm9, 480(%r11)
 L_keygen_avx512_err_done:
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu64	%zmm0, (%rsp)
         vmovdqu64	%zmm0, 64(%rsp)
@@ -20024,6 +20035,7 @@ L_keygen_avx512_err_done:
         vmovdqu64	%zmm0, 896(%rsp)
         vmovdqu64	%zmm0, 960(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x400, %rsp
         popq	%r14
         popq	%r13
@@ -20038,7 +20050,7 @@ L_keygen_avx512_err_done:
 WC_ASM_ATT_HIDDEN(mlkem_encapsulate_avx512)
 .type	mlkem_encapsulate_avx512,@function
 .align	16
-mlkem_encapsulate_avx512:
+mlkem_encapsulate_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_encapsulate_avx512
@@ -26792,11 +26804,15 @@ L_encap_avx512_vp_single:
         vmovdqu64	%zmm2, 384(%rdx)
         vmovdqu64	%zmm3, 448(%rdx)
 L_encap_avx512_calc_done:
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%xmm0, 32(%rsp)
         vmovq	%xmm0, 48(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$56, %rsp
         popq	%rbp
         popq	%rbx
@@ -26814,7 +26830,7 @@ L_encap_avx512_calc_done:
 WC_ASM_ATT_HIDDEN(mlkem_decapsulate_avx512)
 .type	mlkem_decapsulate_avx512,@function
 .align	16
-mlkem_decapsulate_avx512:
+mlkem_decapsulate_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decapsulate_avx512
@@ -29764,7 +29780,7 @@ L_pointwise_acc_mont_end_decap_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_basemul_x2_avx512)
 .type	mlkem_basemul_x2_avx512,@function
 .align	16
-mlkem_basemul_x2_avx512:
+mlkem_basemul_x2_avx512: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_basemul_x2_avx512
@@ -30010,7 +30026,7 @@ _mlkem_basemul_x2_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_tomont_x2_avx512)
 .type	mlkem_tomont_x2_avx512,@function
 .align	16
-mlkem_tomont_x2_avx512:
+mlkem_tomont_x2_avx512: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_tomont_x2_avx512
@@ -30086,7 +30102,7 @@ _mlkem_tomont_x2_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_adderr_x2_avx512)
 .type	mlkem_adderr_x2_avx512,@function
 .align	16
-mlkem_adderr_x2_avx512:
+mlkem_adderr_x2_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_adderr_x2_avx512
@@ -30175,7 +30191,7 @@ _mlkem_adderr_x2_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_suberr_x2_avx512)
 .type	mlkem_suberr_x2_avx512,@function
 .align	16
-mlkem_suberr_x2_avx512:
+mlkem_suberr_x2_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_suberr_x2_avx512
@@ -30264,7 +30280,7 @@ _mlkem_suberr_x2_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_ptacc_x2_avx512)
 .type	mlkem_ptacc_x2_avx512,@function
 .align	16
-mlkem_ptacc_x2_avx512:
+mlkem_ptacc_x2_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_ptacc_x2_avx512
@@ -31034,7 +31050,7 @@ L_mlkem_cbd_eta2_avx512_m0f:
 WC_ASM_ATT_HIDDEN(mlkem_cbd_eta2_avx512)
 .type	mlkem_cbd_eta2_avx512,@function
 .align	16
-mlkem_cbd_eta2_avx512:
+mlkem_cbd_eta2_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_cbd_eta2_avx512
@@ -31229,7 +31245,7 @@ L_mlkem_cbd_eta3_avx512_shuff:
 WC_ASM_ATT_HIDDEN(mlkem_cbd_eta3_avx512)
 .type	mlkem_cbd_eta3_avx512,@function
 .align	16
-mlkem_cbd_eta3_avx512:
+mlkem_cbd_eta3_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_cbd_eta3_avx512
@@ -31459,7 +31475,7 @@ L_mlkem_rej_uniform_avx512_mask:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_avx512)
 .type	mlkem_rej_uniform_avx512,@function
 .align	16
-mlkem_rej_uniform_avx512:
+mlkem_rej_uniform_avx512: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_avx512
@@ -31598,7 +31614,7 @@ L_mlkem_rej_uniform_n_avx512_mask:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_n_avx512)
 .type	mlkem_rej_uniform_n_avx512,@function
 .align	16
-mlkem_rej_uniform_n_avx512:
+mlkem_rej_uniform_n_avx512: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_n_avx512
@@ -31748,7 +31764,7 @@ L_mlkem_redistribute_8_rand_avx512_idx3:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_8_rand_avx512)
 .type	mlkem_redistribute_8_rand_avx512,@function
 .align	16
-mlkem_redistribute_8_rand_avx512:
+mlkem_redistribute_8_rand_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_8_rand_avx512
@@ -31855,7 +31871,7 @@ L_mlkem_redistribute_16_rand_avx512_idx3:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_16_rand_avx512)
 .type	mlkem_redistribute_16_rand_avx512,@function
 .align	16
-mlkem_redistribute_16_rand_avx512:
+mlkem_redistribute_16_rand_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_16_rand_avx512
@@ -31990,7 +32006,7 @@ L_mlkem_redistribute_17_rand_avx512_idx3:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_17_rand_avx512)
 .type	mlkem_redistribute_17_rand_avx512,@function
 .align	16
-mlkem_redistribute_17_rand_avx512:
+mlkem_redistribute_17_rand_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_17_rand_avx512
@@ -32133,7 +32149,7 @@ L_mlkem_redistribute_21_rand_avx512_idx3:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_21_rand_avx512)
 .type	mlkem_redistribute_21_rand_avx512,@function
 .align	16
-mlkem_redistribute_21_rand_avx512:
+mlkem_redistribute_21_rand_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_21_rand_avx512
@@ -32230,7 +32246,7 @@ _mlkem_redistribute_21_rand_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_8_rand_x8_avx512)
 .type	mlkem_redistribute_8_rand_x8_avx512,@function
 .align	16
-mlkem_redistribute_8_rand_x8_avx512:
+mlkem_redistribute_8_rand_x8_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_8_rand_x8_avx512
@@ -32311,7 +32327,7 @@ _mlkem_redistribute_8_rand_x8_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_16_rand_x8_avx512)
 .type	mlkem_redistribute_16_rand_x8_avx512,@function
 .align	16
-mlkem_redistribute_16_rand_x8_avx512:
+mlkem_redistribute_16_rand_x8_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_16_rand_x8_avx512
@@ -32432,7 +32448,7 @@ _mlkem_redistribute_16_rand_x8_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_17_rand_x8_avx512)
 .type	mlkem_redistribute_17_rand_x8_avx512,@function
 .align	16
-mlkem_redistribute_17_rand_x8_avx512:
+mlkem_redistribute_17_rand_x8_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_17_rand_x8_avx512
@@ -32569,7 +32585,7 @@ _mlkem_redistribute_17_rand_x8_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_redistribute_21_rand_x8_avx512)
 .type	mlkem_redistribute_21_rand_x8_avx512,@function
 .align	16
-mlkem_redistribute_21_rand_x8_avx512:
+mlkem_redistribute_21_rand_x8_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_redistribute_21_rand_x8_avx512
@@ -32770,7 +32786,7 @@ _mlkem_redistribute_21_rand_x8_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_csubq_avx512)
 .type	mlkem_csubq_avx512,@function
 .align	16
-mlkem_csubq_avx512:
+mlkem_csubq_avx512: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_csubq_avx512
@@ -32840,7 +32856,7 @@ _mlkem_csubq_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_cmp_avx512)
 .type	mlkem_cmp_avx512,@function
 .align	16
-mlkem_cmp_avx512:
+mlkem_cmp_avx512: WC_ASM_FILC(int(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_cmp_avx512
@@ -32989,7 +33005,7 @@ L_mlkem_from_bytes_avx512_mask:
 WC_ASM_ATT_HIDDEN(mlkem_from_bytes_avx512)
 .type	mlkem_from_bytes_avx512,@function
 .align	16
-mlkem_from_bytes_avx512:
+mlkem_from_bytes_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_from_bytes_avx512
@@ -33109,7 +33125,7 @@ L_mlkem_to_bytes_avx512_perm:
 WC_ASM_ATT_HIDDEN(mlkem_to_bytes_avx512)
 .type	mlkem_to_bytes_avx512,@function
 .align	16
-mlkem_to_bytes_avx512:
+mlkem_to_bytes_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_to_bytes_avx512
@@ -33258,7 +33274,7 @@ L_mlkem_from_msg_avx512_pow:
 WC_ASM_ATT_HIDDEN(mlkem_from_msg_avx512)
 .type	mlkem_from_msg_avx512,@function
 .align	16
-mlkem_from_msg_avx512:
+mlkem_from_msg_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_from_msg_avx512
@@ -33330,7 +33346,7 @@ _mlkem_from_msg_avx512:
 WC_ASM_ATT_HIDDEN(mlkem_to_msg_avx512)
 .type	mlkem_to_msg_avx512,@function
 .align	16
-mlkem_to_msg_avx512:
+mlkem_to_msg_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_to_msg_avx512
@@ -33461,7 +33477,7 @@ L_mlkem_compress_4_avx512_perm:
 WC_ASM_ATT_HIDDEN(mlkem_compress_4_avx512)
 .type	mlkem_compress_4_avx512,@function
 .align	16
-mlkem_compress_4_avx512:
+mlkem_compress_4_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_4_avx512
@@ -33604,7 +33620,7 @@ L_mlkem_decompress_4_avx512_shift:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_4_avx512)
 .type	mlkem_decompress_4_avx512,@function
 .align	16
-mlkem_decompress_4_avx512:
+mlkem_decompress_4_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_4_avx512
@@ -33741,7 +33757,7 @@ L_mlkem_decompress_5_avx512_shift:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_5_avx512)
 .type	mlkem_decompress_5_avx512,@function
 .align	16
-mlkem_decompress_5_avx512:
+mlkem_decompress_5_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_5_avx512
@@ -33895,7 +33911,7 @@ L_mlkem_decompress_10_avx512_shuf:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_10_avx512)
 .type	mlkem_decompress_10_avx512,@function
 .align	16
-mlkem_decompress_10_avx512:
+mlkem_decompress_10_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_10_avx512
@@ -34090,7 +34106,7 @@ L_mlkem_decompress_11_avx512_mask:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_11_avx512)
 .type	mlkem_decompress_11_avx512,@function
 .align	16
-mlkem_decompress_11_avx512:
+mlkem_decompress_11_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_11_avx512
@@ -34263,7 +34279,7 @@ L_mlkem_compress_5_avx512_shuf:
 WC_ASM_ATT_HIDDEN(mlkem_compress_5_avx512)
 .type	mlkem_compress_5_avx512,@function
 .align	16
-mlkem_compress_5_avx512:
+mlkem_compress_5_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_5_avx512
@@ -34448,7 +34464,7 @@ L_mlkem_compress_10_avx512_shuf:
 WC_ASM_ATT_HIDDEN(mlkem_compress_10_avx512)
 .type	mlkem_compress_10_avx512,@function
 .align	16
-mlkem_compress_10_avx512:
+mlkem_compress_10_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_10_avx512
@@ -34767,7 +34783,7 @@ L_mlkem_compress_11_avx512_shuf:
 WC_ASM_ATT_HIDDEN(mlkem_compress_11_avx512)
 .type	mlkem_compress_11_avx512,@function
 .align	16
-mlkem_compress_11_avx512:
+mlkem_compress_11_avx512: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_11_avx512
@@ -35132,7 +35148,7 @@ L_mlkem_rej_uniform_avx512_vbmi2_mask:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_avx512_vbmi2)
 .type	mlkem_rej_uniform_avx512_vbmi2,@function
 .align	16
-mlkem_rej_uniform_avx512_vbmi2:
+mlkem_rej_uniform_avx512_vbmi2: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_avx512_vbmi2
@@ -35259,7 +35275,7 @@ L_mlkem_rej_uniform_n_avx512_vbmi2_mask:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_n_avx512_vbmi2)
 .type	mlkem_rej_uniform_n_avx512_vbmi2,@function
 .align	16
-mlkem_rej_uniform_n_avx512_vbmi2:
+mlkem_rej_uniform_n_avx512_vbmi2: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_n_avx512_vbmi2
@@ -35416,7 +35432,7 @@ L_mlkem_from_bytes_avx512_vbmi_mask_hi:
 WC_ASM_ATT_HIDDEN(mlkem_from_bytes_avx512_vbmi)
 .type	mlkem_from_bytes_avx512_vbmi,@function
 .align	16
-mlkem_from_bytes_avx512_vbmi:
+mlkem_from_bytes_avx512_vbmi: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_from_bytes_avx512_vbmi
@@ -35513,7 +35529,7 @@ L_mlkem_to_bytes_avx512_vbmi_permb:
 WC_ASM_ATT_HIDDEN(mlkem_to_bytes_avx512_vbmi)
 .type	mlkem_to_bytes_avx512_vbmi,@function
 .align	16
-mlkem_to_bytes_avx512_vbmi:
+mlkem_to_bytes_avx512_vbmi: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_to_bytes_avx512_vbmi
@@ -35668,7 +35684,7 @@ L_mlkem_rej_uniform_avx512_vbmi_mask_hi:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_avx512_vbmi)
 .type	mlkem_rej_uniform_avx512_vbmi,@function
 .align	16
-mlkem_rej_uniform_avx512_vbmi:
+mlkem_rej_uniform_avx512_vbmi: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_avx512_vbmi
@@ -35806,7 +35822,7 @@ L_mlkem_rej_uniform_n_avx512_vbmi_mask_hi:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_n_avx512_vbmi)
 .type	mlkem_rej_uniform_n_avx512_vbmi,@function
 .align	16
-mlkem_rej_uniform_n_avx512_vbmi:
+mlkem_rej_uniform_n_avx512_vbmi: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_n_avx512_vbmi
@@ -35914,7 +35930,7 @@ L_mlkem_compress_4_avx512_vbmi_gather:
 WC_ASM_ATT_HIDDEN(mlkem_compress_4_avx512_vbmi)
 .type	mlkem_compress_4_avx512_vbmi,@function
 .align	16
-mlkem_compress_4_avx512_vbmi:
+mlkem_compress_4_avx512_vbmi: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_4_avx512_vbmi
@@ -36057,7 +36073,7 @@ L_mlkem_compress_5_avx512_vbmi_gather:
 WC_ASM_ATT_HIDDEN(mlkem_compress_5_avx512_vbmi)
 .type	mlkem_compress_5_avx512_vbmi,@function
 .align	16
-mlkem_compress_5_avx512_vbmi:
+mlkem_compress_5_avx512_vbmi: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_5_avx512_vbmi
@@ -36234,7 +36250,7 @@ L_mlkem_compress_10_avx512_vbmi_gather:
 WC_ASM_ATT_HIDDEN(mlkem_compress_10_avx512_vbmi)
 .type	mlkem_compress_10_avx512_vbmi,@function
 .align	16
-mlkem_compress_10_avx512_vbmi:
+mlkem_compress_10_avx512_vbmi: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_compress_10_avx512_vbmi
@@ -36502,7 +36518,7 @@ L_mlkem_decompress_10_avx512_vbmi_hi:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_10_avx512_vbmi)
 .type	mlkem_decompress_10_avx512_vbmi,@function
 .align	16
-mlkem_decompress_10_avx512_vbmi:
+mlkem_decompress_10_avx512_vbmi: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_10_avx512_vbmi
@@ -36693,7 +36709,7 @@ L_mlkem_decompress_11_avx512_vbmi_hi:
 WC_ASM_ATT_HIDDEN(mlkem_decompress_11_avx512_vbmi)
 .type	mlkem_decompress_11_avx512_vbmi,@function
 .align	16
-mlkem_decompress_11_avx512_vbmi:
+mlkem_decompress_11_avx512_vbmi: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_decompress_11_avx512_vbmi
@@ -36839,7 +36855,7 @@ L_mlkem_rej_uniform_avx512_vbmi_vbmi2_mask_hi:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_avx512_vbmi_vbmi2)
 .type	mlkem_rej_uniform_avx512_vbmi_vbmi2,@function
 .align	16
-mlkem_rej_uniform_avx512_vbmi_vbmi2:
+mlkem_rej_uniform_avx512_vbmi_vbmi2: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_avx512_vbmi_vbmi2
@@ -36965,7 +36981,7 @@ L_mlkem_rej_uniform_n_avx512_vbmi_vbmi2_mask_hi:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_n_avx512_vbmi_vbmi2)
 .type	mlkem_rej_uniform_n_avx512_vbmi_vbmi2,@function
 .align	16
-mlkem_rej_uniform_n_avx512_vbmi_vbmi2:
+mlkem_rej_uniform_n_avx512_vbmi_vbmi2: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_n_avx512_vbmi_vbmi2

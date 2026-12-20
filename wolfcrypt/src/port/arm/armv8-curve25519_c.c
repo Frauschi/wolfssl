@@ -981,9 +981,9 @@ void fe_invert(fe r, const fe a)
         "str	%x[r], [x29, #144]\n\t"
         "str	%x[a], [x29, #152]\n\t"
         "add	x0, x29, #16\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "ldr	x1, [x29, #152]\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
@@ -996,18 +996,18 @@ void fe_invert(fe r, const fe a)
 #else
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #48\n\t"
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "ldr	x1, [x29, #152]\n\t"
         "add	x2, x29, #48\n\t"
 #ifndef __APPLE__
@@ -1024,9 +1024,9 @@ void fe_invert(fe r, const fe a)
         "bl	_fe_mul\n\t"
 #endif /* __APPLE__ */
         "add	x0, x29, #0x50\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #16\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
@@ -1131,9 +1131,9 @@ void fe_invert(fe r, const fe a)
         /* Store */
         "stp	x6, x7, [x29, #80]\n\t"
         "stp	x8, x9, [x29, #96]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x50\n\t"
         "add	x2, x29, #48\n\t"
 #ifndef __APPLE__
@@ -1233,9 +1233,9 @@ void fe_invert(fe r, const fe a)
         "stp	x6, x7, [x29, #80]\n\t"
         "stp	x8, x9, [x29, #96]\n\t"
         "add	x0, x29, #0x50\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x2, x29, #48\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"
@@ -1333,9 +1333,9 @@ void fe_invert(fe r, const fe a)
         /* Store */
         "stp	x6, x7, [x29, #112]\n\t"
         "stp	x8, x9, [x29, #128]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x70\n\t"
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
@@ -1534,9 +1534,9 @@ void fe_invert(fe r, const fe a)
         "stp	x6, x7, [x29, #80]\n\t"
         "stp	x8, x9, [x29, #96]\n\t"
         "add	x0, x29, #0x50\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x2, x29, #48\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"
@@ -1634,9 +1634,9 @@ void fe_invert(fe r, const fe a)
         /* Store */
         "stp	x6, x7, [x29, #112]\n\t"
         "stp	x8, x9, [x29, #128]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x70\n\t"
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
@@ -3382,18 +3382,18 @@ int curve25519_base(byte* r, const byte* n)
 #else
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x50\n\t"
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #16\n\t"
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
@@ -3410,9 +3410,9 @@ int curve25519_base(byte* r, const byte* n)
         "bl	_fe_mul\n\t"
 #endif /* __APPLE__ */
         "add	x0, x29, #0x70\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
@@ -3517,9 +3517,9 @@ int curve25519_base(byte* r, const byte* n)
         /* Store */
         "stp	x6, x7, [x29, #112]\n\t"
         "stp	x8, x9, [x29, #128]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x70\n\t"
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
@@ -3619,9 +3619,9 @@ int curve25519_base(byte* r, const byte* n)
         "stp	x6, x7, [x29, #112]\n\t"
         "stp	x8, x9, [x29, #128]\n\t"
         "add	x0, x29, #0x70\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #0x70\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"
@@ -3719,9 +3719,9 @@ int curve25519_base(byte* r, const byte* n)
         /* Store */
         "stp	x6, x7, [x29, #144]\n\t"
         "stp	x8, x9, [x29, #160]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x70\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x90\n\t"
         "add	x2, x29, #0x70\n\t"
 #ifndef __APPLE__
@@ -3920,9 +3920,9 @@ int curve25519_base(byte* r, const byte* n)
         "stp	x6, x7, [x29, #112]\n\t"
         "stp	x8, x9, [x29, #128]\n\t"
         "add	x0, x29, #0x70\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #0x70\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"
@@ -4020,9 +4020,9 @@ int curve25519_base(byte* r, const byte* n)
         /* Store */
         "stp	x6, x7, [x29, #144]\n\t"
         "stp	x8, x9, [x29, #160]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x70\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x90\n\t"
         "add	x2, x29, #0x70\n\t"
 #ifndef __APPLE__
@@ -5997,18 +5997,18 @@ int curve25519(byte* r, const byte* n, const byte* a)
 #else
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x50\n\t"
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #16\n\t"
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
@@ -6025,9 +6025,9 @@ int curve25519(byte* r, const byte* n, const byte* a)
         "bl	_fe_mul\n\t"
 #endif /* __APPLE__ */
         "add	x0, x29, #0x70\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
@@ -6132,9 +6132,9 @@ int curve25519(byte* r, const byte* n, const byte* a)
         /* Store */
         "stp	x6, x7, [x29, #112]\n\t"
         "stp	x8, x9, [x29, #128]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x50\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x70\n\t"
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
@@ -6234,9 +6234,9 @@ int curve25519(byte* r, const byte* n, const byte* a)
         "stp	x6, x7, [x29, #112]\n\t"
         "stp	x8, x9, [x29, #128]\n\t"
         "add	x0, x29, #0x70\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #0x70\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"
@@ -6334,9 +6334,9 @@ int curve25519(byte* r, const byte* n, const byte* a)
         /* Store */
         "stp	x6, x7, [x29, #144]\n\t"
         "stp	x8, x9, [x29, #160]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x70\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x90\n\t"
         "add	x2, x29, #0x70\n\t"
 #ifndef __APPLE__
@@ -6535,9 +6535,9 @@ int curve25519(byte* r, const byte* n, const byte* a)
         "stp	x6, x7, [x29, #112]\n\t"
         "stp	x8, x9, [x29, #128]\n\t"
         "add	x0, x29, #0x70\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #0x70\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x2, x29, #0x50\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"
@@ -6635,9 +6635,9 @@ int curve25519(byte* r, const byte* n, const byte* a)
         /* Store */
         "stp	x6, x7, [x29, #144]\n\t"
         "stp	x8, x9, [x29, #160]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #0x70\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x90\n\t"
         "add	x2, x29, #0x70\n\t"
 #ifndef __APPLE__
@@ -7001,9 +7001,9 @@ void fe_pow22523(fe r, const fe a)
         "str	%x[r], [x29, #112]\n\t"
         "str	%x[a], [x29, #120]\n\t"
         "add	x0, x29, #16\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "ldr	x1, [x29, #120]\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
@@ -7016,18 +7016,18 @@ void fe_pow22523(fe r, const fe a)
 #else
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #48\n\t"
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "ldr	x1, [x29, #120]\n\t"
         "add	x2, x29, #48\n\t"
 #ifndef __APPLE__
@@ -7043,20 +7043,20 @@ void fe_pow22523(fe r, const fe a)
 #else
         "bl	_fe_mul\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #16\n\t"
-#endif /* !NDEBUG */
-#ifndef NDEBUG
+#endif /* !NDEBUG || __FILC__ */
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #16\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
 #else
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #16\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #48\n\t"
         "add	x2, x29, #16\n\t"
 #ifndef __APPLE__
@@ -7155,12 +7155,12 @@ void fe_pow22523(fe r, const fe a)
         /* Store */
         "stp	x6, x7, [x29, #48]\n\t"
         "stp	x8, x9, [x29, #64]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #16\n\t"
-#endif /* !NDEBUG */
-#ifndef NDEBUG
+#endif /* !NDEBUG || __FILC__ */
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x2, x29, #16\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"
@@ -7259,9 +7259,9 @@ void fe_pow22523(fe r, const fe a)
         "stp	x6, x7, [x29, #48]\n\t"
         "stp	x8, x9, [x29, #64]\n\t"
         "add	x0, x29, #48\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x2, x29, #16\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"
@@ -7359,9 +7359,9 @@ void fe_pow22523(fe r, const fe a)
         /* Store */
         "stp	x6, x7, [x29, #80]\n\t"
         "stp	x8, x9, [x29, #96]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x50\n\t"
         "add	x2, x29, #48\n\t"
 #ifndef __APPLE__
@@ -7560,9 +7560,9 @@ void fe_pow22523(fe r, const fe a)
         "stp	x6, x7, [x29, #48]\n\t"
         "stp	x8, x9, [x29, #64]\n\t"
         "add	x0, x29, #48\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x2, x29, #16\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"
@@ -7660,9 +7660,9 @@ void fe_pow22523(fe r, const fe a)
         /* Store */
         "stp	x6, x7, [x29, #80]\n\t"
         "stp	x8, x9, [x29, #96]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #48\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #0x50\n\t"
         "add	x2, x29, #48\n\t"
 #ifndef __APPLE__
@@ -7769,9 +7769,9 @@ void fe_pow22523(fe r, const fe a)
 #else
         "bl	_fe_mul\n\t"
 #endif /* __APPLE__ */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x0, x29, #16\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "add	x1, x29, #16\n\t"
 #ifndef __APPLE__
         "bl	fe_sq\n\t"
@@ -7784,9 +7784,9 @@ void fe_pow22523(fe r, const fe a)
         "bl	_fe_sq\n\t"
 #endif /* __APPLE__ */
         "ldr	x0, [x29, #112]\n\t"
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(__FILC__)
         "add	x1, x29, #16\n\t"
-#endif /* !NDEBUG */
+#endif /* !NDEBUG || __FILC__ */
         "ldr	x2, [x29, #120]\n\t"
 #ifndef __APPLE__
         "bl	fe_mul\n\t"

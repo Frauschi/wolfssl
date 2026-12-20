@@ -67,7 +67,7 @@ L_SHA3_transform_crypto_r:
 WC_ASM_ATT_HIDDEN(BlockSha3_crypto)
 .type	BlockSha3_crypto,@function
 .align	2
-BlockSha3_crypto:
+BlockSha3_crypto: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_BlockSha3_crypto
@@ -232,7 +232,7 @@ L_SHA3_transform_base_r:
 WC_ASM_ATT_HIDDEN(BlockSha3_base)
 .type	BlockSha3_base,@function
 .align	2
-BlockSha3_base:
+BlockSha3_base: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_BlockSha3_base
@@ -472,7 +472,7 @@ L_sha3_aarch64_r:
 WC_ASM_ATT_HIDDEN(sha3_blocksx3_crypto)
 .type	sha3_blocksx3_crypto,@function
 .align	2
-sha3_blocksx3_crypto:
+sha3_blocksx3_crypto: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_blocksx3_crypto
@@ -804,7 +804,7 @@ L_SHA3_transform_blocksx3_crypto_begin:
 WC_ASM_ATT_HIDDEN(sha3_128_blocksx3_seed_crypto)
 .type	sha3_128_blocksx3_seed_crypto,@function
 .align	2
-sha3_128_blocksx3_seed_crypto:
+sha3_128_blocksx3_seed_crypto: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_128_blocksx3_seed_crypto
@@ -1158,7 +1158,7 @@ L_SHA3_shake128_blocksx3_seed_crypto_begin:
 WC_ASM_ATT_HIDDEN(sha3_256_blocksx3_seed_crypto)
 .type	sha3_256_blocksx3_seed_crypto,@function
 .align	2
-sha3_256_blocksx3_seed_crypto:
+sha3_256_blocksx3_seed_crypto: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_256_blocksx3_seed_crypto
@@ -1512,7 +1512,7 @@ L_SHA3_shake256_blocksx3_seed_crypto_begin:
 WC_ASM_ATT_HIDDEN(sha3_256_blocksx3_seed_64_crypto)
 .type	sha3_256_blocksx3_seed_64_crypto,@function
 .align	2
-sha3_256_blocksx3_seed_64_crypto:
+sha3_256_blocksx3_seed_64_crypto: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_256_blocksx3_seed_64_crypto
@@ -1865,7 +1865,7 @@ L_SHA3_shake256_blocksx3_seed_64_crypto_begin:
 WC_ASM_ATT_HIDDEN(sha3_blocksx3_neon)
 .type	sha3_blocksx3_neon,@function
 .align	2
-sha3_blocksx3_neon:
+sha3_blocksx3_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_blocksx3_neon
@@ -2277,7 +2277,7 @@ L_SHA3_transform_blocksx3_neon_begin:
 WC_ASM_ATT_HIDDEN(sha3_128_blocksx3_seed_neon)
 .type	sha3_128_blocksx3_seed_neon,@function
 .align	2
-sha3_128_blocksx3_seed_neon:
+sha3_128_blocksx3_seed_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_128_blocksx3_seed_neon
@@ -2711,7 +2711,7 @@ L_SHA3_shake128_blocksx3_seed_neon_begin:
 WC_ASM_ATT_HIDDEN(sha3_256_blocksx3_seed_neon)
 .type	sha3_256_blocksx3_seed_neon,@function
 .align	2
-sha3_256_blocksx3_seed_neon:
+sha3_256_blocksx3_seed_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_256_blocksx3_seed_neon
@@ -3145,7 +3145,7 @@ L_SHA3_shake256_blocksx3_seed_neon_begin:
 WC_ASM_ATT_HIDDEN(sha3_256_blocksx3_seed_64_neon)
 .type	sha3_256_blocksx3_seed_64_neon,@function
 .align	2
-sha3_256_blocksx3_seed_64_neon:
+sha3_256_blocksx3_seed_64_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_sha3_256_blocksx3_seed_64_neon

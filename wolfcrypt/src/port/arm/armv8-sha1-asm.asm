@@ -1175,7 +1175,7 @@ Transform_Sha_Len_neon PROC
 	adrp	x3, L_SHA1_trans_neon_len_k
 	add	x3, x3, L_SHA1_trans_neon_len_k
 	; Load K into vector registers
-	ld1	{V16.4S, V17.4S, V18.4S, V19.4S}, [x3]
+	ld1	{V16.16B, V17.16B, V18.16B, V19.16B}, [x3]
 	movi	V24.4S, #0
 	; Load digest into working vars
 	ldr	w4, [x0]
@@ -1186,7 +1186,7 @@ Transform_Sha_Len_neon PROC
 	; Start of loop processing a block
 L_sha1_len_neon_begin
 	; Load W
-	ld1	{V0.4S, V1.4S, V2.4S, V3.4S}, [x1], #0x40
+	ld1	{V0.16B, V1.16B, V2.16B, V3.16B}, [x1], #0x40
 	; Copy digest to add in at end
 	mov	w15, w4
 	mov	w16, w5
@@ -2164,14 +2164,14 @@ Transform_Sha_Len_crypto PROC
 	adrp	x3, L_SHA1_trans_crypto_len_k
 	add	x3, x3, L_SHA1_trans_crypto_len_k
 	; Load K into vector registers
-	ld1	{V4.4S, V5.4S, V6.4S, V7.4S}, [x3]
+	ld1	{V4.16B, V5.16B, V6.16B, V7.16B}, [x3]
 	; Load digest into working vars
-	ld1	{V16.4S}, [x0]
+	ld1	{V16.16B}, [x0]
 	ldr	S17, [x0, #16]
 	; Start of loop processing a block
 L_sha1_len_crypto_begin
 	; Load W
-	ld1	{V0.4S, V1.4S, V2.4S, V3.4S}, [x1], #0x40
+	ld1	{V0.16B, V1.16B, V2.16B, V3.16B}, [x1], #0x40
 	rev32	V0.16B, V0.16B
 	rev32	V1.16B, V1.16B
 	rev32	V2.16B, V2.16B
@@ -2298,7 +2298,7 @@ L_sha1_len_crypto_begin
 	subs	w2, w2, #0x40
 	b.ne	L_sha1_len_crypto_begin
 	; Store digest back
-	st1	{V16.4S}, [x0]
+	st1	{V16.16B}, [x0]
 	str	S17, [x0, #16]
 	ret
 	ENDP

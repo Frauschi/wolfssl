@@ -111,7 +111,7 @@ L_SHA512_transform_neon_len_r8:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_Len_neon)
 .type	Transform_Sha512_Len_neon,@function
 .align	2
-Transform_Sha512_Len_neon:
+Transform_Sha512_Len_neon: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_Len_neon
@@ -1114,7 +1114,7 @@ L_SHA512_trans_crypto_len_k:
 WC_ASM_ATT_HIDDEN(Transform_Sha512_Len_crypto)
 .type	Transform_Sha512_Len_crypto,@function
 .align	2
-Transform_Sha512_Len_crypto:
+Transform_Sha512_Len_crypto: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_Transform_Sha512_Len_crypto
@@ -1139,10 +1139,10 @@ _Transform_Sha512_Len_crypto:
 .arch_extension sha3
 #endif /* WOLFSSL_ARMASM_NO_ARCH_DIRECTIVE */
 	# Load K into vector registers
-	ld1	{v8.2d, v9.2d, v10.2d, v11.2d}, [x4], #0x40
-	ld1	{v12.2d, v13.2d, v14.2d, v15.2d}, [x4], #0x40
+	ld1	{v8.16b, v9.16b, v10.16b, v11.16b}, [x4], #0x40
+	ld1	{v12.16b, v13.16b, v14.16b, v15.16b}, [x4], #0x40
 	# Load digest into working vars
-	ld1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x0]
+	ld1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x0]
 	# Start of loop processing a block
 L_sha512_len_crypto_begin:
 	mov	x3, x4
@@ -1236,7 +1236,7 @@ L_sha512_len_crypto_begin:
 	add	v24.2d, v27.2d, v23.2d
 	sha512h2	q23, q27, v26.2d
 	# Load next 8 64-bit words of K
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
 	# Round 8
 	sha512su0	v0.2d, v1.2d
 	ext	v21.16b, v4.16b, v5.16b, #8
@@ -1286,7 +1286,7 @@ L_sha512_len_crypto_begin:
 	add	v25.2d, v24.2d, v26.2d
 	sha512h2	q26, q24, v27.2d
 	# Load next 8 64-bit words of K
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
 	# Round 12
 	sha512su0	v4.2d, v5.2d
 	ext	v21.16b, v0.16b, v1.16b, #8
@@ -1336,7 +1336,7 @@ L_sha512_len_crypto_begin:
 	add	v23.2d, v25.2d, v27.2d
 	sha512h2	q27, q25, v24.2d
 	# Load next 8 64-bit words of K
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
 	# Round 16
 	sha512su0	v0.2d, v1.2d
 	ext	v21.16b, v4.16b, v5.16b, #8
@@ -1386,7 +1386,7 @@ L_sha512_len_crypto_begin:
 	add	v26.2d, v23.2d, v24.2d
 	sha512h2	q24, q23, v25.2d
 	# Load next 8 64-bit words of K
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
 	# Round 20
 	sha512su0	v4.2d, v5.2d
 	ext	v21.16b, v0.16b, v1.16b, #8
@@ -1436,7 +1436,7 @@ L_sha512_len_crypto_begin:
 	add	v27.2d, v26.2d, v25.2d
 	sha512h2	q25, q26, v23.2d
 	# Load next 8 64-bit words of K
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
 	# Round 24
 	sha512su0	v0.2d, v1.2d
 	ext	v21.16b, v4.16b, v5.16b, #8
@@ -1486,7 +1486,7 @@ L_sha512_len_crypto_begin:
 	add	v24.2d, v27.2d, v23.2d
 	sha512h2	q23, q27, v26.2d
 	# Load next 8 64-bit words of K
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
 	# Round 28
 	sha512su0	v4.2d, v5.2d
 	ext	v21.16b, v0.16b, v1.16b, #8
@@ -1536,7 +1536,7 @@ L_sha512_len_crypto_begin:
 	add	v25.2d, v24.2d, v26.2d
 	sha512h2	q26, q24, v27.2d
 	# Load next 8 64-bit words of K
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
 	# Round 32
 	sha512su0	v0.2d, v1.2d
 	ext	v21.16b, v4.16b, v5.16b, #8
@@ -1586,7 +1586,7 @@ L_sha512_len_crypto_begin:
 	add	v23.2d, v25.2d, v27.2d
 	sha512h2	q27, q25, v24.2d
 	# Load next 8 64-bit words of K
-	ld1	{v16.2d, v17.2d, v18.2d, v19.2d}, [x3], #0x40
+	ld1	{v16.16b, v17.16b, v18.16b, v19.16b}, [x3], #0x40
 	# Round 36
 	sha512su0	v4.2d, v5.2d
 	ext	v21.16b, v0.16b, v1.16b, #8
@@ -1642,7 +1642,7 @@ L_sha512_len_crypto_begin:
 	subs	w2, w2, #0x80
 	b.ne	L_sha512_len_crypto_begin
 	# Store digest back
-	st1	{v24.2d, v25.2d, v26.2d, v27.2d}, [x0]
+	st1	{v24.16b, v25.16b, v26.16b, v27.16b}, [x0]
 	ldp	d8, d9, [x29, #16]
 	ldp	d10, d11, [x29, #32]
 	ldp	d12, d13, [x29, #48]

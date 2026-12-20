@@ -157,7 +157,7 @@ L_mlkem_aarch64_zetas_qinv:
 WC_ASM_ATT_HIDDEN(mlkem_ntt)
 .type	mlkem_ntt,@function
 .align	2
-mlkem_ntt:
+mlkem_ntt: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_ntt
@@ -1555,7 +1555,7 @@ L_mlkem_aarch64_zetas_inv_qinv:
 WC_ASM_ATT_HIDDEN(mlkem_invntt)
 .type	mlkem_invntt,@function
 .align	2
-mlkem_invntt:
+mlkem_invntt: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_invntt
@@ -3056,7 +3056,7 @@ _mlkem_invntt:
 WC_ASM_ATT_HIDDEN(mlkem_ntt_sqrdmlsh)
 .type	mlkem_ntt_sqrdmlsh,@function
 .align	2
-mlkem_ntt_sqrdmlsh:
+mlkem_ntt_sqrdmlsh: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_ntt_sqrdmlsh
@@ -4240,7 +4240,7 @@ _mlkem_ntt_sqrdmlsh:
 WC_ASM_ATT_HIDDEN(mlkem_invntt_sqrdmlsh)
 .type	mlkem_invntt_sqrdmlsh,@function
 .align	2
-mlkem_invntt_sqrdmlsh:
+mlkem_invntt_sqrdmlsh: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_invntt_sqrdmlsh
@@ -5628,7 +5628,7 @@ L_mlkem_aarch64_zetas_mul:
 WC_ASM_ATT_HIDDEN(mlkem_basemul_mont)
 .type	mlkem_basemul_mont,@function
 .align	2
-mlkem_basemul_mont:
+mlkem_basemul_mont: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_basemul_mont
@@ -6328,7 +6328,7 @@ _mlkem_basemul_mont:
 WC_ASM_ATT_HIDDEN(mlkem_basemul_mont_add)
 .type	mlkem_basemul_mont_add,@function
 .align	2
-mlkem_basemul_mont_add:
+mlkem_basemul_mont_add: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_basemul_mont_add
@@ -7092,7 +7092,7 @@ L_mlkem_aarch64_q:
 WC_ASM_ATT_HIDDEN(mlkem_csubq_neon)
 .type	mlkem_csubq_neon,@function
 .align	2
-mlkem_csubq_neon:
+mlkem_csubq_neon: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_csubq_neon
@@ -7275,7 +7275,7 @@ _mlkem_csubq_neon:
 WC_ASM_ATT_HIDDEN(mlkem_add_reduce)
 .type	mlkem_add_reduce,@function
 .align	2
-mlkem_add_reduce:
+mlkem_add_reduce: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_add_reduce
@@ -7468,7 +7468,7 @@ _mlkem_add_reduce:
 WC_ASM_ATT_HIDDEN(mlkem_add3_reduce)
 .type	mlkem_add3_reduce,@function
 .align	2
-mlkem_add3_reduce:
+mlkem_add3_reduce: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_add3_reduce
@@ -7701,7 +7701,7 @@ _mlkem_add3_reduce:
 WC_ASM_ATT_HIDDEN(mlkem_rsub_reduce)
 .type	mlkem_rsub_reduce,@function
 .align	2
-mlkem_rsub_reduce:
+mlkem_rsub_reduce: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rsub_reduce
@@ -7894,7 +7894,7 @@ _mlkem_rsub_reduce:
 WC_ASM_ATT_HIDDEN(mlkem_to_mont)
 .type	mlkem_to_mont,@function
 .align	2
-mlkem_to_mont:
+mlkem_to_mont: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_to_mont
@@ -8110,7 +8110,7 @@ _mlkem_to_mont:
 WC_ASM_ATT_HIDDEN(mlkem_to_mont_sqrdmlsh)
 .type	mlkem_to_mont_sqrdmlsh,@function
 .align	2
-mlkem_to_mont_sqrdmlsh:
+mlkem_to_mont_sqrdmlsh: WC_ASM_FILC(void(ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_to_mont_sqrdmlsh
@@ -8342,7 +8342,7 @@ L_mlkem_to_msg_bits:
 WC_ASM_ATT_HIDDEN(mlkem_to_msg_neon)
 .type	mlkem_to_msg_neon,@function
 .align	2
-mlkem_to_msg_neon:
+mlkem_to_msg_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_to_msg_neon
@@ -8628,7 +8628,7 @@ L_mlkem_from_msg_bits:
 WC_ASM_ATT_HIDDEN(mlkem_from_msg_neon)
 .type	mlkem_from_msg_neon,@function
 .align	2
-mlkem_from_msg_neon:
+mlkem_from_msg_neon: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_from_msg_neon
@@ -8806,7 +8806,7 @@ _mlkem_from_msg_neon:
 WC_ASM_ATT_HIDDEN(mlkem_cmp_neon)
 .type	mlkem_cmp_neon,@function
 .align	2
-mlkem_cmp_neon:
+mlkem_cmp_neon: WC_ASM_FILC(int(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_cmp_neon
@@ -9645,7 +9645,7 @@ L_mlkem_rej_uniform_indices:
 WC_ASM_ATT_HIDDEN(mlkem_rej_uniform_neon)
 .type	mlkem_rej_uniform_neon,@function
 .align	2
-mlkem_rej_uniform_neon:
+mlkem_rej_uniform_neon: WC_ASM_FILC(int(ptr, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_mlkem_rej_uniform_neon
@@ -9761,24 +9761,48 @@ L_mlkem_rej_uniform_loop_4:
 	and	x7, x7, #0xfff
 	strh	w4, [x0]
 	subs	xzr, x4, x13
+#ifdef __FILC__
+	cset	x4, lt
+	add	x0, x0, x4, lsl 1
+	add	x12, x12, x4
+#else
 	cinc	x0, x0, lt
 	cinc	x0, x0, lt
 	cinc	x12, x12, lt
+#endif /* __FILC__ */
 	strh	w5, [x0]
 	subs	xzr, x5, x13
+#ifdef __FILC__
+	cset	x5, lt
+	add	x0, x0, x5, lsl 1
+	add	x12, x12, x5
+#else
 	cinc	x0, x0, lt
 	cinc	x0, x0, lt
 	cinc	x12, x12, lt
+#endif /* __FILC__ */
 	strh	w6, [x0]
 	subs	xzr, x6, x13
+#ifdef __FILC__
+	cset	x6, lt
+	add	x0, x0, x6, lsl 1
+	add	x12, x12, x6
+#else
 	cinc	x0, x0, lt
 	cinc	x0, x0, lt
 	cinc	x12, x12, lt
+#endif /* __FILC__ */
 	strh	w7, [x0]
 	subs	xzr, x7, x13
+#ifdef __FILC__
+	cset	x7, lt
+	add	x0, x0, x7, lsl 1
+	add	x12, x12, x7
+#else
 	cinc	x0, x0, lt
 	cinc	x0, x0, lt
 	cinc	x12, x12, lt
+#endif /* __FILC__ */
 	subs	w3, w3, #6
 	b.eq	L_mlkem_rej_uniform_done
 	b	L_mlkem_rej_uniform_loop_4
@@ -9793,30 +9817,54 @@ L_mlkem_rej_uniform_loop_lt_4:
 	and	x7, x7, #0xfff
 	strh	w4, [x0]
 	subs	xzr, x4, x13
+#ifdef __FILC__
+	cset	x4, lt
+	add	x0, x0, x4, lsl 1
+	add	x12, x12, x4
+#else
 	cinc	x0, x0, lt
 	cinc	x0, x0, lt
 	cinc	x12, x12, lt
+#endif /* __FILC__ */
 	subs	wzr, w1, w12
 	b.eq	L_mlkem_rej_uniform_done
 	strh	w5, [x0]
 	subs	xzr, x5, x13
+#ifdef __FILC__
+	cset	x5, lt
+	add	x0, x0, x5, lsl 1
+	add	x12, x12, x5
+#else
 	cinc	x0, x0, lt
 	cinc	x0, x0, lt
 	cinc	x12, x12, lt
+#endif /* __FILC__ */
 	subs	wzr, w1, w12
 	b.eq	L_mlkem_rej_uniform_done
 	strh	w6, [x0]
 	subs	xzr, x6, x13
+#ifdef __FILC__
+	cset	x6, lt
+	add	x0, x0, x6, lsl 1
+	add	x12, x12, x6
+#else
 	cinc	x0, x0, lt
 	cinc	x0, x0, lt
 	cinc	x12, x12, lt
+#endif /* __FILC__ */
 	subs	wzr, w1, w12
 	b.eq	L_mlkem_rej_uniform_done
 	strh	w7, [x0]
 	subs	xzr, x7, x13
+#ifdef __FILC__
+	cset	x7, lt
+	add	x0, x0, x7, lsl 1
+	add	x12, x12, x7
+#else
 	cinc	x0, x0, lt
 	cinc	x0, x0, lt
 	cinc	x12, x12, lt
+#endif /* __FILC__ */
 	subs	wzr, w1, w12
 	b.eq	L_mlkem_rej_uniform_done
 	subs	w3, w3, #6

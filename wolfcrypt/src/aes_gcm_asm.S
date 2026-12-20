@@ -79,7 +79,7 @@ L_GCM_generate_m0_aesni_mod2_128:
 WC_ASM_ATT_HIDDEN(GCM_generate_m0_aesni)
 .type	GCM_generate_m0_aesni,@function
 .align	16
-GCM_generate_m0_aesni:
+GCM_generate_m0_aesni: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_GCM_generate_m0_aesni
@@ -455,7 +455,7 @@ L_aes_gcm_mod2_128:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_aesni)
 .type	AES_GCM_encrypt_aesni,@function
 .align	16
-AES_GCM_encrypt_aesni:
+AES_GCM_encrypt_aesni: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_aesni
@@ -648,14 +648,17 @@ L_AES_GCM_encrypt_aesni_calc_iv_lt16:
         movdqu	%xmm8, (%rsp)
 L_AES_GCM_encrypt_aesni_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_aesni_buf1, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_encrypt_aesni_calc_iv_loop
         movdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         pshufb	L_aes_gcm_bswap_mask(%rip), %xmm8
         pxor	%xmm8, %xmm4
@@ -880,14 +883,17 @@ L_AES_GCM_encrypt_aesni_calc_aad_lt16:
         movdqu	%xmm8, (%rsp)
 L_AES_GCM_encrypt_aesni_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_aesni_buf2, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_encrypt_aesni_calc_aad_loop
         movdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         pshufb	L_aes_gcm_bswap_mask(%rip), %xmm8
         pxor	%xmm8, %xmm6
@@ -2174,9 +2180,9 @@ L_AES_GCM_encrypt_aesni_aesenc_last15_enc_avx_aesenc_avx_last:
         movdqu	%xmm4, (%rsp)
 L_AES_GCM_encrypt_aesni_aesenc_last15_enc_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        xorb	(%rsp,%rcx,1), %r13b
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_encrypt_aesni_buf3, %rsp + 0, %rsp + 16))
         movb	%r13b, (%rsi,%rbx,1)
-        movb	%r13b, (%rsp,%rcx,1)
+        movb	%r13b, (%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_aesni_buf3, %rsp + 0, %rsp + 16))
         incl	%ebx
         incl	%ecx
         cmpl	%edx, %ebx
@@ -2185,14 +2191,17 @@ L_AES_GCM_encrypt_aesni_aesenc_last15_enc_avx_loop:
         cmpl	$16, %ecx
         je	L_AES_GCM_encrypt_aesni_aesenc_last15_enc_avx_finish_enc
 L_AES_GCM_encrypt_aesni_aesenc_last15_enc_avx_byte_loop:
-        movb	%r13b, (%rsp,%rcx,1)
+        movb	%r13b, (%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_aesni_buf3, %rsp + 0, %rsp + 16))
         incl	%ecx
         cmpl	$16, %ecx
         jb	L_AES_GCM_encrypt_aesni_aesenc_last15_enc_avx_byte_loop
 L_AES_GCM_encrypt_aesni_aesenc_last15_enc_avx_finish_enc:
         movdqu	(%rsp), %xmm4
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         pshufb	L_aes_gcm_bswap_mask(%rip), %xmm4
         pxor	%xmm4, %xmm6
@@ -2293,7 +2302,7 @@ L_AES_GCM_encrypt_aesni_done_enc:
         xorq	%rcx, %rcx
         movdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_aesni_store_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_aesni_buf4, %rsp + 0, %rsp + 16))
         movb	%r13b, (%r8,%rcx,1)
         incl	%ecx
         cmpl	%r14d, %ecx
@@ -2302,6 +2311,8 @@ L_AES_GCM_encrypt_aesni_store_tag_loop:
 L_AES_GCM_encrypt_aesni_store_tag_16:
         movdqu	%xmm0, (%r8)
 L_AES_GCM_encrypt_aesni_store_tag_done:
+#ifdef __FILC__
+#else
         pxor	%xmm0, %xmm0
         movdqu	%xmm0, (%rsp)
         movdqu	%xmm0, 16(%rsp)
@@ -2313,6 +2324,7 @@ L_AES_GCM_encrypt_aesni_store_tag_done:
         movdqu	%xmm0, 112(%rsp)
         movdqu	%xmm0, 128(%rsp)
         movdqu	%xmm0, 144(%rsp)
+#endif /* __FILC__ */
         addq	$0xa0, %rsp
         popq	%r15
         popq	%r14
@@ -2329,7 +2341,7 @@ L_AES_GCM_encrypt_aesni_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_aesni)
 .type	AES_GCM_decrypt_aesni,@function
 .align	16
-AES_GCM_decrypt_aesni:
+AES_GCM_decrypt_aesni: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_aesni
@@ -2524,14 +2536,17 @@ L_AES_GCM_decrypt_aesni_calc_iv_lt16:
         movdqu	%xmm8, (%rsp)
 L_AES_GCM_decrypt_aesni_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_aesni_buf5, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_decrypt_aesni_calc_iv_loop
         movdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         pshufb	L_aes_gcm_bswap_mask(%rip), %xmm8
         pxor	%xmm8, %xmm4
@@ -2756,14 +2771,17 @@ L_AES_GCM_decrypt_aesni_calc_aad_lt16:
         movdqu	%xmm8, (%rsp)
 L_AES_GCM_decrypt_aesni_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_aesni_buf6, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_decrypt_aesni_calc_aad_loop
         movdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         pshufb	L_aes_gcm_bswap_mask(%rip), %xmm8
         pxor	%xmm8, %xmm6
@@ -3593,18 +3611,21 @@ L_AES_GCM_decrypt_aesni_aesenc_last15_dec_avx_aesenc_avx_last:
         movdqu	%xmm0, 16(%rsp)
 L_AES_GCM_decrypt_aesni_aesenc_last15_dec_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        movb	%r13b, 16(%rsp,%rcx,1)
-        xorb	(%rsp,%rcx,1), %r13b
+        movb	%r13b, 16(%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_aesni_buf7, %rsp + 0, %rsp + 32))
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_decrypt_aesni_buf7, %rsp + 0, %rsp + 32))
         movb	%r13b, (%rsi,%rbx,1)
         incl	%ebx
         incl	%ecx
         cmpl	%edx, %ebx
         jb	L_AES_GCM_decrypt_aesni_aesenc_last15_dec_avx_loop
         movdqu	16(%rsp), %xmm4
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
         movq	$0x00, 16(%rsp)
         movq	$0x00, 24(%rsp)
+#endif /* __FILC__ */
         addq	$32, %rsp
         pshufb	L_aes_gcm_bswap_mask(%rip), %xmm4
         pxor	%xmm4, %xmm6
@@ -3707,7 +3728,7 @@ L_AES_GCM_decrypt_aesni_done_dec:
         xorq	%rbx, %rbx
         movdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_aesni_cmp_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_aesni_buf8, %rsp + 0, %rsp + 16))
         xorb	(%r8,%rcx,1), %r13b
         orb	%r13b, %bl
         incl	%ecx
@@ -3715,8 +3736,11 @@ L_AES_GCM_decrypt_aesni_cmp_tag_loop:
         jne	L_AES_GCM_decrypt_aesni_cmp_tag_loop
         cmpb	$0x00, %bl
         sete	%bl
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         xorq	%rcx, %rcx
         jmp	L_AES_GCM_decrypt_aesni_cmp_tag_done
@@ -3730,6 +3754,8 @@ L_AES_GCM_decrypt_aesni_cmp_tag_16:
         sete	%bl
 L_AES_GCM_decrypt_aesni_cmp_tag_done:
         movl	%ebx, (%rbp)
+#ifdef __FILC__
+#else
         pxor	%xmm0, %xmm0
         movdqu	%xmm0, (%rsp)
         movdqu	%xmm0, 16(%rsp)
@@ -3742,6 +3768,7 @@ L_AES_GCM_decrypt_aesni_cmp_tag_done:
         movdqu	%xmm0, 128(%rsp)
         movdqu	%xmm0, 144(%rsp)
         movq	%xmm0, 160(%rsp)
+#endif /* __FILC__ */
         addq	$0xa8, %rsp
         popq	%rbp
         popq	%r15
@@ -3760,7 +3787,7 @@ L_AES_GCM_decrypt_aesni_cmp_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_init_aesni)
 .type	AES_GCM_init_aesni,@function
 .align	16
-AES_GCM_init_aesni:
+AES_GCM_init_aesni: WC_ASM_FILC(void(ptr, int, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_init_aesni
@@ -3946,14 +3973,17 @@ L_AES_GCM_init_aesni_calc_iv_lt16:
         movdqu	%xmm7, (%rsp)
 L_AES_GCM_init_aesni_calc_iv_loop:
         movzbl	(%r10,%rcx,1), %r12d
-        movb	%r12b, (%rsp,%r13,1)
+        movb	%r12b, (%rsp,%r13,1) WC_ASM_FILC(stack buffer (AES_GCM_init_aesni_buf9, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%r13d
         cmpl	%edx, %ecx
         jb	L_AES_GCM_init_aesni_calc_iv_loop
         movdqu	(%rsp), %xmm7
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         pshufb	L_aes_gcm_bswap_mask(%rip), %xmm7
         pxor	%xmm7, %xmm4
@@ -4104,8 +4134,11 @@ L_AES_GCM_init_aesni_iv_done:
         paddd	L_aes_gcm_one(%rip), %xmm4
         movdqa	%xmm5, (%r8)
         movdqa	%xmm4, (%r9)
+#ifdef __FILC__
+#else
         pxor	%xmm0, %xmm0
         movdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r14
         popq	%r13
@@ -4120,7 +4153,7 @@ L_AES_GCM_init_aesni_iv_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_aad_update_aesni)
 .type	AES_GCM_aad_update_aesni,@function
 .align	16
-AES_GCM_aad_update_aesni:
+AES_GCM_aad_update_aesni: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_aad_update_aesni
@@ -4205,7 +4238,7 @@ L_AES_GCM_aad_update_aesni_16_loop:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_block_aesni)
 .type	AES_GCM_encrypt_block_aesni,@function
 .align	16
-AES_GCM_encrypt_block_aesni:
+AES_GCM_encrypt_block_aesni: WC_ASM_FILC(void(ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_block_aesni
@@ -4258,7 +4291,7 @@ L_AES_GCM_encrypt_block_aesni_aesenc_block_aesenc_avx_last:
 WC_ASM_ATT_HIDDEN(AES_GCM_ghash_block_aesni)
 .type	AES_GCM_ghash_block_aesni,@function
 .align	16
-AES_GCM_ghash_block_aesni:
+AES_GCM_ghash_block_aesni: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_ghash_block_aesni
@@ -4336,7 +4369,7 @@ _AES_GCM_ghash_block_aesni:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_update_aesni)
 .type	AES_GCM_encrypt_update_aesni,@function
 .align	16
-AES_GCM_encrypt_update_aesni:
+AES_GCM_encrypt_update_aesni: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_update_aesni
@@ -5548,6 +5581,8 @@ L_AES_GCM_encrypt_update_aesni_last_block_ghash:
 L_AES_GCM_encrypt_update_aesni_last_block_done:
 L_AES_GCM_encrypt_update_aesni_done_enc:
         movdqa	%xmm6, (%r9)
+#ifdef __FILC__
+#else
         pxor	%xmm0, %xmm0
         movdqu	%xmm0, (%rsp)
         movdqu	%xmm0, 16(%rsp)
@@ -5559,6 +5594,7 @@ L_AES_GCM_encrypt_update_aesni_done_enc:
         movdqu	%xmm0, 112(%rsp)
         movdqu	%xmm0, 128(%rsp)
         movdqu	%xmm0, 144(%rsp)
+#endif /* __FILC__ */
         addq	$0xa0, %rsp
         popq	%r14
         popq	%r12
@@ -5573,7 +5609,7 @@ L_AES_GCM_encrypt_update_aesni_done_enc:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_final_aesni)
 .type	AES_GCM_encrypt_final_aesni,@function
 .align	16
-AES_GCM_encrypt_final_aesni:
+AES_GCM_encrypt_final_aesni: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_final_aesni
@@ -5655,7 +5691,7 @@ _AES_GCM_encrypt_final_aesni:
         xorq	%rcx, %rcx
         movdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_final_aesni_store_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_final_aesni_buf10, %rsp + 0, %rsp + 16))
         movb	%r13b, (%rsi,%rcx,1)
         incl	%ecx
         cmpl	%eax, %ecx
@@ -5664,8 +5700,11 @@ L_AES_GCM_encrypt_final_aesni_store_tag_loop:
 L_AES_GCM_encrypt_final_aesni_store_tag_16:
         movdqu	%xmm0, (%rsi)
 L_AES_GCM_encrypt_final_aesni_store_tag_done:
+#ifdef __FILC__
+#else
         pxor	%xmm0, %xmm0
         movdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r13
         repz retq
@@ -5678,7 +5717,7 @@ L_AES_GCM_encrypt_final_aesni_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_update_aesni)
 .type	AES_GCM_decrypt_update_aesni,@function
 .align	16
-AES_GCM_decrypt_update_aesni:
+AES_GCM_decrypt_update_aesni: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_update_aesni
@@ -6432,6 +6471,8 @@ L_AES_GCM_decrypt_update_aesni_aesenc_gfmul_last:
 L_AES_GCM_decrypt_update_aesni_last_block_done:
 L_AES_GCM_decrypt_update_aesni_done_dec:
         movdqa	%xmm6, (%r9)
+#ifdef __FILC__
+#else
         pxor	%xmm0, %xmm0
         movdqu	%xmm0, (%rsp)
         movdqu	%xmm0, 16(%rsp)
@@ -6444,6 +6485,7 @@ L_AES_GCM_decrypt_update_aesni_done_dec:
         movdqu	%xmm0, 128(%rsp)
         movdqu	%xmm0, 144(%rsp)
         movq	%xmm0, 160(%rsp)
+#endif /* __FILC__ */
         addq	$0xa8, %rsp
         popq	%r15
         popq	%r14
@@ -6459,7 +6501,7 @@ L_AES_GCM_decrypt_update_aesni_done_dec:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_final_aesni)
 .type	AES_GCM_decrypt_final_aesni,@function
 .align	16
-AES_GCM_decrypt_final_aesni:
+AES_GCM_decrypt_final_aesni: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_final_aesni
@@ -6546,7 +6588,7 @@ _AES_GCM_decrypt_final_aesni:
         xorq	%r12, %r12
         movdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_final_aesni_cmp_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_final_aesni_buf11, %rsp + 0, %rsp + 16))
         xorb	(%rsi,%rcx,1), %r13b
         orb	%r13b, %r12b
         incl	%ecx
@@ -6554,8 +6596,11 @@ L_AES_GCM_decrypt_final_aesni_cmp_tag_loop:
         jne	L_AES_GCM_decrypt_final_aesni_cmp_tag_loop
         cmpb	$0x00, %r12b
         sete	%r12b
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         xorq	%rcx, %rcx
         jmp	L_AES_GCM_decrypt_final_aesni_cmp_tag_done
@@ -6569,8 +6614,11 @@ L_AES_GCM_decrypt_final_aesni_cmp_tag_16:
         sete	%r12b
 L_AES_GCM_decrypt_final_aesni_cmp_tag_done:
         movl	%r12d, (%rbp)
+#ifdef __FILC__
+#else
         pxor	%xmm0, %xmm0
         movdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r12
         popq	%rbp
@@ -6599,7 +6647,7 @@ L_aes_gcm_siv_bswap_mask:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_aesni)
 .type	AES_GCMSIV_polyval_aesni,@function
 .align	16
-AES_GCMSIV_polyval_aesni:
+AES_GCMSIV_polyval_aesni: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_aesni
@@ -6964,7 +7012,7 @@ L_aes_gcmsiv_ctr_aesni_one:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_aesni)
 .type	AES_GCMSIV_ctr_aesni,@function
 .align	16
-AES_GCMSIV_ctr_aesni:
+AES_GCMSIV_ctr_aesni: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_aesni
@@ -7181,7 +7229,7 @@ L_GCM_generate_m0_avx1_mod2_128:
 WC_ASM_ATT_HIDDEN(GCM_generate_m0_avx1)
 .type	GCM_generate_m0_avx1,@function
 .align	16
-GCM_generate_m0_avx1:
+GCM_generate_m0_avx1: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_GCM_generate_m0_avx1
@@ -7523,7 +7571,7 @@ L_avx1_aes_gcm_mod2_128:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_avx1)
 .type	AES_GCM_encrypt_avx1,@function
 .align	16
-AES_GCM_encrypt_avx1:
+AES_GCM_encrypt_avx1: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_avx1
@@ -7704,14 +7752,17 @@ L_AES_GCM_encrypt_avx1_calc_iv_lt16:
         vmovdqu	%xmm8, (%rsp)
 L_AES_GCM_encrypt_avx1_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx1_buf12, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_encrypt_avx1_calc_iv_loop
         vmovdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx1_aes_gcm_bswap_mask(%rip), %xmm8, %xmm8
         vpxor	%xmm8, %xmm4, %xmm4
@@ -7903,14 +7954,17 @@ L_AES_GCM_encrypt_avx1_calc_aad_lt16:
         vmovdqu	%xmm8, (%rsp)
 L_AES_GCM_encrypt_avx1_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx1_buf13, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_encrypt_avx1_calc_aad_loop
         vmovdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx1_aes_gcm_bswap_mask(%rip), %xmm8, %xmm8
         vpxor	%xmm8, %xmm6, %xmm6
@@ -8988,9 +9042,9 @@ L_AES_GCM_encrypt_avx1_aesenc_last15_enc_avx_aesenc_avx_last:
         vmovdqu	%xmm4, (%rsp)
 L_AES_GCM_encrypt_avx1_aesenc_last15_enc_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        xorb	(%rsp,%rcx,1), %r13b
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx1_buf14, %rsp + 0, %rsp + 16))
         movb	%r13b, (%rsi,%rbx,1)
-        movb	%r13b, (%rsp,%rcx,1)
+        movb	%r13b, (%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx1_buf14, %rsp + 0, %rsp + 16))
         incl	%ebx
         incl	%ecx
         cmpl	%edx, %ebx
@@ -8999,14 +9053,17 @@ L_AES_GCM_encrypt_avx1_aesenc_last15_enc_avx_loop:
         cmpl	$16, %ecx
         je	L_AES_GCM_encrypt_avx1_aesenc_last15_enc_avx_finish_enc
 L_AES_GCM_encrypt_avx1_aesenc_last15_enc_avx_byte_loop:
-        movb	%r13b, (%rsp,%rcx,1)
+        movb	%r13b, (%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx1_buf14, %rsp + 0, %rsp + 16))
         incl	%ecx
         cmpl	$16, %ecx
         jb	L_AES_GCM_encrypt_avx1_aesenc_last15_enc_avx_byte_loop
 L_AES_GCM_encrypt_avx1_aesenc_last15_enc_avx_finish_enc:
         vmovdqu	(%rsp), %xmm4
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx1_aes_gcm_bswap_mask(%rip), %xmm4, %xmm4
         vpxor	%xmm4, %xmm6, %xmm6
@@ -9088,7 +9145,7 @@ L_AES_GCM_encrypt_avx1_done_enc:
         xorq	%rcx, %rcx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_avx1_store_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx1_buf15, %rsp + 0, %rsp + 16))
         movb	%r13b, (%r8,%rcx,1)
         incl	%ecx
         cmpl	%r14d, %ecx
@@ -9098,6 +9155,8 @@ L_AES_GCM_encrypt_avx1_store_tag_16:
         vmovdqu	%xmm0, (%r8)
 L_AES_GCM_encrypt_avx1_store_tag_done:
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -9109,6 +9168,7 @@ L_AES_GCM_encrypt_avx1_store_tag_done:
         vmovdqu	%xmm0, 112(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
         vmovdqu	%xmm0, 144(%rsp)
+#endif /* __FILC__ */
         addq	$0xa0, %rsp
         popq	%r15
         popq	%r14
@@ -9125,7 +9185,7 @@ L_AES_GCM_encrypt_avx1_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_avx1)
 .type	AES_GCM_decrypt_avx1,@function
 .align	16
-AES_GCM_decrypt_avx1:
+AES_GCM_decrypt_avx1: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_avx1
@@ -9308,14 +9368,17 @@ L_AES_GCM_decrypt_avx1_calc_iv_lt16:
         vmovdqu	%xmm8, (%rsp)
 L_AES_GCM_decrypt_avx1_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx1_buf16, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_decrypt_avx1_calc_iv_loop
         vmovdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx1_aes_gcm_bswap_mask(%rip), %xmm8, %xmm8
         vpxor	%xmm8, %xmm4, %xmm4
@@ -9507,14 +9570,17 @@ L_AES_GCM_decrypt_avx1_calc_aad_lt16:
         vmovdqu	%xmm8, (%rsp)
 L_AES_GCM_decrypt_avx1_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx1_buf17, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_decrypt_avx1_calc_aad_loop
         vmovdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx1_aes_gcm_bswap_mask(%rip), %xmm8, %xmm8
         vpxor	%xmm8, %xmm6, %xmm6
@@ -10178,18 +10244,21 @@ L_AES_GCM_decrypt_avx1_aesenc_last15_dec_avx_aesenc_avx_last:
         vmovdqu	%xmm0, 16(%rsp)
 L_AES_GCM_decrypt_avx1_aesenc_last15_dec_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        movb	%r13b, 16(%rsp,%rcx,1)
-        xorb	(%rsp,%rcx,1), %r13b
+        movb	%r13b, 16(%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx1_buf18, %rsp + 0, %rsp + 32))
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx1_buf18, %rsp + 0, %rsp + 32))
         movb	%r13b, (%rsi,%rbx,1)
         incl	%ebx
         incl	%ecx
         cmpl	%edx, %ebx
         jb	L_AES_GCM_decrypt_avx1_aesenc_last15_dec_avx_loop
         vmovdqu	16(%rsp), %xmm4
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
         movq	$0x00, 16(%rsp)
         movq	$0x00, 24(%rsp)
+#endif /* __FILC__ */
         addq	$32, %rsp
         vpshufb	L_avx1_aes_gcm_bswap_mask(%rip), %xmm4, %xmm4
         vpxor	%xmm4, %xmm6, %xmm6
@@ -10273,7 +10342,7 @@ L_AES_GCM_decrypt_avx1_done_dec:
         xorq	%rbx, %rbx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_avx1_cmp_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx1_buf19, %rsp + 0, %rsp + 16))
         xorb	(%r8,%rcx,1), %r13b
         orb	%r13b, %bl
         incl	%ecx
@@ -10281,8 +10350,11 @@ L_AES_GCM_decrypt_avx1_cmp_tag_loop:
         jne	L_AES_GCM_decrypt_avx1_cmp_tag_loop
         cmpb	$0x00, %bl
         sete	%bl
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         xorq	%rcx, %rcx
         jmp	L_AES_GCM_decrypt_avx1_cmp_tag_done
@@ -10297,6 +10369,8 @@ L_AES_GCM_decrypt_avx1_cmp_tag_16:
 L_AES_GCM_decrypt_avx1_cmp_tag_done:
         movl	%ebx, (%rbp)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -10309,6 +10383,7 @@ L_AES_GCM_decrypt_avx1_cmp_tag_done:
         vmovdqu	%xmm0, 128(%rsp)
         vmovdqu	%xmm0, 144(%rsp)
         vmovq	%xmm0, 160(%rsp)
+#endif /* __FILC__ */
         addq	$0xa8, %rsp
         popq	%rbp
         popq	%r15
@@ -10327,7 +10402,7 @@ L_AES_GCM_decrypt_avx1_cmp_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_init_avx1)
 .type	AES_GCM_init_avx1,@function
 .align	16
-AES_GCM_init_avx1:
+AES_GCM_init_avx1: WC_ASM_FILC(void(ptr, int, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_init_avx1
@@ -10500,14 +10575,17 @@ L_AES_GCM_init_avx1_calc_iv_lt16:
         vmovdqu	%xmm7, (%rsp)
 L_AES_GCM_init_avx1_calc_iv_loop:
         movzbl	(%r10,%rcx,1), %r12d
-        movb	%r12b, (%rsp,%r13,1)
+        movb	%r12b, (%rsp,%r13,1) WC_ASM_FILC(stack buffer (AES_GCM_init_avx1_buf20, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%r13d
         cmpl	%edx, %ecx
         jb	L_AES_GCM_init_avx1_calc_iv_loop
         vmovdqu	(%rsp), %xmm7
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx1_aes_gcm_bswap_mask(%rip), %xmm7, %xmm7
         vpxor	%xmm7, %xmm4, %xmm4
@@ -10636,9 +10714,12 @@ L_AES_GCM_init_avx1_iv_done:
         vpaddd	L_avx1_aes_gcm_one(%rip), %xmm4, %xmm4
         vmovdqa	%xmm5, (%r8)
         vmovdqa	%xmm4, (%r9)
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovq	%xmm0, 16(%rsp)
+#endif /* __FILC__ */
         addq	$24, %rsp
         popq	%r13
         popq	%r12
@@ -10652,7 +10733,7 @@ L_AES_GCM_init_avx1_iv_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_aad_update_avx1)
 .type	AES_GCM_aad_update_avx1,@function
 .align	16
-AES_GCM_aad_update_avx1:
+AES_GCM_aad_update_avx1: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_aad_update_avx1
@@ -10726,7 +10807,7 @@ L_AES_GCM_aad_update_avx1_16_loop:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_block_avx1)
 .type	AES_GCM_encrypt_block_avx1,@function
 .align	16
-AES_GCM_encrypt_block_avx1:
+AES_GCM_encrypt_block_avx1: WC_ASM_FILC(void(ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_block_avx1
@@ -10779,7 +10860,7 @@ L_AES_GCM_encrypt_block_avx1_aesenc_block_last:
 WC_ASM_ATT_HIDDEN(AES_GCM_ghash_block_avx1)
 .type	AES_GCM_ghash_block_avx1,@function
 .align	16
-AES_GCM_ghash_block_avx1:
+AES_GCM_ghash_block_avx1: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_ghash_block_avx1
@@ -10847,7 +10928,7 @@ _AES_GCM_ghash_block_avx1:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_update_avx1)
 .type	AES_GCM_encrypt_update_avx1,@function
 .align	16
-AES_GCM_encrypt_update_avx1:
+AES_GCM_encrypt_update_avx1: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_update_avx1
@@ -11862,6 +11943,8 @@ L_AES_GCM_encrypt_update_avx1_last_block_done:
 L_AES_GCM_encrypt_update_avx1_done_enc:
         vmovdqa	%xmm6, (%r9)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -11873,6 +11956,7 @@ L_AES_GCM_encrypt_update_avx1_done_enc:
         vmovdqu	%xmm0, 112(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
         vmovdqu	%xmm0, 144(%rsp)
+#endif /* __FILC__ */
         addq	$0xa0, %rsp
         popq	%r14
         popq	%r12
@@ -11887,7 +11971,7 @@ L_AES_GCM_encrypt_update_avx1_done_enc:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_final_avx1)
 .type	AES_GCM_encrypt_final_avx1,@function
 .align	16
-AES_GCM_encrypt_final_avx1:
+AES_GCM_encrypt_final_avx1: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_final_avx1
@@ -11957,7 +12041,7 @@ _AES_GCM_encrypt_final_avx1:
         xorq	%rcx, %rcx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_final_avx1_store_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_final_avx1_buf21, %rsp + 0, %rsp + 16))
         movb	%r13b, (%rsi,%rcx,1)
         incl	%ecx
         cmpl	%eax, %ecx
@@ -11967,8 +12051,11 @@ L_AES_GCM_encrypt_final_avx1_store_tag_16:
         vmovdqu	%xmm0, (%rsi)
 L_AES_GCM_encrypt_final_avx1_store_tag_done:
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r13
         repz retq
@@ -11981,7 +12068,7 @@ L_AES_GCM_encrypt_final_avx1_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_update_avx1)
 .type	AES_GCM_decrypt_update_avx1,@function
 .align	16
-AES_GCM_decrypt_update_avx1:
+AES_GCM_decrypt_update_avx1: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_update_avx1
@@ -12580,6 +12667,8 @@ L_AES_GCM_decrypt_update_avx1_last_block_done:
 L_AES_GCM_decrypt_update_avx1_done_dec:
         vmovdqa	%xmm6, (%r9)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -12592,6 +12681,7 @@ L_AES_GCM_decrypt_update_avx1_done_dec:
         vmovdqu	%xmm0, 128(%rsp)
         vmovdqu	%xmm0, 144(%rsp)
         vmovdqu	%xmm0, 160(%rsp)
+#endif /* __FILC__ */
         addq	$0xb0, %rsp
         popq	%r14
         popq	%r12
@@ -12606,7 +12696,7 @@ L_AES_GCM_decrypt_update_avx1_done_dec:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_final_avx1)
 .type	AES_GCM_decrypt_final_avx1,@function
 .align	16
-AES_GCM_decrypt_final_avx1:
+AES_GCM_decrypt_final_avx1: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_final_avx1
@@ -12681,7 +12771,7 @@ _AES_GCM_decrypt_final_avx1:
         xorq	%r12, %r12
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_final_avx1_cmp_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_final_avx1_buf22, %rsp + 0, %rsp + 16))
         xorb	(%rsi,%rcx,1), %r13b
         orb	%r13b, %r12b
         incl	%ecx
@@ -12689,8 +12779,11 @@ L_AES_GCM_decrypt_final_avx1_cmp_tag_loop:
         jne	L_AES_GCM_decrypt_final_avx1_cmp_tag_loop
         cmpb	$0x00, %r12b
         sete	%r12b
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         xorq	%rcx, %rcx
         jmp	L_AES_GCM_decrypt_final_avx1_cmp_tag_done
@@ -12705,8 +12798,11 @@ L_AES_GCM_decrypt_final_avx1_cmp_tag_16:
 L_AES_GCM_decrypt_final_avx1_cmp_tag_done:
         movl	%r12d, (%rbp)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r12
         popq	%rbp
@@ -12735,7 +12831,7 @@ L_aes_gcm_siv_bswap_mask_avx1:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_avx1)
 .type	AES_GCMSIV_polyval_avx1,@function
 .align	16
-AES_GCMSIV_polyval_avx1:
+AES_GCMSIV_polyval_avx1: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_avx1
@@ -13004,7 +13100,7 @@ L_aes_gcmsiv_ctr_avx1_one:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_avx1)
 .type	AES_GCMSIV_ctr_avx1,@function
 .align	16
-AES_GCMSIV_ctr_avx1:
+AES_GCMSIV_ctr_avx1: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_avx1
@@ -13217,7 +13313,7 @@ L_GCM_generate_m0_avx2_mod2_128:
 WC_ASM_ATT_HIDDEN(GCM_generate_m0_avx2)
 .type	GCM_generate_m0_avx2,@function
 .align	16
-GCM_generate_m0_avx2:
+GCM_generate_m0_avx2: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_GCM_generate_m0_avx2
@@ -13571,7 +13667,7 @@ L_avx2_aes_gcm_mod2_128:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_avx2)
 .type	AES_GCM_encrypt_avx2,@function
 .align	16
-AES_GCM_encrypt_avx2:
+AES_GCM_encrypt_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_avx2
@@ -13680,7 +13776,7 @@ L_AES_GCM_encrypt_avx2_calc_iv_lt16:
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_avx2_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx2_buf23, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
@@ -14069,7 +14165,7 @@ L_AES_GCM_encrypt_avx2_calc_aad_lt16:
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_avx2_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx2_buf24, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
@@ -14971,8 +15067,8 @@ L_AES_GCM_encrypt_avx2_aesenc_last15_enc_avx_aesenc_avx_last:
         vmovdqu	%xmm0, 16(%rsp)
 L_AES_GCM_encrypt_avx2_aesenc_last15_enc_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        xorb	(%rsp,%rcx,1), %r13b
-        movb	%r13b, 16(%rsp,%rcx,1)
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx2_buf25, %rsp + 0, %rsp + 32))
+        movb	%r13b, 16(%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx2_buf25, %rsp + 0, %rsp + 32))
         movb	%r13b, (%r8,%rbx,1)
         incl	%ebx
         incl	%ecx
@@ -15032,7 +15128,7 @@ L_AES_GCM_encrypt_avx2_done_enc:
         xorq	%rcx, %rcx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_avx2_store_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx2_buf26, %rsp + 0, %rsp + 16))
         movb	%r13b, (%r15,%rcx,1)
         incl	%ecx
         cmpl	%r14d, %ecx
@@ -15042,6 +15138,8 @@ L_AES_GCM_encrypt_avx2_store_tag_16:
         vmovdqu	%xmm0, (%r15)
 L_AES_GCM_encrypt_avx2_store_tag_done:
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -15055,6 +15153,7 @@ L_AES_GCM_encrypt_avx2_store_tag_done:
         vmovdqu	%xmm0, 144(%rsp)
         vmovdqu	%xmm0, 160(%rsp)
         vmovdqu	%xmm0, 176(%rsp)
+#endif /* __FILC__ */
         addq	$0xc0, %rsp
         popq	%r14
         popq	%rbx
@@ -15071,7 +15170,7 @@ L_AES_GCM_encrypt_avx2_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_avx2)
 .type	AES_GCM_decrypt_avx2,@function
 .align	16
-AES_GCM_decrypt_avx2:
+AES_GCM_decrypt_avx2: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_avx2
@@ -15182,7 +15281,7 @@ L_AES_GCM_decrypt_avx2_calc_iv_lt16:
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_avx2_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx2_buf27, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
@@ -15571,7 +15670,7 @@ L_AES_GCM_decrypt_avx2_calc_aad_lt16:
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_avx2_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx2_buf28, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
@@ -16123,8 +16222,8 @@ L_AES_GCM_decrypt_avx2_aesenc_last15_dec_avx_aesenc_avx_last:
         vmovdqu	%xmm0, 16(%rsp)
 L_AES_GCM_decrypt_avx2_aesenc_last15_dec_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        movb	%r13b, 16(%rsp,%rcx,1)
-        xorb	(%rsp,%rcx,1), %r13b
+        movb	%r13b, 16(%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx2_buf29, %rsp + 0, %rsp + 32))
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx2_buf29, %rsp + 0, %rsp + 32))
         movb	%r13b, (%r8,%rbx,1)
         incl	%ebx
         incl	%ecx
@@ -16184,7 +16283,7 @@ L_AES_GCM_decrypt_avx2_done_dec:
         xorq	%rax, %rax
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_avx2_cmp_tag_loop:
-        movzbl	(%rsp,%rdx,1), %r13d
+        movzbl	(%rsp,%rdx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx2_buf30, %rsp + 0, %rsp + 16))
         xorb	(%r14,%rdx,1), %r13b
         orb	%r13b, %al
         incl	%edx
@@ -16204,6 +16303,8 @@ L_AES_GCM_decrypt_avx2_cmp_tag_16:
 L_AES_GCM_decrypt_avx2_cmp_tag_done:
         movl	%eax, (%rbp)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -16217,6 +16318,7 @@ L_AES_GCM_decrypt_avx2_cmp_tag_done:
         vmovdqu	%xmm0, 144(%rsp)
         vmovdqu	%xmm0, 160(%rsp)
         vmovq	%xmm0, 176(%rsp)
+#endif /* __FILC__ */
         addq	$0xb8, %rsp
         popq	%rbp
         popq	%r15
@@ -16235,7 +16337,7 @@ L_AES_GCM_decrypt_avx2_cmp_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_init_avx2)
 .type	AES_GCM_init_avx2,@function
 .align	16
-AES_GCM_init_avx2:
+AES_GCM_init_avx2: WC_ASM_FILC(void(ptr, int, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_init_avx2
@@ -16334,7 +16436,7 @@ L_AES_GCM_init_avx2_calc_iv_lt16:
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_init_avx2_calc_iv_loop:
         movzbl	(%r10,%rcx,1), %r12d
-        movb	%r12b, (%rsp,%rbx,1)
+        movb	%r12b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_init_avx2_buf31, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
@@ -16500,9 +16602,12 @@ L_AES_GCM_init_avx2_iv_done:
         vmovdqu	%xmm5, (%r8)
         vmovdqu	%xmm4, (%r9)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovq	%xmm0, 16(%rsp)
+#endif /* __FILC__ */
         addq	$24, %rsp
         popq	%r12
         popq	%rbx
@@ -16516,7 +16621,7 @@ L_AES_GCM_init_avx2_iv_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_aad_update_avx2)
 .type	AES_GCM_aad_update_avx2,@function
 .align	16
-AES_GCM_aad_update_avx2:
+AES_GCM_aad_update_avx2: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_aad_update_avx2
@@ -16578,7 +16683,7 @@ L_AES_GCM_aad_update_avx2_16_loop:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_block_avx2)
 .type	AES_GCM_encrypt_block_avx2,@function
 .align	16
-AES_GCM_encrypt_block_avx2:
+AES_GCM_encrypt_block_avx2: WC_ASM_FILC(void(ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_block_avx2
@@ -16635,6 +16740,8 @@ L_AES_GCM_encrypt_block_avx2_aesenc_block_last:
         vmovdqu	%xmm0, (%r10)
         vmovdqu	%xmm3, (%r8)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -16646,6 +16753,7 @@ L_AES_GCM_encrypt_block_avx2_aesenc_block_last:
         vmovdqu	%xmm0, 112(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
         vmovq	%xmm0, 144(%rsp)
+#endif /* __FILC__ */
         addq	$0x98, %rsp
         repz retq
 #ifndef __APPLE__
@@ -16657,7 +16765,7 @@ L_AES_GCM_encrypt_block_avx2_aesenc_block_last:
 WC_ASM_ATT_HIDDEN(AES_GCM_ghash_block_avx2)
 .type	AES_GCM_ghash_block_avx2,@function
 .align	16
-AES_GCM_ghash_block_avx2:
+AES_GCM_ghash_block_avx2: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_ghash_block_avx2
@@ -16712,7 +16820,7 @@ _AES_GCM_ghash_block_avx2:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_update_avx2)
 .type	AES_GCM_encrypt_update_avx2,@function
 .align	16
-AES_GCM_encrypt_update_avx2:
+AES_GCM_encrypt_update_avx2: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_update_avx2
@@ -17560,6 +17668,8 @@ L_AES_GCM_encrypt_update_avx2_done_enc:
         vmovdqu	%xmm6, (%r9)
         vmovdqu	%xmm4, (%r12)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -17571,6 +17681,7 @@ L_AES_GCM_encrypt_update_avx2_done_enc:
         vmovdqu	%xmm0, 112(%rsp)
         vmovdqu	%xmm0, 128(%rsp)
         vmovdqu	%xmm0, 144(%rsp)
+#endif /* __FILC__ */
         addq	$0xa0, %rsp
         popq	%r14
         popq	%r13
@@ -17585,7 +17696,7 @@ L_AES_GCM_encrypt_update_avx2_done_enc:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_final_avx2)
 .type	AES_GCM_encrypt_final_avx2,@function
 .align	16
-AES_GCM_encrypt_final_avx2:
+AES_GCM_encrypt_final_avx2: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_final_avx2
@@ -17641,7 +17752,7 @@ _AES_GCM_encrypt_final_avx2:
         xorq	%r10, %r10
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_final_avx2_store_tag_loop:
-        movzbl	(%rsp,%r10,1), %r11d
+        movzbl	(%rsp,%r10,1), %r11d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_final_avx2_buf32, %rsp + 0, %rsp + 16))
         movb	%r11b, (%rsi,%r10,1)
         incl	%r10d
         cmpl	%edx, %r10d
@@ -17651,9 +17762,12 @@ L_AES_GCM_encrypt_final_avx2_store_tag_16:
         vmovdqu	%xmm0, (%rsi)
 L_AES_GCM_encrypt_final_avx2_store_tag_done:
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovq	%xmm0, 16(%rsp)
+#endif /* __FILC__ */
         addq	$24, %rsp
         repz retq
 #ifndef __APPLE__
@@ -17665,7 +17779,7 @@ L_AES_GCM_encrypt_final_avx2_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_update_avx2)
 .type	AES_GCM_decrypt_update_avx2,@function
 .align	16
-AES_GCM_decrypt_update_avx2:
+AES_GCM_decrypt_update_avx2: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_update_avx2
@@ -18166,6 +18280,8 @@ L_AES_GCM_decrypt_update_avx2_done_dec:
         vmovdqu	%xmm6, (%r9)
         vmovdqu	%xmm4, (%r12)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovdqu	%xmm0, 16(%rsp)
@@ -18178,6 +18294,7 @@ L_AES_GCM_decrypt_update_avx2_done_dec:
         vmovdqu	%xmm0, 128(%rsp)
         vmovdqu	%xmm0, 144(%rsp)
         vmovdqu	%xmm0, 160(%rsp)
+#endif /* __FILC__ */
         addq	$0xb0, %rsp
         popq	%r14
         popq	%r12
@@ -18192,7 +18309,7 @@ L_AES_GCM_decrypt_update_avx2_done_dec:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_final_avx2)
 .type	AES_GCM_decrypt_final_avx2,@function
 .align	16
-AES_GCM_decrypt_final_avx2:
+AES_GCM_decrypt_final_avx2: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_final_avx2
@@ -18251,7 +18368,7 @@ _AES_GCM_decrypt_final_avx2:
         xorq	%r9, %r9
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_final_avx2_cmp_tag_loop:
-        movzbl	(%rsp,%r11,1), %r12d
+        movzbl	(%rsp,%r11,1), %r12d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_final_avx2_buf33, %rsp + 0, %rsp + 16))
         xorb	(%rsi,%r11,1), %r12b
         orb	%r12b, %r9b
         incl	%r11d
@@ -18271,8 +18388,11 @@ L_AES_GCM_decrypt_final_avx2_cmp_tag_16:
 L_AES_GCM_decrypt_final_avx2_cmp_tag_done:
         movl	%r9d, (%r10)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r12
         repz retq
@@ -18364,7 +18484,7 @@ L_GCM_generate_m0_vaes_mod2_128:
 WC_ASM_ATT_HIDDEN(GCM_generate_m0_vaes)
 .type	GCM_generate_m0_vaes,@function
 .align	16
-GCM_generate_m0_vaes:
+GCM_generate_m0_vaes: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_GCM_generate_m0_vaes
@@ -18706,7 +18826,7 @@ L_vaes_aes_gcm_mod2_128:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_vaes)
 .type	AES_GCM_encrypt_vaes,@function
 .align	16
-AES_GCM_encrypt_vaes:
+AES_GCM_encrypt_vaes: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_vaes
@@ -18887,14 +19007,17 @@ L_AES_GCM_encrypt_vaes_calc_iv_lt16:
         vmovdqu	%xmm7, (%rsp)
 L_AES_GCM_encrypt_vaes_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_vaes_buf34, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_encrypt_vaes_calc_iv_loop
         vmovdqu	(%rsp), %xmm7
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_vaes_aes_gcm_bswap_mask(%rip), %xmm7, %xmm7
         vpxor	%xmm7, %xmm5, %xmm5
@@ -19605,14 +19728,17 @@ L_AES_GCM_encrypt_vaes_calc_aad_lt16:
         vmovdqu	%xmm7, (%rsp)
 L_AES_GCM_encrypt_vaes_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_vaes_buf35, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_encrypt_vaes_calc_aad_loop
         vmovdqu	(%rsp), %xmm7
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_vaes_aes_gcm_bswap_mask(%rip), %xmm7, %xmm7
         vpxor	%xmm7, %xmm15, %xmm15
@@ -19971,7 +20097,7 @@ L_AES_GCM_encrypt_vaes_no_ext:
 L_AES_GCM_encrypt_vaes_loop_256:
         # 256 bytes of input
         leaq	(%rsi,%rbx,1), %rcx
-        movq	%rcx, 544(%rsp)
+        movq	%rcx, 544(%rsp) WC_ASM_FILC(store ptr)
         vbroadcasti128	L_vaes_aes_gcm_bswap_epi64(%rip), %ymm6
         vbroadcasti128	512(%rsp), %ymm4
         vpaddd	L_vaes_aes_gcm_inc_y0(%rip), %ymm4, %ymm0
@@ -20188,7 +20314,7 @@ L_AES_GCM_encrypt_vaes_p2_vaes_ctr8_last:
         vmovdqu	%ymm3, 96(%rdx)
         addl	$0x80, %ebx
         vbroadcasti128	L_vaes_aes_gcm_bswap_mask(%rip), %ymm6
-        movq	544(%rsp), %rcx
+        movq	544(%rsp), %rcx WC_ASM_FILC(load ptr)
         vpxor	%ymm4, %ymm4, %ymm4
         vinserti128	$0x00, %xmm15, %ymm4, %ymm4
         vmovdqu	256(%rsp), %ymm7
@@ -20298,7 +20424,7 @@ L_AES_GCM_encrypt_vaes_after_256:
         jae	L_AES_GCM_encrypt_vaes_after_128
         # 128 bytes of input
         leaq	(%rsi,%rbx,1), %rcx
-        movq	%rcx, 544(%rsp)
+        movq	%rcx, 544(%rsp) WC_ASM_FILC(store ptr)
         vbroadcasti128	L_vaes_aes_gcm_bswap_epi64(%rip), %ymm6
         vbroadcasti128	512(%rsp), %ymm4
         vpaddd	L_vaes_aes_gcm_inc_y0(%rip), %ymm4, %ymm0
@@ -20416,7 +20542,7 @@ L_AES_GCM_encrypt_vaes_8_vaes_ctr8_last:
         vmovdqu	(%rsp), %ymm10
         vpermq	$0x4e, %ymm10, %ymm10
         vbroadcasti128	L_vaes_aes_gcm_bswap_mask(%rip), %ymm6
-        movq	544(%rsp), %rcx
+        movq	544(%rsp), %rcx WC_ASM_FILC(load ptr)
         vpxor	%ymm4, %ymm4, %ymm4
         vinserti128	$0x00, %xmm15, %ymm4, %ymm4
         vmovdqu	(%rcx), %ymm5
@@ -20620,9 +20746,9 @@ L_AES_GCM_encrypt_vaes_aesenc_last15_enc_avx_aesenc_avx_last:
         vmovdqu	%xmm5, (%rsp)
 L_AES_GCM_encrypt_vaes_aesenc_last15_enc_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        xorb	(%rsp,%rcx,1), %r13b
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_encrypt_vaes_buf36, %rsp + 0, %rsp + 16))
         movb	%r13b, (%rsi,%rbx,1)
-        movb	%r13b, (%rsp,%rcx,1)
+        movb	%r13b, (%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_vaes_buf36, %rsp + 0, %rsp + 16))
         incl	%ebx
         incl	%ecx
         cmpl	%edx, %ebx
@@ -20631,14 +20757,17 @@ L_AES_GCM_encrypt_vaes_aesenc_last15_enc_avx_loop:
         cmpl	$16, %ecx
         je	L_AES_GCM_encrypt_vaes_aesenc_last15_enc_avx_finish_enc
 L_AES_GCM_encrypt_vaes_aesenc_last15_enc_avx_byte_loop:
-        movb	%r13b, (%rsp,%rcx,1)
+        movb	%r13b, (%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_vaes_buf36, %rsp + 0, %rsp + 16))
         incl	%ecx
         cmpl	$16, %ecx
         jb	L_AES_GCM_encrypt_vaes_aesenc_last15_enc_avx_byte_loop
 L_AES_GCM_encrypt_vaes_aesenc_last15_enc_avx_finish_enc:
         vmovdqu	(%rsp), %xmm5
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_vaes_aes_gcm_bswap_mask(%rip), %xmm5, %xmm5
         vpxor	%xmm5, %xmm15, %xmm15
@@ -20692,7 +20821,7 @@ L_AES_GCM_encrypt_vaes_done_enc:
         xorq	%rcx, %rcx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_vaes_store_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_vaes_buf37, %rsp + 0, %rsp + 32))
         movb	%r13b, (%r8,%rcx,1)
         incl	%ecx
         cmpl	%r14d, %ecx
@@ -20701,6 +20830,9 @@ L_AES_GCM_encrypt_vaes_store_tag_loop:
 L_AES_GCM_encrypt_vaes_store_tag_16:
         vmovdqu	%xmm0, (%r8)
 L_AES_GCM_encrypt_vaes_store_tag_done:
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -20722,6 +20854,7 @@ L_AES_GCM_encrypt_vaes_store_tag_done:
         vmovdqu	%ymm0, 544(%rsp)
         vmovdqu	%xmm0, 576(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x250, %rsp
         popq	%r15
         popq	%r14
@@ -20738,7 +20871,7 @@ L_AES_GCM_encrypt_vaes_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_vaes)
 .type	AES_GCM_decrypt_vaes,@function
 .align	16
-AES_GCM_decrypt_vaes:
+AES_GCM_decrypt_vaes: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_vaes
@@ -20921,14 +21054,17 @@ L_AES_GCM_decrypt_vaes_calc_iv_lt16:
         vmovdqu	%xmm7, (%rsp)
 L_AES_GCM_decrypt_vaes_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_vaes_buf38, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_decrypt_vaes_calc_iv_loop
         vmovdqu	(%rsp), %xmm7
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_vaes_aes_gcm_bswap_mask(%rip), %xmm7, %xmm7
         vpxor	%xmm7, %xmm5, %xmm5
@@ -21639,14 +21775,17 @@ L_AES_GCM_decrypt_vaes_calc_aad_lt16:
         vmovdqu	%xmm7, (%rsp)
 L_AES_GCM_decrypt_vaes_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_vaes_buf39, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_decrypt_vaes_calc_aad_loop
         vmovdqu	(%rsp), %xmm7
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_vaes_aes_gcm_bswap_mask(%rip), %xmm7, %xmm7
         vpxor	%xmm7, %xmm15, %xmm15
@@ -22601,18 +22740,21 @@ L_AES_GCM_decrypt_vaes_aesenc_last15_dec_avx_aesenc_avx_last:
         vmovdqu	%xmm0, 16(%rsp)
 L_AES_GCM_decrypt_vaes_aesenc_last15_dec_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        movb	%r13b, 16(%rsp,%rcx,1)
-        xorb	(%rsp,%rcx,1), %r13b
+        movb	%r13b, 16(%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_vaes_buf40, %rsp + 0, %rsp + 32))
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_decrypt_vaes_buf40, %rsp + 0, %rsp + 32))
         movb	%r13b, (%rsi,%rbx,1)
         incl	%ebx
         incl	%ecx
         cmpl	%edx, %ebx
         jb	L_AES_GCM_decrypt_vaes_aesenc_last15_dec_avx_loop
         vmovdqu	16(%rsp), %xmm5
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
         movq	$0x00, 16(%rsp)
         movq	$0x00, 24(%rsp)
+#endif /* __FILC__ */
         addq	$32, %rsp
         vpshufb	L_vaes_aes_gcm_bswap_mask(%rip), %xmm5, %xmm5
         vpxor	%xmm5, %xmm15, %xmm15
@@ -22668,7 +22810,7 @@ L_AES_GCM_decrypt_vaes_done_dec:
         xorq	%rbx, %rbx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_vaes_cmp_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_vaes_buf41, %rsp + 0, %rsp + 16))
         xorb	(%r8,%rcx,1), %r13b
         orb	%r13b, %bl
         incl	%ecx
@@ -22676,8 +22818,11 @@ L_AES_GCM_decrypt_vaes_cmp_tag_loop:
         jne	L_AES_GCM_decrypt_vaes_cmp_tag_loop
         cmpb	$0x00, %bl
         sete	%bl
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         xorq	%rcx, %rcx
         jmp	L_AES_GCM_decrypt_vaes_cmp_tag_done
@@ -22691,6 +22836,9 @@ L_AES_GCM_decrypt_vaes_cmp_tag_16:
         sete	%bl
 L_AES_GCM_decrypt_vaes_cmp_tag_done:
         movl	%ebx, (%rbp)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -22713,6 +22861,7 @@ L_AES_GCM_decrypt_vaes_cmp_tag_done:
         vmovdqu	%xmm0, 576(%rsp)
         vmovq	%xmm0, 592(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x258, %rsp
         popq	%rbp
         popq	%r15
@@ -22731,7 +22880,7 @@ L_AES_GCM_decrypt_vaes_cmp_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_init_vaes)
 .type	AES_GCM_init_vaes,@function
 .align	16
-AES_GCM_init_vaes:
+AES_GCM_init_vaes: WC_ASM_FILC(void(ptr, int, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_init_vaes
@@ -22904,14 +23053,17 @@ L_AES_GCM_init_vaes_calc_iv_lt16:
         vmovdqu	%xmm7, (%rsp)
 L_AES_GCM_init_vaes_calc_iv_loop:
         movzbl	(%r10,%rcx,1), %r12d
-        movb	%r12b, (%rsp,%r13,1)
+        movb	%r12b, (%rsp,%r13,1) WC_ASM_FILC(stack buffer (AES_GCM_init_vaes_buf42, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%r13d
         cmpl	%edx, %ecx
         jb	L_AES_GCM_init_vaes_calc_iv_loop
         vmovdqu	(%rsp), %xmm7
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_vaes_aes_gcm_bswap_mask(%rip), %xmm7, %xmm7
         vpxor	%xmm7, %xmm4, %xmm4
@@ -23040,9 +23192,12 @@ L_AES_GCM_init_vaes_iv_done:
         vpaddd	L_vaes_aes_gcm_one(%rip), %xmm4, %xmm4
         vmovdqa	%xmm5, (%r8)
         vmovdqa	%xmm4, (%r9)
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovq	%xmm0, 16(%rsp)
+#endif /* __FILC__ */
         addq	$24, %rsp
         popq	%r13
         popq	%r12
@@ -23056,7 +23211,7 @@ L_AES_GCM_init_vaes_iv_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_aad_update_vaes)
 .type	AES_GCM_aad_update_vaes,@function
 .align	16
-AES_GCM_aad_update_vaes:
+AES_GCM_aad_update_vaes: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_aad_update_vaes
@@ -23580,6 +23735,9 @@ L_AES_GCM_aad_update_vaes_tail:
         jb	L_AES_GCM_aad_update_vaes_tail
 L_AES_GCM_aad_update_vaes_done:
         vmovdqa	%xmm15, (%r8)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -23599,6 +23757,7 @@ L_AES_GCM_aad_update_vaes_done:
         vmovdqu	%ymm0, 480(%rsp)
         vmovq	%xmm0, 512(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x208, %rsp
         repz retq
 #ifndef __APPLE__
@@ -23610,7 +23769,7 @@ L_AES_GCM_aad_update_vaes_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_block_vaes)
 .type	AES_GCM_encrypt_block_vaes,@function
 .align	16
-AES_GCM_encrypt_block_vaes:
+AES_GCM_encrypt_block_vaes: WC_ASM_FILC(void(ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_block_vaes
@@ -23663,7 +23822,7 @@ L_AES_GCM_encrypt_block_vaes_aesenc_block_last:
 WC_ASM_ATT_HIDDEN(AES_GCM_ghash_block_vaes)
 .type	AES_GCM_ghash_block_vaes,@function
 .align	16
-AES_GCM_ghash_block_vaes:
+AES_GCM_ghash_block_vaes: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_ghash_block_vaes
@@ -23731,7 +23890,7 @@ _AES_GCM_ghash_block_vaes:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_update_vaes)
 .type	AES_GCM_encrypt_update_vaes,@function
 .align	16
-AES_GCM_encrypt_update_vaes:
+AES_GCM_encrypt_update_vaes: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_update_vaes
@@ -24673,6 +24832,9 @@ L_AES_GCM_encrypt_update_vaes_last_block_ghash:
 L_AES_GCM_encrypt_update_vaes_last_block_done:
 L_AES_GCM_encrypt_update_vaes_done_enc:
         vmovdqa	%xmm15, (%r9)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -24692,6 +24854,7 @@ L_AES_GCM_encrypt_update_vaes_done_enc:
         vmovdqu	%ymm0, 480(%rsp)
         vmovdqu	%xmm0, 512(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x210, %rsp
         popq	%rbx
         popq	%r15
@@ -24708,7 +24871,7 @@ L_AES_GCM_encrypt_update_vaes_done_enc:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_final_vaes)
 .type	AES_GCM_encrypt_final_vaes,@function
 .align	16
-AES_GCM_encrypt_final_vaes:
+AES_GCM_encrypt_final_vaes: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_final_vaes
@@ -24764,7 +24927,7 @@ _AES_GCM_encrypt_final_vaes:
         xorq	%rcx, %rcx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_final_vaes_store_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_final_vaes_buf43, %rsp + 0, %rsp + 16))
         movb	%r13b, (%rsi,%rcx,1)
         incl	%ecx
         cmpl	%eax, %ecx
@@ -24774,8 +24937,11 @@ L_AES_GCM_encrypt_final_vaes_store_tag_16:
         vmovdqu	%xmm0, (%rsi)
 L_AES_GCM_encrypt_final_vaes_store_tag_done:
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r13
         repz retq
@@ -24788,7 +24954,7 @@ L_AES_GCM_encrypt_final_vaes_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_update_vaes)
 .type	AES_GCM_decrypt_update_vaes,@function
 .align	16
-AES_GCM_decrypt_update_vaes:
+AES_GCM_decrypt_update_vaes: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_update_vaes
@@ -25679,6 +25845,9 @@ L_AES_GCM_decrypt_update_vaes_aesenc_gfmul_last:
 L_AES_GCM_decrypt_update_vaes_last_block_done:
 L_AES_GCM_decrypt_update_vaes_done_dec:
         vmovdqa	%xmm15, (%r9)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%ymm0, (%rsp)
         vmovdqu	%ymm0, 32(%rsp)
@@ -25698,6 +25867,7 @@ L_AES_GCM_decrypt_update_vaes_done_dec:
         vmovdqu	%ymm0, 480(%rsp)
         vmovdqu	%xmm0, 512(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x210, %rsp
         popq	%rbx
         popq	%r15
@@ -25714,7 +25884,7 @@ L_AES_GCM_decrypt_update_vaes_done_dec:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_final_vaes)
 .type	AES_GCM_decrypt_final_vaes,@function
 .align	16
-AES_GCM_decrypt_final_vaes:
+AES_GCM_decrypt_final_vaes: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_final_vaes
@@ -25775,7 +25945,7 @@ _AES_GCM_decrypt_final_vaes:
         xorq	%r12, %r12
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_final_vaes_cmp_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_final_vaes_buf44, %rsp + 0, %rsp + 16))
         xorb	(%rsi,%rcx,1), %r13b
         orb	%r13b, %r12b
         incl	%ecx
@@ -25783,8 +25953,11 @@ L_AES_GCM_decrypt_final_vaes_cmp_tag_loop:
         jne	L_AES_GCM_decrypt_final_vaes_cmp_tag_loop
         cmpb	$0x00, %r12b
         sete	%r12b
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         xorq	%rcx, %rcx
         jmp	L_AES_GCM_decrypt_final_vaes_cmp_tag_done
@@ -25799,8 +25972,11 @@ L_AES_GCM_decrypt_final_vaes_cmp_tag_16:
 L_AES_GCM_decrypt_final_vaes_cmp_tag_done:
         movl	%r12d, (%rbp)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r12
         popq	%rbp
@@ -25829,7 +26005,7 @@ L_aes_gcm_siv_bswap_mask_vaes:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_vaes)
 .type	AES_GCMSIV_polyval_vaes,@function
 .align	16
-AES_GCMSIV_polyval_vaes:
+AES_GCMSIV_polyval_vaes: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_vaes
@@ -26378,7 +26554,7 @@ L_aes_gcmsiv_ctr_inc_vaes:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_vaes)
 .type	AES_GCMSIV_ctr_vaes,@function
 .align	16
-AES_GCMSIV_ctr_vaes:
+AES_GCMSIV_ctr_vaes: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_vaes
@@ -26721,7 +26897,7 @@ L_GCM_generate_m0_avx512_mod2_128:
 WC_ASM_ATT_HIDDEN(GCM_generate_m0_avx512)
 .type	GCM_generate_m0_avx512,@function
 .align	16
-GCM_generate_m0_avx512:
+GCM_generate_m0_avx512: WC_ASM_FILC(void(ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_GCM_generate_m0_avx512
@@ -27063,7 +27239,7 @@ L_avx512_aes_gcm_mod2_128:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_avx512)
 .type	AES_GCM_encrypt_avx512,@function
 .align	16
-AES_GCM_encrypt_avx512:
+AES_GCM_encrypt_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_avx512
@@ -27244,14 +27420,17 @@ L_AES_GCM_encrypt_avx512_calc_iv_lt16:
         vmovdqu	%xmm8, (%rsp)
 L_AES_GCM_encrypt_avx512_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx512_buf45, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_encrypt_avx512_calc_iv_loop
         vmovdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx512_aes_gcm_bswap_mask(%rip), %xmm8, %xmm8
         vpxor	%xmm8, %xmm4, %xmm4
@@ -27861,14 +28040,17 @@ L_AES_GCM_encrypt_avx512_calc_aad_lt16:
         vmovdqu	%xmm8, (%rsp)
 L_AES_GCM_encrypt_avx512_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx512_buf46, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_encrypt_avx512_calc_aad_loop
         vmovdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx512_aes_gcm_bswap_mask(%rip), %xmm8, %xmm8
         vpxor	%xmm8, %xmm6, %xmm6
@@ -28512,7 +28694,7 @@ L_AES_GCM_encrypt_avx512_no_ext2:
         vmovdqu64	%zmm26, 960(%rsp)
         # 512 bytes of input
         leaq	(%rsi,%rbx,1), %rcx
-        movq	%rcx, 1056(%rsp)
+        movq	%rcx, 1056(%rsp) WC_ASM_FILC(store ptr)
         vbroadcasti32x4	1024(%rsp), %zmm20
         vpaddd	L_avx512_aes_gcm_inc_z0(%rip), %zmm20, %zmm16
         vpshufb	%zmm22, %zmm16, %zmm16
@@ -28711,8 +28893,8 @@ L_AES_GCM_encrypt_avx512_p2_avx512_ctr16_last:
         jae	L_AES_GCM_encrypt_avx512_last_win
 L_AES_GCM_encrypt_avx512_win_loop:
         leaq	(%rsi,%rbx,1), %rcx
-        movq	%rcx, 1072(%rsp)
-        movq	1056(%rsp), %r12
+        movq	%rcx, 1072(%rsp) WC_ASM_FILC(store ptr)
+        movq	1056(%rsp), %r12 WC_ASM_FILC(load ptr)
         vpxorq	%zmm21, %zmm21, %zmm21
         vinserti32x4	$0x00, %xmm6, %zmm21, %zmm21
         vbroadcasti32x4	1024(%rsp), %zmm20
@@ -28994,12 +29176,12 @@ L_AES_GCM_encrypt_avx512_b_il_last:
         vextracti32x4	$3, %zmm29, %xmm5
         vpxorq	%xmm0, %xmm29, %xmm6
         vpternlogq	$0x96, %xmm4, %xmm5, %xmm6
-        movq	1072(%rsp), %rcx
-        movq	%rcx, 1056(%rsp)
+        movq	1072(%rsp), %rcx WC_ASM_FILC(load ptr)
+        movq	%rcx, 1056(%rsp) WC_ASM_FILC(store ptr)
         cmpl	%r13d, %ebx
         jb	L_AES_GCM_encrypt_avx512_win_loop
 L_AES_GCM_encrypt_avx512_last_win:
-        movq	1056(%rsp), %rcx
+        movq	1056(%rsp), %rcx WC_ASM_FILC(load ptr)
         vpxorq	%zmm20, %zmm20, %zmm20
         vinserti32x4	$0x00, %xmm6, %zmm20, %zmm20
         vmovdqu64	512(%rsp), %zmm23
@@ -29204,7 +29386,7 @@ L_AES_GCM_encrypt_avx512_pro_avx512_ctr16_last:
         vmovdqu64	192(%rcx), %zmm21
         vpxorq	%zmm21, %zmm19, %zmm19
         vmovdqu64	%zmm19, 192(%rdx)
-        movq	%rdx, 1056(%rsp)
+        movq	%rdx, 1056(%rsp) WC_ASM_FILC(store ptr)
         addl	$0x100, %ebx
         cmpl	%r13d, %ebx
         jae	L_AES_GCM_encrypt_avx512_last_ghash
@@ -29305,7 +29487,7 @@ L_AES_GCM_encrypt_avx512_pip_avx512_ctr16_last:
         vmovdqu64	192(%rcx), %zmm21
         vpxorq	%zmm21, %zmm19, %zmm19
         vmovdqu64	%zmm19, 192(%rdx)
-        movq	1056(%rsp), %rcx
+        movq	1056(%rsp), %rcx WC_ASM_FILC(load ptr)
         vpxorq	%zmm20, %zmm20, %zmm20
         vinserti32x4	$0x00, %xmm6, %zmm20, %zmm20
         vmovdqu64	(%rcx), %zmm21
@@ -29356,12 +29538,12 @@ L_AES_GCM_encrypt_avx512_pip_avx512_ctr16_last:
         vextracti32x4	$3, %zmm29, %xmm5
         vpxorq	%xmm0, %xmm29, %xmm6
         vpternlogq	$0x96, %xmm4, %xmm5, %xmm6
-        movq	%rdx, 1056(%rsp)
+        movq	%rdx, 1056(%rsp) WC_ASM_FILC(store ptr)
         addl	$0x100, %ebx
         cmpl	%r13d, %ebx
         jb	L_AES_GCM_encrypt_avx512_ghash_128
 L_AES_GCM_encrypt_avx512_last_ghash:
-        movq	1056(%rsp), %rcx
+        movq	1056(%rsp), %rcx WC_ASM_FILC(load ptr)
         vpxorq	%zmm20, %zmm20, %zmm20
         vinserti32x4	$0x00, %xmm6, %zmm20, %zmm20
         vmovdqu64	(%rcx), %zmm21
@@ -29674,9 +29856,9 @@ L_AES_GCM_encrypt_avx512_aesenc_last15_enc_avx_aesenc_avx_last:
         vmovdqu	%xmm4, (%rsp)
 L_AES_GCM_encrypt_avx512_aesenc_last15_enc_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        xorb	(%rsp,%rcx,1), %r13b
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx512_buf47, %rsp + 0, %rsp + 16))
         movb	%r13b, (%rsi,%rbx,1)
-        movb	%r13b, (%rsp,%rcx,1)
+        movb	%r13b, (%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx512_buf47, %rsp + 0, %rsp + 16))
         incl	%ebx
         incl	%ecx
         cmpl	%edx, %ebx
@@ -29685,14 +29867,17 @@ L_AES_GCM_encrypt_avx512_aesenc_last15_enc_avx_loop:
         cmpl	$16, %ecx
         je	L_AES_GCM_encrypt_avx512_aesenc_last15_enc_avx_finish_enc
 L_AES_GCM_encrypt_avx512_aesenc_last15_enc_avx_byte_loop:
-        movb	%r13b, (%rsp,%rcx,1)
+        movb	%r13b, (%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx512_buf47, %rsp + 0, %rsp + 16))
         incl	%ecx
         cmpl	$16, %ecx
         jb	L_AES_GCM_encrypt_avx512_aesenc_last15_enc_avx_byte_loop
 L_AES_GCM_encrypt_avx512_aesenc_last15_enc_avx_finish_enc:
         vmovdqu	(%rsp), %xmm4
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx512_aes_gcm_bswap_mask(%rip), %xmm4, %xmm4
         vpxor	%xmm4, %xmm6, %xmm6
@@ -29748,7 +29933,7 @@ L_AES_GCM_encrypt_avx512_done_enc:
         xorq	%rcx, %rcx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_avx512_store_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_avx512_buf48, %rsp + 0, %rsp + 64))
         movb	%r13b, (%r8,%rcx,1)
         incl	%ecx
         cmpl	%r14d, %ecx
@@ -29757,6 +29942,9 @@ L_AES_GCM_encrypt_avx512_store_tag_loop:
 L_AES_GCM_encrypt_avx512_store_tag_16:
         vmovdqu	%xmm0, (%r8)
 L_AES_GCM_encrypt_avx512_store_tag_done:
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu64	%zmm0, (%rsp)
         vmovdqu64	%zmm0, 64(%rsp)
@@ -29777,6 +29965,7 @@ L_AES_GCM_encrypt_avx512_store_tag_done:
         vmovdqu64	%zmm0, 1024(%rsp)
         vmovdqu	%ymm0, 1088(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x460, %rsp
         popq	%r15
         popq	%r14
@@ -29793,7 +29982,7 @@ L_AES_GCM_encrypt_avx512_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_avx512)
 .type	AES_GCM_decrypt_avx512,@function
 .align	16
-AES_GCM_decrypt_avx512:
+AES_GCM_decrypt_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr, ptr, int, int, int, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_avx512
@@ -29976,14 +30165,17 @@ L_AES_GCM_decrypt_avx512_calc_iv_lt16:
         vmovdqu	%xmm8, (%rsp)
 L_AES_GCM_decrypt_avx512_calc_iv_loop:
         movzbl	(%rax,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx512_buf49, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_decrypt_avx512_calc_iv_loop
         vmovdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx512_aes_gcm_bswap_mask(%rip), %xmm8, %xmm8
         vpxor	%xmm8, %xmm4, %xmm4
@@ -30593,14 +30785,17 @@ L_AES_GCM_decrypt_avx512_calc_aad_lt16:
         vmovdqu	%xmm8, (%rsp)
 L_AES_GCM_decrypt_avx512_calc_aad_loop:
         movzbl	(%r12,%rcx,1), %r13d
-        movb	%r13b, (%rsp,%rbx,1)
+        movb	%r13b, (%rsp,%rbx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx512_buf50, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%ebx
         cmpl	%edx, %ecx
         jb	L_AES_GCM_decrypt_avx512_calc_aad_loop
         vmovdqu	(%rsp), %xmm8
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx512_aes_gcm_bswap_mask(%rip), %xmm8, %xmm8
         vpxor	%xmm8, %xmm6, %xmm6
@@ -32198,18 +32393,21 @@ L_AES_GCM_decrypt_avx512_aesenc_last15_dec_avx_aesenc_avx_last:
         vmovdqu	%xmm0, 16(%rsp)
 L_AES_GCM_decrypt_avx512_aesenc_last15_dec_avx_loop:
         movzbl	(%rdi,%rbx,1), %r13d
-        movb	%r13b, 16(%rsp,%rcx,1)
-        xorb	(%rsp,%rcx,1), %r13b
+        movb	%r13b, 16(%rsp,%rcx,1) WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx512_buf51, %rsp + 0, %rsp + 32))
+        xorb	(%rsp,%rcx,1), %r13b WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx512_buf51, %rsp + 0, %rsp + 32))
         movb	%r13b, (%rsi,%rbx,1)
         incl	%ebx
         incl	%ecx
         cmpl	%edx, %ebx
         jb	L_AES_GCM_decrypt_avx512_aesenc_last15_dec_avx_loop
         vmovdqu	16(%rsp), %xmm4
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
         movq	$0x00, 16(%rsp)
         movq	$0x00, 24(%rsp)
+#endif /* __FILC__ */
         addq	$32, %rsp
         vpshufb	L_avx512_aes_gcm_bswap_mask(%rip), %xmm4, %xmm4
         vpxor	%xmm4, %xmm6, %xmm6
@@ -32267,7 +32465,7 @@ L_AES_GCM_decrypt_avx512_done_dec:
         xorq	%rbx, %rbx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_avx512_cmp_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_avx512_buf52, %rsp + 0, %rsp + 16))
         xorb	(%r8,%rcx,1), %r13b
         orb	%r13b, %bl
         incl	%ecx
@@ -32275,8 +32473,11 @@ L_AES_GCM_decrypt_avx512_cmp_tag_loop:
         jne	L_AES_GCM_decrypt_avx512_cmp_tag_loop
         cmpb	$0x00, %bl
         sete	%bl
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         xorq	%rcx, %rcx
         jmp	L_AES_GCM_decrypt_avx512_cmp_tag_done
@@ -32290,6 +32491,9 @@ L_AES_GCM_decrypt_avx512_cmp_tag_16:
         sete	%bl
 L_AES_GCM_decrypt_avx512_cmp_tag_done:
         movl	%ebx, (%rbp)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu64	%zmm0, (%rsp)
         vmovdqu64	%zmm0, 64(%rsp)
@@ -32311,6 +32515,7 @@ L_AES_GCM_decrypt_avx512_cmp_tag_done:
         vmovdqu	%ymm0, 1088(%rsp)
         vmovq	%xmm0, 1120(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x468, %rsp
         popq	%rbp
         popq	%r15
@@ -32329,7 +32534,7 @@ L_AES_GCM_decrypt_avx512_cmp_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_init_avx512)
 .type	AES_GCM_init_avx512,@function
 .align	16
-AES_GCM_init_avx512:
+AES_GCM_init_avx512: WC_ASM_FILC(void(ptr, int, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_init_avx512
@@ -32502,14 +32707,17 @@ L_AES_GCM_init_avx512_calc_iv_lt16:
         vmovdqu	%xmm7, (%rsp)
 L_AES_GCM_init_avx512_calc_iv_loop:
         movzbl	(%r10,%rcx,1), %r12d
-        movb	%r12b, (%rsp,%r13,1)
+        movb	%r12b, (%rsp,%r13,1) WC_ASM_FILC(stack buffer (AES_GCM_init_avx512_buf53, %rsp + 0, %rsp + 16))
         incl	%ecx
         incl	%r13d
         cmpl	%edx, %ecx
         jb	L_AES_GCM_init_avx512_calc_iv_loop
         vmovdqu	(%rsp), %xmm7
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         vpshufb	L_avx512_aes_gcm_bswap_mask(%rip), %xmm7, %xmm7
         vpxor	%xmm7, %xmm4, %xmm4
@@ -32638,9 +32846,12 @@ L_AES_GCM_init_avx512_iv_done:
         vpaddd	L_avx512_aes_gcm_one(%rip), %xmm4, %xmm4
         vmovdqa	%xmm5, (%r8)
         vmovdqa	%xmm4, (%r9)
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
         vmovq	%xmm0, 16(%rsp)
+#endif /* __FILC__ */
         addq	$24, %rsp
         popq	%r13
         popq	%r12
@@ -32654,7 +32865,7 @@ L_AES_GCM_init_avx512_iv_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_aad_update_avx512)
 .type	AES_GCM_aad_update_avx512,@function
 .align	16
-AES_GCM_aad_update_avx512:
+AES_GCM_aad_update_avx512: WC_ASM_FILC(void(ptr, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_aad_update_avx512
@@ -33077,6 +33288,9 @@ L_AES_GCM_aad_update_avx512_tail:
         jb	L_AES_GCM_aad_update_avx512_tail
 L_AES_GCM_aad_update_avx512_done:
         vmovdqa	%xmm6, (%r8)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu64	%zmm0, (%rsp)
         vmovdqu64	%zmm0, 64(%rsp)
@@ -33084,6 +33298,7 @@ L_AES_GCM_aad_update_avx512_done:
         vmovdqu64	%zmm0, 192(%rsp)
         vmovq	%xmm0, 256(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x108, %rsp
         repz retq
 #ifndef __APPLE__
@@ -33095,7 +33310,7 @@ L_AES_GCM_aad_update_avx512_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_block_avx512)
 .type	AES_GCM_encrypt_block_avx512,@function
 .align	16
-AES_GCM_encrypt_block_avx512:
+AES_GCM_encrypt_block_avx512: WC_ASM_FILC(void(ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_block_avx512
@@ -33148,7 +33363,7 @@ L_AES_GCM_encrypt_block_avx512_aesenc_block_last:
 WC_ASM_ATT_HIDDEN(AES_GCM_ghash_block_avx512)
 .type	AES_GCM_ghash_block_avx512,@function
 .align	16
-AES_GCM_ghash_block_avx512:
+AES_GCM_ghash_block_avx512: WC_ASM_FILC(void(ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_ghash_block_avx512
@@ -33216,7 +33431,7 @@ _AES_GCM_ghash_block_avx512:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_update_avx512)
 .type	AES_GCM_encrypt_update_avx512,@function
 .align	16
-AES_GCM_encrypt_update_avx512:
+AES_GCM_encrypt_update_avx512: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_update_avx512
@@ -34955,6 +35170,9 @@ L_AES_GCM_encrypt_update_avx512_last_block_ghash:
 L_AES_GCM_encrypt_update_avx512_last_block_done:
 L_AES_GCM_encrypt_update_avx512_done_enc:
         vmovdqa	%xmm6, (%r9)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu64	%zmm0, (%rsp)
         vmovdqu64	%zmm0, 64(%rsp)
@@ -34975,6 +35193,7 @@ L_AES_GCM_encrypt_update_avx512_done_enc:
         vmovdqu	%xmm0, 1024(%rsp)
         vmovq	%xmm0, 1040(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x418, %rsp
         popq	%rbp
         popq	%rbx
@@ -34992,7 +35211,7 @@ L_AES_GCM_encrypt_update_avx512_done_enc:
 WC_ASM_ATT_HIDDEN(AES_GCM_encrypt_final_avx512)
 .type	AES_GCM_encrypt_final_avx512,@function
 .align	16
-AES_GCM_encrypt_final_avx512:
+AES_GCM_encrypt_final_avx512: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_encrypt_final_avx512
@@ -35049,7 +35268,7 @@ _AES_GCM_encrypt_final_avx512:
         xorq	%rcx, %rcx
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_encrypt_final_avx512_store_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_encrypt_final_avx512_buf54, %rsp + 0, %rsp + 16))
         movb	%r13b, (%rsi,%rcx,1)
         incl	%ecx
         cmpl	%eax, %ecx
@@ -35059,8 +35278,11 @@ L_AES_GCM_encrypt_final_avx512_store_tag_16:
         vmovdqu	%xmm0, (%rsi)
 L_AES_GCM_encrypt_final_avx512_store_tag_done:
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r13
         repz retq
@@ -35073,7 +35295,7 @@ L_AES_GCM_encrypt_final_avx512_store_tag_done:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_update_avx512)
 .type	AES_GCM_decrypt_update_avx512,@function
 .align	16
-AES_GCM_decrypt_update_avx512:
+AES_GCM_decrypt_update_avx512: WC_ASM_FILC(void(ptr, int, ptr, ptr, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_update_avx512
@@ -36607,6 +36829,9 @@ L_AES_GCM_decrypt_update_avx512_aesenc_gfmul_last:
 L_AES_GCM_decrypt_update_avx512_last_block_done:
 L_AES_GCM_decrypt_update_avx512_done_dec:
         vmovdqa	%xmm6, (%r9)
+#ifdef __FILC__
+        vzeroupper
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu64	%zmm0, (%rsp)
         vmovdqu64	%zmm0, 64(%rsp)
@@ -36626,6 +36851,7 @@ L_AES_GCM_decrypt_update_avx512_done_dec:
         vmovdqu64	%zmm0, 960(%rsp)
         vmovdqu	%xmm0, 1024(%rsp)
         vzeroupper
+#endif /* __FILC__ */
         addq	$0x410, %rsp
         popq	%rbx
         popq	%r15
@@ -36642,7 +36868,7 @@ L_AES_GCM_decrypt_update_avx512_done_dec:
 WC_ASM_ATT_HIDDEN(AES_GCM_decrypt_final_avx512)
 .type	AES_GCM_decrypt_final_avx512,@function
 .align	16
-AES_GCM_decrypt_final_avx512:
+AES_GCM_decrypt_final_avx512: WC_ASM_FILC(void(ptr, ptr, int, int, int, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCM_decrypt_final_avx512
@@ -36704,7 +36930,7 @@ _AES_GCM_decrypt_final_avx512:
         xorq	%r12, %r12
         vmovdqu	%xmm0, (%rsp)
 L_AES_GCM_decrypt_final_avx512_cmp_tag_loop:
-        movzbl	(%rsp,%rcx,1), %r13d
+        movzbl	(%rsp,%rcx,1), %r13d WC_ASM_FILC(stack buffer (AES_GCM_decrypt_final_avx512_buf55, %rsp + 0, %rsp + 16))
         xorb	(%rsi,%rcx,1), %r13b
         orb	%r13b, %r12b
         incl	%ecx
@@ -36712,8 +36938,11 @@ L_AES_GCM_decrypt_final_avx512_cmp_tag_loop:
         jne	L_AES_GCM_decrypt_final_avx512_cmp_tag_loop
         cmpb	$0x00, %r12b
         sete	%r12b
+#ifdef __FILC__
+#else
         movq	$0x00, (%rsp)
         movq	$0x00, 8(%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         xorq	%rcx, %rcx
         jmp	L_AES_GCM_decrypt_final_avx512_cmp_tag_done
@@ -36728,8 +36957,11 @@ L_AES_GCM_decrypt_final_avx512_cmp_tag_16:
 L_AES_GCM_decrypt_final_avx512_cmp_tag_done:
         movl	%r12d, (%rbp)
         vzeroupper
+#ifdef __FILC__
+#else
         vpxor	%xmm0, %xmm0, %xmm0
         vmovdqu	%xmm0, (%rsp)
+#endif /* __FILC__ */
         addq	$16, %rsp
         popq	%r12
         popq	%rbp
@@ -36758,7 +36990,7 @@ L_aes_gcm_siv_bswap_mask_avx512:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_polyval_avx512)
 .type	AES_GCMSIV_polyval_avx512,@function
 .align	16
-AES_GCMSIV_polyval_avx512:
+AES_GCMSIV_polyval_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_polyval_avx512
@@ -37506,7 +37738,7 @@ L_aes_gcmsiv_ctr_inc_avx512:
 WC_ASM_ATT_HIDDEN(AES_GCMSIV_ctr_avx512)
 .type	AES_GCMSIV_ctr_avx512,@function
 .align	16
-AES_GCMSIV_ctr_avx512:
+AES_GCMSIV_ctr_avx512: WC_ASM_FILC(void(ptr, ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_AES_GCMSIV_ctr_avx512

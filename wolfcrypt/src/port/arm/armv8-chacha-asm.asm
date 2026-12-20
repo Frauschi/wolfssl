@@ -433,7 +433,7 @@ L_chacha_crypt_bytes_arm64_round_start_320
 	eor	V1.16B, V1.16B, V25.16B
 	eor	V2.16B, V2.16B, V26.16B
 	eor	V3.16B, V3.16B, V27.16B
-	st1	{V0.4S, V1.4S, V2.4S, V3.4S}, [x1], #0x40
+	st1	{V0.16B, V1.16B, V2.16B, V3.16B}, [x1], #0x40
 	cmp	x3, #0x140
 	add	V19.4S, V19.4S, V29.4S
 	b.ge	L_chacha_crypt_bytes_arm64_loop_320

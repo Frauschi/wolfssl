@@ -96,7 +96,7 @@ L_hqc_add_support_avx2_c64:
 WC_ASM_ATT_HIDDEN(hqc_add_support_avx2)
 .type	hqc_add_support_avx2,@function
 .align	16
-hqc_add_support_avx2:
+hqc_add_support_avx2: WC_ASM_FILC(void(ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_add_support_avx2
@@ -2090,7 +2090,7 @@ L_hqc_rm_decode_avx2_swap1:
 WC_ASM_ATT_HIDDEN(hqc_rm_decode_avx2)
 .type	hqc_rm_decode_avx2,@function
 .align	16
-hqc_rm_decode_avx2:
+hqc_rm_decode_avx2: WC_ASM_FILC(void(ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_hqc_rm_decode_avx2
@@ -2419,7 +2419,7 @@ L_hqc_sample_fixed_avx2_lanes:
 WC_ASM_ATT_HIDDEN(hqc_sample_fixed_avx2)
 .type	hqc_sample_fixed_avx2,@function
 .align	16
-hqc_sample_fixed_avx2:
+hqc_sample_fixed_avx2: WC_ASM_FILC(void(ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_hqc_sample_fixed_avx2
@@ -2633,7 +2633,7 @@ L_hqc_sample_batch_avx2_lanes:
 WC_ASM_ATT_HIDDEN(hqc_sample_batch_avx2)
 .type	hqc_sample_batch_avx2,@function
 .align	16
-hqc_sample_batch_avx2:
+hqc_sample_batch_avx2: WC_ASM_FILC(int(ptr, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_sample_batch_avx2
@@ -2851,7 +2851,7 @@ L_hqc_sample_batch_avx2_done:
 WC_ASM_ATT_HIDDEN(hqc_mul_1_pclmul)
 .type	hqc_mul_1_pclmul,@function
 .align	16
-hqc_mul_1_pclmul:
+hqc_mul_1_pclmul: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_mul_1_pclmul
@@ -5705,7 +5705,7 @@ L_hqc_mul_pclmul_1_11:
 WC_ASM_ATT_HIDDEN(hqc_mul_3_pclmul)
 .type	hqc_mul_3_pclmul,@function
 .align	16
-hqc_mul_3_pclmul:
+hqc_mul_3_pclmul: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_mul_3_pclmul
@@ -8580,7 +8580,7 @@ L_hqc_mul_pclmul_3_11:
 WC_ASM_ATT_HIDDEN(hqc_mul_5_pclmul)
 .type	hqc_mul_5_pclmul,@function
 .align	16
-hqc_mul_5_pclmul:
+hqc_mul_5_pclmul: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_mul_5_pclmul
@@ -13263,7 +13263,7 @@ L_hqc_mul_pclmul_5_28:
 WC_ASM_ATT_HIDDEN(hqc_rs_syndromes_gfni)
 .type	hqc_rs_syndromes_gfni,@function
 .align	16
-hqc_rs_syndromes_gfni:
+hqc_rs_syndromes_gfni: WC_ASM_FILC(void(ptr, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_rs_syndromes_gfni
@@ -13307,7 +13307,7 @@ L_hqc_rs_syndromes_gfni_loop:
 WC_ASM_ATT_HIDDEN(hqc_rs_eval3_gfni)
 .type	hqc_rs_eval3_gfni,@function
 .align	16
-hqc_rs_eval3_gfni:
+hqc_rs_eval3_gfni: WC_ASM_FILC(void(ptr, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_rs_eval3_gfni
@@ -13350,7 +13350,7 @@ L_hqc_rs_eval3_gfni_loop:
 WC_ASM_ATT_HIDDEN(hqc_rs_encode_gfni)
 .type	hqc_rs_encode_gfni,@function
 .align	16
-hqc_rs_encode_gfni:
+hqc_rs_encode_gfni: WC_ASM_FILC(void(ptr, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_rs_encode_gfni
@@ -13422,7 +13422,7 @@ L_hqc_rs_bm_gfni_lanes:
 WC_ASM_ATT_HIDDEN(hqc_rs_bm_gfni)
 .type	hqc_rs_bm_gfni,@function
 .align	16
-hqc_rs_bm_gfni:
+hqc_rs_bm_gfni: WC_ASM_FILC(void(ptr, ptr, int))
 #else
 .section	__TEXT,__text
 .globl	_hqc_rs_bm_gfni
@@ -13538,7 +13538,7 @@ L_hqc_rs_bm_gfni_skip:
 WC_ASM_ATT_HIDDEN(hqc_mul_1_vpclmul)
 .type	hqc_mul_1_vpclmul,@function
 .align	16
-hqc_mul_1_vpclmul:
+hqc_mul_1_vpclmul: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_mul_1_vpclmul
@@ -15812,7 +15812,7 @@ L_hqc_mul_vpclmul_1_5:
 WC_ASM_ATT_HIDDEN(hqc_mul_3_vpclmul)
 .type	hqc_mul_3_vpclmul,@function
 .align	16
-hqc_mul_3_vpclmul:
+hqc_mul_3_vpclmul: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_mul_3_vpclmul
@@ -18108,7 +18108,7 @@ L_hqc_mul_vpclmul_3_5:
 WC_ASM_ATT_HIDDEN(hqc_mul_5_vpclmul)
 .type	hqc_mul_5_vpclmul,@function
 .align	16
-hqc_mul_5_vpclmul:
+hqc_mul_5_vpclmul: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_mul_5_vpclmul
@@ -19847,7 +19847,7 @@ L_hqc_add_support_avx512_c64:
 WC_ASM_ATT_HIDDEN(hqc_add_support_avx512)
 .type	hqc_add_support_avx512,@function
 .align	16
-hqc_add_support_avx512:
+hqc_add_support_avx512: WC_ASM_FILC(void(ptr, int, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_add_support_avx512
@@ -21488,7 +21488,7 @@ L_hqc_rm_decode_avx512_swap1:
 WC_ASM_ATT_HIDDEN(hqc_rm_decode_avx512)
 .type	hqc_rm_decode_avx512,@function
 .align	16
-hqc_rm_decode_avx512:
+hqc_rm_decode_avx512: WC_ASM_FILC(void(ptr, ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_hqc_rm_decode_avx512
@@ -21759,7 +21759,7 @@ L_hqc_sample_fixed_avx512_lanes:
 WC_ASM_ATT_HIDDEN(hqc_sample_fixed_avx512)
 .type	hqc_sample_fixed_avx512,@function
 .align	16
-hqc_sample_fixed_avx512:
+hqc_sample_fixed_avx512: WC_ASM_FILC(void(ptr, int, int))
 #else
 .section	__TEXT,__text
 .globl	_hqc_sample_fixed_avx512
@@ -21923,7 +21923,7 @@ L_hqc_sample_batch_avx512_shuf:
 WC_ASM_ATT_HIDDEN(hqc_sample_batch_avx512)
 .type	hqc_sample_batch_avx512,@function
 .align	16
-hqc_sample_batch_avx512:
+hqc_sample_batch_avx512: WC_ASM_FILC(int(ptr, ptr, int, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_sample_batch_avx512
@@ -22164,7 +22164,7 @@ L_hqc_sample_batch_avx512_done:
 WC_ASM_ATT_HIDDEN(hqc_mul_1_avx512)
 .type	hqc_mul_1_avx512,@function
 .align	16
-hqc_mul_1_avx512:
+hqc_mul_1_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_mul_1_avx512
@@ -24453,7 +24453,7 @@ L_hqc_mul_avx512_1_11:
 WC_ASM_ATT_HIDDEN(hqc_mul_3_avx512)
 .type	hqc_mul_3_avx512,@function
 .align	16
-hqc_mul_3_avx512:
+hqc_mul_3_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_mul_3_avx512
@@ -26839,7 +26839,7 @@ L_hqc_mul_avx512_3_11:
 WC_ASM_ATT_HIDDEN(hqc_mul_5_avx512)
 .type	hqc_mul_5_avx512,@function
 .align	16
-hqc_mul_5_avx512:
+hqc_mul_5_avx512: WC_ASM_FILC(void(ptr, ptr, ptr, ptr))
 #else
 .section	__TEXT,__text
 .globl	_hqc_mul_5_avx512
